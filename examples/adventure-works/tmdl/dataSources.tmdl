@@ -1,0 +1,3 @@
+dataSource SqlServer = provider
+	connectionString: Provider=MSOLEDBSQL;Data Source=localhost;Initial Catalog=AdventureWorksDW2022;Integrated Security=SSPI;Persist Security Info=false
+	impersonationMode: impersonateServiceAccount

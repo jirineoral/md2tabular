@@ -1,0 +1,30 @@
+table 'Sales Reasons'
+
+	measure 'Sales Reason Count' = COUNTROWS('Sales Reasons')
+		formatString: #
+		isHidden
+		annotation MD_MeasureGroup = Sales Reasons
+		annotation MD_AggregateFunction = Count
+
+	column 'Internet Sales Order Details Key'
+		dataType: string
+		isHidden
+		sourceColumn: Internet Sales Order Details Key
+		summarizeBy: none
+
+	column SalesReasonKey
+		dataType: int64
+		isHidden
+		sourceColumn: SalesReasonKey
+		summarizeBy: none
+
+	partition Internet_Sales_Reasons = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    CONCAT(t0.[SalesOrderNumber], '|', t0.[SalesOrderLineNumber]) AS [Internet Sales Order Details Key],
+				    t0.[SalesReasonKey] AS [SalesReasonKey]
+				FROM [dbo].[FactInternetSalesReason] AS t0
+				```
+			dataSource: SqlServer

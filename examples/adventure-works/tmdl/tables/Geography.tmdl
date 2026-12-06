@@ -1,0 +1,110 @@
+table Geography
+
+	column City
+		dataType: string
+		sourceColumn: City
+		sortByColumn: 'City Sort'
+		summarizeBy: none
+
+	column 'City Key'
+		dataType: string
+		isHidden
+		sourceColumn: City Key
+		summarizeBy: none
+		annotation MD_CompositeKey = 2
+
+	column 'City Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: City Sort
+		summarizeBy: none
+
+	column 'State-Province'
+		dataType: string
+		sourceColumn: State-Province
+		sortByColumn: 'State-Province Sort'
+		summarizeBy: none
+
+	column 'State-Province Key'
+		dataType: string
+		isHidden
+		sourceColumn: State-Province Key
+		summarizeBy: none
+		annotation MD_CompositeKey = 2
+
+	column 'State-Province Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: State-Province Sort
+		summarizeBy: none
+
+	column Country
+		dataType: string
+		sourceColumn: Country
+		summarizeBy: none
+
+	column 'Postal Code'
+		dataType: string
+		sourceColumn: Postal Code
+		sortByColumn: 'Postal Code Sort'
+		summarizeBy: none
+
+	column 'Postal Code Key'
+		dataType: string
+		isHidden
+		sourceColumn: Postal Code Key
+		summarizeBy: none
+		annotation MD_CompositeKey = 3
+
+	column 'Postal Code Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Postal Code Sort
+		summarizeBy: none
+
+	column 'Geography Key'
+		dataType: int64
+		isHidden
+		sourceColumn: Geography Key
+		summarizeBy: none
+
+	hierarchy Geography
+
+		level Country
+			column: Country
+
+		level 'State-Province'
+			column: 'State-Province'
+
+		level City
+			column: City
+
+		level 'Postal Code'
+			column: 'Postal Code'
+
+	partition Geography = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    q.*,
+				    MIN(q.[City Key Rank]) OVER (PARTITION BY q.[City]) AS [City Sort],
+				    MIN(q.[State-Province Key Rank]) OVER (PARTITION BY q.[State-Province]) AS [State-Province Sort],
+				    MIN(q.[Postal Code Key Rank]) OVER (PARTITION BY q.[Postal Code]) AS [Postal Code Sort]
+				FROM (
+				    SELECT DISTINCT
+				        t0.[City] AS [City],
+				        CONCAT(t0.[City], '|', t0.[StateProvinceCode]) AS [City Key],
+				        DENSE_RANK() OVER (ORDER BY t0.[City], t0.[StateProvinceCode]) AS [City Key Rank],
+				        t0.[StateProvinceName] AS [State-Province],
+				        CONCAT(t0.[StateProvinceCode], '|', t0.[CountryRegionCode]) AS [State-Province Key],
+				        DENSE_RANK() OVER (ORDER BY t0.[StateProvinceCode], t0.[CountryRegionCode]) AS [State-Province Key Rank],
+				        t0.[EnglishCountryRegionName] AS [Country],
+				        t0.[PostalCode] AS [Postal Code],
+				        CONCAT(t0.[PostalCode], '|', t0.[City], '|', t0.[StateProvinceCode]) AS [Postal Code Key],
+				        DENSE_RANK() OVER (ORDER BY t0.[PostalCode], t0.[City], t0.[StateProvinceCode]) AS [Postal Code Key Rank],
+				        t0.[GeographyKey] AS [Geography Key]
+				    FROM [dbo].[DimGeography] AS t0
+				) AS q
+				```
+			dataSource: SqlServer

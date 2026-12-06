@@ -1,0 +1,502 @@
+table Geography
+
+	column 'Geography Id'
+		dataType: int64
+		sourceProviderType: Integer
+		sourceColumn: GeographyKey
+
+	column City
+		dataType: string
+		sourceProviderType: WChar
+		sourceColumn: City
+
+	column 'State Province Code'
+		dataType: string
+		sourceProviderType: WChar
+		sourceColumn: StateProvinceCode
+
+	column 'State Province Name'
+		dataType: string
+		sourceProviderType: WChar
+		sourceColumn: StateProvinceName
+
+	column 'Country Region Code'
+		dataType: string
+		sourceProviderType: WChar
+		sourceColumn: CountryRegionCode
+
+	column 'Country Region Name'
+		dataType: string
+		sourceProviderType: WChar
+		sourceColumn: EnglishCountryRegionName
+
+	column 'Postal Code'
+		dataType: string
+		sourceProviderType: WChar
+		sourceColumn: PostalCode
+
+	column 'Sales Territory Id'
+		dataType: int64
+		sourceProviderType: Integer
+		sourceColumn: SalesTerritoryKey
+
+	partition Geography = query
+		dataView: full
+		source
+			query = ```
+				 SELECT [dbo].[DimGeography].[GeographyKey],[dbo].[DimGeography].[City],[dbo].[DimGeography].[StateProvinceCode],[dbo].[DimGeography].[StateProvinceName],[dbo].[DimGeography].[CountryRegionCode],[dbo].[DimGeography].[EnglishCountryRegionName],[dbo].[DimGeography].[PostalCode],[dbo].[DimGeography].[SalesTerritoryKey] FROM [dbo].[DimGeography] 
+				```
+			dataSource: 'Adventure Works DB from SQL'
+
+		annotation TableWidgetSerialization =
+				<?xml version="1.0" encoding="UTF-16"?><Gemini xmlns="TableWidgetSerialization"><AnnotationContent><![CDATA[<?xml version="1.0"?>
+				<TableWidgetGridSerialization xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+				  <ColumnSuggestedType />
+				  <ColumnFormat />
+				  <ColumnAccuracy />
+				  <ColumnCurrencySymbol />
+				  <ColumnPositivePattern />
+				  <ColumnNegativePattern />
+				  <ColumnWidths>
+				    <item>
+				      <key>
+				        <string>GeographyKey</string>
+				      </key>
+				      <value>
+				        <int>101</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>City</string>
+				      </key>
+				      <value>
+				        <int>49</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>StateProvinceCode</string>
+				      </key>
+				      <value>
+				        <int>122</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>StateProvinceName</string>
+				      </key>
+				      <value>
+				        <int>124</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>CountryRegionCode</string>
+				      </key>
+				      <value>
+				        <int>127</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>EnglishCountryRegionName</string>
+				      </key>
+				      <value>
+				        <int>162</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>SpanishCountryRegionName</string>
+				      </key>
+				      <value>
+				        <int>166</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>FrenchCountryRegionName</string>
+				      </key>
+				      <value>
+				        <int>162</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>PostalCode</string>
+				      </key>
+				      <value>
+				        <int>84</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>SalesTerritoryKey</string>
+				      </key>
+				      <value>
+				        <int>115</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>IpAddressLocator</string>
+				      </key>
+				      <value>
+				        <int>115</int>
+				      </value>
+				    </item>
+				  </ColumnWidths>
+				  <ColumnDisplayIndex>
+				    <item>
+				      <key>
+				        <string>GeographyKey</string>
+				      </key>
+				      <value>
+				        <int>0</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>City</string>
+				      </key>
+				      <value>
+				        <int>1</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>StateProvinceCode</string>
+				      </key>
+				      <value>
+				        <int>2</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>StateProvinceName</string>
+				      </key>
+				      <value>
+				        <int>3</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>CountryRegionCode</string>
+				      </key>
+				      <value>
+				        <int>4</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>EnglishCountryRegionName</string>
+				      </key>
+				      <value>
+				        <int>5</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>SpanishCountryRegionName</string>
+				      </key>
+				      <value>
+				        <int>6</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>FrenchCountryRegionName</string>
+				      </key>
+				      <value>
+				        <int>7</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>PostalCode</string>
+				      </key>
+				      <value>
+				        <int>8</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>SalesTerritoryKey</string>
+				      </key>
+				      <value>
+				        <int>9</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>IpAddressLocator</string>
+				      </key>
+				      <value>
+				        <int>10</int>
+				      </value>
+				    </item>
+				  </ColumnDisplayIndex>
+				  <ColumnFrozen />
+				  <ColumnChecked>
+				    <item>
+				      <key>
+				        <string>SpanishCountryRegionName</string>
+				      </key>
+				      <value>
+				        <boolean>false</boolean>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>FrenchCountryRegionName</string>
+				      </key>
+				      <value>
+				        <boolean>false</boolean>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>IpAddressLocator</string>
+				      </key>
+				      <value>
+				        <boolean>false</boolean>
+				      </value>
+				    </item>
+				  </ColumnChecked>
+				  <ColumnFilter />
+				  <SelectionFilter />
+				  <FilterParameters />
+				  <IsSortDescending>false</IsSortDescending>
+				</TableWidgetGridSerialization>]]></AnnotationContent></Gemini>
+
+	annotation _TM_ExtProp_QueryDefinition = ```
+			 SELECT [dbo].[DimGeography].[GeographyKey],[dbo].[DimGeography].[City],[dbo].[DimGeography].[StateProvinceCode],[dbo].[DimGeography].[StateProvinceName],[dbo].[DimGeography].[CountryRegionCode],[dbo].[DimGeography].[EnglishCountryRegionName],[dbo].[DimGeography].[PostalCode],[dbo].[DimGeography].[SalesTerritoryKey] FROM [dbo].[DimGeography] 
+			```
+
+	annotation _TM_ExtProp_DbTableName = DimGeography
+
+	annotation _TM_ExtProp_DbSchemaName = dbo
+
+	annotation TableWidgetSerialization =
+			<?xml version="1.0" encoding="UTF-16"?><Gemini xmlns="TableWidgetSerialization"><AnnotationContent><![CDATA[<?xml version="1.0"?>
+			<TableWidgetGridSerialization xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+			  <ColumnSuggestedType />
+			  <ColumnFormat />
+			  <ColumnAccuracy />
+			  <ColumnCurrencySymbol />
+			  <ColumnPositivePattern />
+			  <ColumnNegativePattern />
+			  <ColumnWidths>
+			    <item>
+			      <key>
+			        <string>GeographyKey</string>
+			      </key>
+			      <value>
+			        <int>101</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>City</string>
+			      </key>
+			      <value>
+			        <int>49</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>StateProvinceCode</string>
+			      </key>
+			      <value>
+			        <int>122</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>StateProvinceName</string>
+			      </key>
+			      <value>
+			        <int>124</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>CountryRegionCode</string>
+			      </key>
+			      <value>
+			        <int>127</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>EnglishCountryRegionName</string>
+			      </key>
+			      <value>
+			        <int>162</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>SpanishCountryRegionName</string>
+			      </key>
+			      <value>
+			        <int>166</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>FrenchCountryRegionName</string>
+			      </key>
+			      <value>
+			        <int>162</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>PostalCode</string>
+			      </key>
+			      <value>
+			        <int>84</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>SalesTerritoryKey</string>
+			      </key>
+			      <value>
+			        <int>115</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>IpAddressLocator</string>
+			      </key>
+			      <value>
+			        <int>115</int>
+			      </value>
+			    </item>
+			  </ColumnWidths>
+			  <ColumnDisplayIndex>
+			    <item>
+			      <key>
+			        <string>GeographyKey</string>
+			      </key>
+			      <value>
+			        <int>0</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>City</string>
+			      </key>
+			      <value>
+			        <int>1</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>StateProvinceCode</string>
+			      </key>
+			      <value>
+			        <int>2</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>StateProvinceName</string>
+			      </key>
+			      <value>
+			        <int>3</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>CountryRegionCode</string>
+			      </key>
+			      <value>
+			        <int>4</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>EnglishCountryRegionName</string>
+			      </key>
+			      <value>
+			        <int>5</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>SpanishCountryRegionName</string>
+			      </key>
+			      <value>
+			        <int>6</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>FrenchCountryRegionName</string>
+			      </key>
+			      <value>
+			        <int>7</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>PostalCode</string>
+			      </key>
+			      <value>
+			        <int>8</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>SalesTerritoryKey</string>
+			      </key>
+			      <value>
+			        <int>9</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>IpAddressLocator</string>
+			      </key>
+			      <value>
+			        <int>10</int>
+			      </value>
+			    </item>
+			  </ColumnDisplayIndex>
+			  <ColumnFrozen />
+			  <ColumnChecked>
+			    <item>
+			      <key>
+			        <string>SpanishCountryRegionName</string>
+			      </key>
+			      <value>
+			        <boolean>false</boolean>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>FrenchCountryRegionName</string>
+			      </key>
+			      <value>
+			        <boolean>false</boolean>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>IpAddressLocator</string>
+			      </key>
+			      <value>
+			        <boolean>false</boolean>
+			      </value>
+			    </item>
+			  </ColumnChecked>
+			  <ColumnFilter />
+			  <SelectionFilter />
+			  <FilterParameters />
+			  <IsSortDescending>false</IsSortDescending>
+			</TableWidgetGridSerialization>]]></AnnotationContent></Gemini>
+

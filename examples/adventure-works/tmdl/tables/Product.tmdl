@@ -1,0 +1,446 @@
+table Product
+
+	measure 'Top 25 Selling Products' = ```
+		IF(ISINSCOPE('Product'[Product]) && NOT ISEMPTY(FILTER(TOPN(25, ALLSELECTED('Product'[ProductKey], 'Product'[Product], 'Product'[Product Sort]), [Sales Amount], DESC), 'Product'[Product] = SELECTEDVALUE('Product'[Product]))), 1)
+		```
+		formatString: 0
+		displayFolder: Sets
+		annotation MD_NamedSet = TopCount ( [Product].[Product].[Product].Members, 25, [Measures].[Sales Amount] ) , Display_Folder = 'Sets'
+		annotation MD2TAB_Status = pattern
+
+	measure 'Negative Margin Products' = IF(ISINSCOPE('Product'[Subcategory]) && [Gross Profit Margin] < 0, 1)
+		formatString: 0
+		displayFolder: Sets
+		annotation MD_NamedSet = Filter ( [Product].[Subcategory].[Subcategory], [Measures].[Gross Profit Margin] < 0 ) , Display_Folder = 'Sets'
+		annotation MD2TAB_Status = pattern
+
+	column Product
+		dataType: string
+		sourceColumn: Product
+		sortByColumn: 'Product Sort'
+		summarizeBy: none
+
+	column ProductKey
+		dataType: int64
+		isHidden
+		sourceColumn: ProductKey
+		summarizeBy: none
+
+	column 'Product Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Product Sort
+		summarizeBy: none
+
+	column 'Standard Cost'
+		dataType: decimal
+		displayFolder: Financial
+		sourceColumn: Standard Cost
+		summarizeBy: none
+
+	column Category
+		dataType: string
+		sourceColumn: Category
+		sortByColumn: 'Category Sort'
+		summarizeBy: none
+
+	column 'Category Key'
+		dataType: int64
+		isHidden
+		sourceColumn: Category Key
+		summarizeBy: none
+
+	column 'Category Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Category Sort
+		summarizeBy: none
+
+	column Color
+		dataType: string
+		displayFolder: Stocking
+		sourceColumn: Color
+		summarizeBy: none
+
+	column 'Safety Stock Level'
+		dataType: int64
+		displayFolder: Stocking
+		sourceColumn: Safety Stock Level
+		summarizeBy: none
+
+	column 'Reorder Point'
+		dataType: int64
+		displayFolder: Stocking
+		sourceColumn: Reorder Point
+		summarizeBy: none
+
+	column 'List Price'
+		dataType: decimal
+		displayFolder: Financial
+		sourceColumn: List Price
+		summarizeBy: none
+
+	column Size
+		dataType: string
+		displayFolder: Stocking
+		sourceColumn: Size
+		summarizeBy: none
+
+	column 'Size Range'
+		dataType: string
+		displayFolder: Stocking
+		sourceColumn: Size Range
+		summarizeBy: none
+
+	column Weight
+		dataType: string
+		displayFolder: Stocking
+		sourceColumn: Weight
+		sortByColumn: 'Weight Sort'
+		summarizeBy: none
+
+	column 'Weight Key'
+		dataType: double
+		isHidden
+		sourceColumn: Weight Key
+		summarizeBy: none
+
+	column 'Weight Sort'
+		dataType: double
+		isHidden
+		sourceColumn: Weight Sort
+		summarizeBy: none
+
+	column 'Weight ValueColumn'
+		dataType: double
+		isHidden
+		sourceColumn: Weight ValueColumn
+		summarizeBy: none
+
+	column 'Days to Manufacture'
+		dataType: int64
+		displayFolder: Stocking
+		sourceColumn: Days to Manufacture
+		summarizeBy: none
+
+	column 'Dealer Price'
+		dataType: decimal
+		displayFolder: Financial
+		sourceColumn: Dealer Price
+		summarizeBy: none
+
+	column Class
+		dataType: string
+		displayFolder: Stocking
+		sourceColumn: Class
+		sortByColumn: 'Class Sort'
+		summarizeBy: none
+
+	column 'Class Key'
+		dataType: string
+		isHidden
+		sourceColumn: Class Key
+		summarizeBy: none
+
+	column 'Class Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Class Sort
+		summarizeBy: none
+
+	column Style
+		dataType: string
+		sourceColumn: Style
+		sortByColumn: 'Style Sort'
+		summarizeBy: none
+
+	column 'Style Key'
+		dataType: string
+		isHidden
+		sourceColumn: Style Key
+		summarizeBy: none
+
+	column 'Style Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Style Sort
+		summarizeBy: none
+
+	column 'Model Name'
+		dataType: string
+		sourceColumn: Model Name
+		summarizeBy: none
+
+	column 'Product Line'
+		dataType: string
+		sourceColumn: Product Line
+		sortByColumn: 'Product Line Sort'
+		summarizeBy: none
+
+	column 'Product Line Key'
+		dataType: string
+		isHidden
+		sourceColumn: Product Line Key
+		summarizeBy: none
+
+	column 'Product Line Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Product Line Sort
+		summarizeBy: none
+
+	column Subcategory
+		dataType: string
+		sourceColumn: Subcategory
+		sortByColumn: 'Subcategory Sort'
+		summarizeBy: none
+
+	column 'Subcategory Key'
+		dataType: int64
+		isHidden
+		sourceColumn: Subcategory Key
+		summarizeBy: none
+
+	column 'Subcategory Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Subcategory Sort
+		summarizeBy: none
+
+	column Status
+		dataType: string
+		displayFolder: History
+		sourceColumn: Status
+		sortByColumn: 'Status Sort'
+		summarizeBy: none
+
+	column 'Status Key'
+		dataType: string
+		isHidden
+		sourceColumn: Status Key
+		summarizeBy: none
+
+	column 'Status Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Status Sort
+		summarizeBy: none
+
+	column 'Start Date'
+		dataType: string
+		displayFolder: History
+		sourceColumn: Start Date
+		sortByColumn: 'Start Date Sort'
+		summarizeBy: none
+
+	column 'Start Date Key'
+		dataType: dateTime
+		isHidden
+		sourceColumn: Start Date Key
+		summarizeBy: none
+
+	column 'Start Date Sort'
+		dataType: dateTime
+		isHidden
+		sourceColumn: Start Date Sort
+		summarizeBy: none
+
+	column 'Start Date ValueColumn'
+		dataType: dateTime
+		isHidden
+		sourceColumn: Start Date ValueColumn
+		summarizeBy: none
+
+	column 'End Date'
+		dataType: string
+		displayFolder: History
+		sourceColumn: End Date
+		sortByColumn: 'End Date Sort'
+		summarizeBy: none
+
+	column 'End Date Key'
+		dataType: dateTime
+		isHidden
+		sourceColumn: End Date Key
+		summarizeBy: none
+
+	column 'End Date Sort'
+		dataType: dateTime
+		isHidden
+		sourceColumn: End Date Sort
+		summarizeBy: none
+
+	column 'End Date ValueColumn'
+		dataType: dateTime
+		isHidden
+		sourceColumn: End Date ValueColumn
+		summarizeBy: none
+
+	column 'Large Photo'
+		dataType: int64
+		sourceColumn: Large Photo
+		summarizeBy: none
+
+	column 'Large Photo ValueColumn'
+		dataType: binary
+		isHidden
+		sourceColumn: Large Photo ValueColumn
+		summarizeBy: none
+
+	column 'New Product Models FY 2011' = 'Product'[Model Name] IN SELECTCOLUMNS(FILTER(ALL('Product'), 'Product'[Start Date Key] = DATE(2011, 7, 1)), "@k", 'Product'[Model Name])
+		dataType: boolean
+		displayFolder: Sets
+		summarizeBy: none
+		annotation MD_NamedSet = Exists ( [Product].[Model Name].[Model Name].Members, [Product].[Start Date].&[2011-07-01T00:00:00] ), DISPLAY_FOLDER = 'Sets'
+
+	column 'New Product Models FY 2012' = 'Product'[Model Name] IN SELECTCOLUMNS(FILTER(ALL('Product'), 'Product'[Start Date Key] = DATE(2012, 7, 1)), "@k", 'Product'[Model Name])
+		dataType: boolean
+		displayFolder: Sets
+		summarizeBy: none
+		annotation MD_NamedSet = Exists ( [Product].[Model Name].[Model Name].Members, [Product].[Start Date].&[2012-07-01T00:00:00] ), DISPLAY_FOLDER = 'Sets'
+
+	column 'New Product Models FY 2013' = 'Product'[Model Name] IN SELECTCOLUMNS(FILTER(ALL('Product'), 'Product'[Start Date Key] = DATE(2013, 7, 1)), "@k", 'Product'[Model Name])
+		dataType: boolean
+		displayFolder: Sets
+		summarizeBy: none
+		annotation MD_NamedSet = Exists ( [Product].[Model Name].[Model Name].Members, [Product].[Start Date].&[2013-07-01T00:00:00] ), DISPLAY_FOLDER = 'Sets'
+
+	column 'Long Lead Products' = 'Product'[Model Name] IN SELECTCOLUMNS(FILTER(ALL('Product'), 'Product'[Days to Manufacture] = 4), "@k", 'Product'[Model Name])
+		dataType: boolean
+		displayFolder: Sets
+		summarizeBy: none
+		annotation MD_NamedSet = Exists ( [Product].[Model Name].[Model Name].Members, [Product].[Days to Manufacture].&[4] ) , Display_Folder = 'Sets'
+
+	hierarchy 'Product Categories'
+
+		level Category
+			column: Category
+
+		level Subcategory
+			column: Subcategory
+
+		level Product
+			column: Product
+
+	hierarchy 'Product Model Lines'
+
+		level 'Product Line'
+			column: 'Product Line'
+
+		level Model
+			column: 'Model Name'
+
+	hierarchy 'Stock Level'
+		displayFolder: Stocking
+
+		level 'Safety Stock Level'
+			column: 'Safety Stock Level'
+
+		level Product
+			column: Product
+
+	partition Product = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    q.*,
+				    MIN(q.[ProductKey]) OVER (PARTITION BY q.[Product]) AS [Product Sort],
+				    MIN(q.[Category Key]) OVER (PARTITION BY q.[Category]) AS [Category Sort],
+				    MIN(q.[Weight Key]) OVER (PARTITION BY q.[Weight]) AS [Weight Sort],
+				    MIN(q.[Class Key Rank]) OVER (PARTITION BY q.[Class]) AS [Class Sort],
+				    MIN(q.[Style Key Rank]) OVER (PARTITION BY q.[Style]) AS [Style Sort],
+				    MIN(q.[Product Line Key Rank]) OVER (PARTITION BY q.[Product Line]) AS [Product Line Sort],
+				    MIN(q.[Subcategory Key]) OVER (PARTITION BY q.[Subcategory]) AS [Subcategory Sort],
+				    MIN(q.[Status Key Rank]) OVER (PARTITION BY q.[Status]) AS [Status Sort],
+				    MIN(q.[Start Date Key]) OVER (PARTITION BY q.[Start Date]) AS [Start Date Sort],
+				    MIN(q.[End Date Key]) OVER (PARTITION BY q.[End Date]) AS [End Date Sort]
+				FROM (
+				    SELECT DISTINCT
+				        t0.[EnglishProductName] AS [Product],
+				        t0.[ProductKey] AS [ProductKey],
+				        t0.[StandardCost] AS [Standard Cost],
+				        t2.[EnglishProductCategoryName] AS [Category],
+				        t2.[ProductCategoryKey] AS [Category Key],
+				        t0.[Color] AS [Color],
+				        t0.[SafetyStockLevel] AS [Safety Stock Level],
+				        t0.[ReorderPoint] AS [Reorder Point],
+				        t0.[ListPrice] AS [List Price],
+				        t0.[Size] AS [Size],
+				        t0.[SizeRange] AS [Size Range],
+				        t0.[WeightDesc] AS [Weight],
+				        t0.[Weight] AS [Weight Key],
+				        t0.[Weight] AS [Weight ValueColumn],
+				        t0.[DaysToManufacture] AS [Days to Manufacture],
+				        t0.[DealerPrice] AS [Dealer Price],
+				        t0.[ClassDesc] AS [Class],
+				        t0.[Class] AS [Class Key],
+				        DENSE_RANK() OVER (ORDER BY t0.[Class]) AS [Class Key Rank],
+				        t0.[StyleDesc] AS [Style],
+				        t0.[Style] AS [Style Key],
+				        DENSE_RANK() OVER (ORDER BY t0.[Style]) AS [Style Key Rank],
+				        t0.[ModelNameAssembly] AS [Model Name],
+				        t0.[ProductLineName] AS [Product Line],
+				        t0.[ProductLine] AS [Product Line Key],
+				        DENSE_RANK() OVER (ORDER BY t0.[ProductLine]) AS [Product Line Key Rank],
+				        t1.[EnglishProductSubcategoryName] AS [Subcategory],
+				        t1.[ProductSubcategoryKey] AS [Subcategory Key],
+				        t0.[StatusDesc] AS [Status],
+				        t0.[Status] AS [Status Key],
+				        DENSE_RANK() OVER (ORDER BY t0.[Status]) AS [Status Key Rank],
+				        t0.[SimpleStartDate] AS [Start Date],
+				        t0.[StartDate] AS [Start Date Key],
+				        t0.[StartDate] AS [Start Date ValueColumn],
+				        t0.[SimpleEndDate] AS [End Date],
+				        t0.[EndDate] AS [End Date Key],
+				        t0.[EndDate] AS [End Date ValueColumn],
+				        t0.[ProductKey] AS [Large Photo],
+				        t0.[LargePhoto] AS [Large Photo ValueColumn]
+				    FROM (SELECT src.*,
+				            (CASE ProductLine
+				     WHEN 'M' THEN 'Mountain'
+				     WHEN 'R' THEN 'Road'
+				     WHEN 'S' THEN 'Accessory'
+				     WHEN 'T' THEN 'Touring'
+				     ELSE 'Components'
+				    END) AS [ProductLineName],
+				            (Case
+				        WHEN Weight IS NULL THEN 'Unknown'
+				        ELSE CONVERT(CHAR (5), Weight)
+				    END) AS [WeightDesc],
+				            (DATENAME( mm, StartDate ) + ' ' +
+				    DATENAME( dd, StartDate ) + ', ' +
+				    DATENAME( yy, StartDate )) AS [SimpleStartDate],
+				            (CASE
+				        WHEN EndDate IS NULL THEN 'Active'
+				        ELSE
+				     DATENAME(mm, EndDate) + ' ' +
+				     DATENAME(dd, EndDate) + ', ' +
+				     DATENAME(yy, EndDate)
+				    END) AS [SimpleEndDate],
+				            (CASE
+				     WHEN Status IS NULL THEN 'Historical'
+				     ELSE Status
+				    END) AS [StatusDesc],
+				            (CASE
+				        WHEN Style IS NULL THEN 'Not Applicable'
+				        WHEN Style = 'U' THEN 'Unisex'
+				        WHEN Style = 'M' THEN 'Mens'
+				        WHEN Style = 'W' THEN 'Womens'
+				    END) AS [StyleDesc],
+				            (CASE
+				        WHEN Class IS NULL THEN 'Not Applicable'
+				        WHEN Class = 'H' THEN  'High'
+				        WHEN Class = 'M' THEN 'Medium'
+				        WHEN Class = 'L' THEN 'Low'
+				    END) AS [ClassDesc],
+				            (Case
+				        WHEN ModelName IS NULL THEN 'Assembly Components'
+				        ELSE ModelName
+				    END) AS [ModelNameAssembly]
+				        FROM [dbo].[DimProduct] AS src) AS t0
+				    LEFT OUTER JOIN [dbo].[DimProductSubcategory] AS t1 ON t0.[ProductSubcategoryKey] = t1.[ProductSubcategoryAlternateKey]
+				    LEFT OUTER JOIN [dbo].[DimProductCategory] AS t2 ON t1.[ProductCategoryKey] = t2.[ProductCategoryKey]
+				) AS q
+				```
+			dataSource: SqlServer

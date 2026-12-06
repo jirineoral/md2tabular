@@ -1,0 +1,49 @@
+table 'Sales Reason'
+
+	column 'Sales Reason'
+		dataType: string
+		sourceColumn: Sales Reason
+		sortByColumn: 'Sales Reason Sort'
+		summarizeBy: none
+
+	column SalesReasonKey
+		dataType: int64
+		isHidden
+		sourceColumn: SalesReasonKey
+		summarizeBy: none
+
+	column 'Sales Reason Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Sales Reason Sort
+		summarizeBy: none
+
+	column 'Sales Reason Type'
+		dataType: string
+		sourceColumn: Sales Reason Type
+		summarizeBy: none
+
+	hierarchy 'Sales Reasons'
+
+		level 'Reason Type'
+			column: 'Sales Reason Type'
+
+		level 'Sales Reason'
+			column: 'Sales Reason'
+
+	partition 'Sales Reason' = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    q.*,
+				    MIN(q.[SalesReasonKey]) OVER (PARTITION BY q.[Sales Reason]) AS [Sales Reason Sort]
+				FROM (
+				    SELECT DISTINCT
+				        t0.[SalesReasonName] AS [Sales Reason],
+				        t0.[SalesReasonKey] AS [SalesReasonKey],
+				        t0.[SalesReasonReasonType] AS [Sales Reason Type]
+				    FROM [dbo].[DimSalesReason] AS t0
+				) AS q
+				```
+			dataSource: SqlServer

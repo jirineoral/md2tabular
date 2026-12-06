@@ -1,0 +1,49 @@
+table 'Sales Targets'
+
+	measure 'Sales Amount Quota' = ```
+		CALCULATE(
+		    IF(
+		    ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Day of Week]) || ISFILTERED('Date'[Day Name]) || ISFILTERED('Date'[Day Name Key]) || ISFILTERED('Date'[Day of Month]) || ISFILTERED('Date'[Day of Year]) || ISFILTERED('Date'[Calendar Week]) || ISFILTERED('Date'[Calendar Week Key]) || ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Month of Year]) || ISFILTERED('Date'[Month of Year Key]) || ISFILTERED('Date'[Fiscal Week]) || ISFILTERED('Date'[Fiscal Week Key]) || ISFILTERED('Date'[Calendar Week of Year]) || ISFILTERED('Date'[Calendar Week of Year Key]) || ISFILTERED('Date'[Fiscal Week of Year]) || ISFILTERED('Date'[Fiscal Week of Year Key]) || ISFILTERED('Customer') || ISFILTERED('Reseller') || ISFILTERED('Geography') || ISFILTERED('Promotion') || ISFILTERED('Product') || ISFILTERED('Sales Reason') || ISFILTERED('Source Currency') || ISFILTERED('Destination Currency') || ISFILTERED('Sales Channel') || ISFILTERED('Organization') || ISFILTERED('Department') || ISFILTERED('Account') || ISFILTERED('Scenario'),
+		    BLANK(),
+		    SUM('Sales Targets'[SalesAmountQuota])
+		),
+		    USERELATIONSHIP('Employee'[Sales Territory Key], 'Sales Territory'[SalesTerritoryKey])
+		)
+		```
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		annotation MD_MeasureGroup = Sales Targets
+		annotation MD_AggregateFunction = Sum
+		annotation MD2TAB_Status = review
+
+	column EmployeeKey
+		dataType: int64
+		isHidden
+		sourceColumn: EmployeeKey
+		summarizeBy: none
+
+	column 'Date Calendar Quarter Key'
+		dataType: string
+		isHidden
+		sourceColumn: Date Calendar Quarter Key
+		summarizeBy: none
+
+	column SalesAmountQuota
+		dataType: decimal
+		isHidden
+		sourceColumn: SalesAmountQuota
+		summarizeBy: none
+
+	partition Sales_Quotas = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    t0.[EmployeeKey] AS [EmployeeKey],
+				    CONCAT(t0.[CalendarYear], '|', t0.[CalendarQuarter]) AS [Date Calendar Quarter Key],
+				    t0.[SalesAmountQuota] AS [SalesAmountQuota]
+				FROM (
+				SELECT     EmployeeKey, CalendarQuarter, CalendarYear, SalesAmountQuota
+				FROM         dbo.FactSalesQuota
+				) AS t0
+				```
+			dataSource: SqlServer

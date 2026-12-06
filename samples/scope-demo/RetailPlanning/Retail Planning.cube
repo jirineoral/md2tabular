@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Cube xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://schemas.microsoft.com/analysisservices/2003/engine"><ID>Retail Planning</ID><Name>Retail Planning</Name><DefaultMeasure>[Measures].[Sales Amount]</DefaultMeasure><Dimensions><Dimension><ID>Date</ID><Name>Date</Name><DimensionID>Date</DimensionID></Dimension><Dimension><ID>Store</ID><Name>Store</Name><DimensionID>Store</DimensionID></Dimension><Dimension><ID>Product</ID><Name>Product</Name><DimensionID>Product</DimensionID></Dimension><Dimension><ID>Version</ID><Name>Version</Name><DimensionID>Version</DimensionID></Dimension><Dimension><ID>Period View</ID><Name>Period View</Name><DimensionID>Period View</DimensionID></Dimension></Dimensions><MeasureGroups><MeasureGroup><ID>Sales</ID><Name>Sales</Name><Measures><Measure><ID>Sales Amount</ID><Name>Sales Amount</Name><AggregateFunction>Sum</AggregateFunction><Source><DataType>Double</DataType><Source xsi:type="ColumnBinding"><TableID>dbo_FactSales</TableID><ColumnID>SalesAmount</ColumnID></Source></Source><FormatString>#,##0.00</FormatString></Measure><Measure><ID>Quantity</ID><Name>Quantity</Name><AggregateFunction>Sum</AggregateFunction><Source><DataType>Double</DataType><Source xsi:type="ColumnBinding"><TableID>dbo_FactSales</TableID><ColumnID>Quantity</ColumnID></Source></Source><FormatString>#,##0</FormatString></Measure><Measure><ID>Cost Amount</ID><Name>Cost Amount</Name><AggregateFunction>Sum</AggregateFunction><Source><DataType>Double</DataType><Source xsi:type="ColumnBinding"><TableID>dbo_FactSales</TableID><ColumnID>CostAmount</ColumnID></Source></Source><FormatString>#,##0.00</FormatString></Measure></Measures><StorageMode>Molap</StorageMode><Dimensions><Dimension xsi:type="RegularMeasureGroupDimension"><CubeDimensionID>Date</CubeDimensionID><Attributes><Attribute><AttributeID>Date</AttributeID><KeyColumns><KeyColumn><DataType>Integer</DataType><Source xsi:type="ColumnBinding"><TableID>dbo_FactSales</TableID><ColumnID>DateKey</ColumnID></Source></KeyColumn></KeyColumns><Type>Granularity</Type></Attribute></Attributes></Dimension><Dimension xsi:type="RegularMeasureGroupDimension"><CubeDimensionID>Store</CubeDimensionID><Attributes><Attribute><AttributeID>Store</AttributeID><KeyColumns><KeyColumn><DataType>Integer</DataType><Source xsi:type="ColumnBinding"><TableID>dbo_FactSales</TableID><ColumnID>StoreKey</ColumnID></Source></KeyColumn></KeyColumns><Type>Granularity</Type></Attribute></Attributes></Dimension><Dimension xsi:type="RegularMeasureGroupDimension"><CubeDimensionID>Product</CubeDimensionID><Attributes><Attribute><AttributeID>Product</AttributeID><KeyColumns><KeyColumn><DataType>Integer</DataType><Source xsi:type="ColumnBinding"><TableID>dbo_FactSales</TableID><ColumnID>ProductKey</ColumnID></Source></KeyColumn></KeyColumns><Type>Granularity</Type></Attribute></Attributes></Dimension><Dimension xsi:type="RegularMeasureGroupDimension"><CubeDimensionID>Version</CubeDimensionID><Attributes><Attribute><AttributeID>Version</AttributeID><KeyColumns><KeyColumn><DataType>Integer</DataType><Source xsi:type="ColumnBinding"><TableID>dbo_FactSales</TableID><ColumnID>VersionKey</ColumnID></Source></KeyColumn></KeyColumns><Type>Granularity</Type></Attribute></Attributes></Dimension><Dimension xsi:type="RegularMeasureGroupDimension"><CubeDimensionID>Period View</CubeDimensionID><Attributes><Attribute><AttributeID>Period View</AttributeID><KeyColumns><KeyColumn><DataType>Integer</DataType><Source xsi:type="ColumnBinding"><TableID>dbo_FactSales</TableID><ColumnID>ViewKey</ColumnID></Source></KeyColumn></KeyColumns><Type>Granularity</Type></Attribute></Attributes></Dimension></Dimensions></MeasureGroup><MeasureGroup><ID>Unit Cost</ID><Name>Unit Cost</Name><Measures><Measure><ID>Unit Cost</ID><Name>Unit Cost</Name><AggregateFunction>Max</AggregateFunction><Source><DataType>Double</DataType><Source xsi:type="ColumnBinding"><TableID>dbo_FactUnitCost</TableID><ColumnID>UnitCost</ColumnID></Source></Source><FormatString>#,##0.00</FormatString></Measure></Measures><StorageMode>Molap</StorageMode><IgnoreUnrelatedDimensions>true</IgnoreUnrelatedDimensions><Dimensions><Dimension xsi:type="RegularMeasureGroupDimension"><CubeDimensionID>Date</CubeDimensionID><Attributes><Attribute><AttributeID>Date</AttributeID><KeyColumns><KeyColumn><DataType>Integer</DataType><Source xsi:type="ColumnBinding"><TableID>dbo_FactUnitCost</TableID><ColumnID>DateKey</ColumnID></Source></KeyColumn></KeyColumns><Type>Granularity</Type></Attribute></Attributes></Dimension><Dimension xsi:type="RegularMeasureGroupDimension"><CubeDimensionID>Product</CubeDimensionID><Attributes><Attribute><AttributeID>Product</AttributeID><KeyColumns><KeyColumn><DataType>Integer</DataType><Source xsi:type="ColumnBinding"><TableID>dbo_FactUnitCost</TableID><ColumnID>ProductKey</ColumnID></Source></KeyColumn></KeyColumns><Type>Granularity</Type></Attribute></Attributes></Dimension></Dimensions></MeasureGroup></MeasureGroups><Source><DataSourceViewID>Retail Planning DW</DataSourceViewID></Source><MdxScripts><MdxScript><ID>MdxScript</ID><Name>MdxScript</Name><Commands><Command><Text>/* Synthetic MDX script for md2tab SCOPE validation (fictional retail planning cube, generated data).
+   Each block is one generic enterprise pattern, ordered so that no assignment reads cells a later one changes; the cases in docs/mdx-dax-mapping-cases.md (SC1x) explain them. */
+CALCULATE;
+
+/* ---- business logic layer: helper members, KPIs and comparisons (SL01-SL30). They read the final values of the
+   SCOPE assignments further down, like every calculated member in MD. ---- */
+CREATE MEMBER CURRENTCUBE.[Measures].[_Actual Sales] AS ([Measures].[Sales Amount], [Version].[Version].&amp;[1]),
+    FORMAT_STRING = "#,##0.00", VISIBLE = 0;
+CREATE MEMBER CURRENTCUBE.[Measures].[_Forecast Sales] AS ([Measures].[Sales Amount], [Version].[Version].&amp;[2]),
+    FORMAT_STRING = "#,##0.00", VISIBLE = 0;
+CREATE MEMBER CURRENTCUBE.[Measures].[_Budget Sales] AS ([Measures].[Sales Amount], [Version].[Version].&amp;[3]),
+    FORMAT_STRING = "#,##0.00", VISIBLE = 0;
+CREATE MEMBER CURRENTCUBE.[Measures].[Gross Margin] AS [Measures].[Sales Amount] - [Measures].[Cost Amount],
+    FORMAT_STRING = "#,##0.00", DISPLAY_FOLDER = 'Margin';
+CREATE MEMBER CURRENTCUBE.[Measures].[Gross Margin %] AS
+    IIF(IsEmpty([Measures].[Sales Amount]) OR [Measures].[Sales Amount] = 0, NULL,
+        [Measures].[Gross Margin] / [Measures].[Sales Amount]),
+    FORMAT_STRING = "0.0%", DISPLAY_FOLDER = 'Margin';
+CREATE MEMBER CURRENTCUBE.[Measures].[Average Price] AS Divide([Measures].[Sales Amount], [Measures].[Quantity]),
+    FORMAT_STRING = "#,##0.00", NON_EMPTY_BEHAVIOR = [Measures].[Quantity];
+CREATE MEMBER CURRENTCUBE.[Measures].[Cost per Unit] AS Divide([Measures].[Cost Amount], [Measures].[Quantity]),
+    FORMAT_STRING = "#,##0.00";
+CREATE MEMBER CURRENTCUBE.[Measures].[Margin per Unit] AS [Measures].[Average Price] - [Measures].[Cost per Unit],
+    FORMAT_STRING = "#,##0.00", DISPLAY_FOLDER = 'Margin';
+CREATE MEMBER CURRENTCUBE.[Measures].[Sales vs Budget] AS [Measures].[_Actual Sales] - [Measures].[_Budget Sales],
+    FORMAT_STRING = "#,##0.00", DISPLAY_FOLDER = 'Plan';
+CREATE MEMBER CURRENTCUBE.[Measures].[Sales vs Budget %] AS
+    IIF(IsEmpty([Measures].[_Budget Sales]), NULL, [Measures].[Sales vs Budget] / [Measures].[_Budget Sales]),
+    FORMAT_STRING = "0.0%", DISPLAY_FOLDER = 'Plan';
+CREATE MEMBER CURRENTCUBE.[Measures].[Forecast vs Budget] AS
+    [Measures].[_Forecast Sales] - [Measures].[_Budget Sales], FORMAT_STRING = "#,##0.00", DISPLAY_FOLDER = 'Plan';
+CREATE MEMBER CURRENTCUBE.[Measures].[Forecast Error %] AS
+    IIF(IsEmpty([Measures].[_Actual Sales]) OR IsEmpty([Measures].[_Forecast Sales]), NULL,
+        Abs([Measures].[_Forecast Sales] - [Measures].[_Actual Sales]) / [Measures].[_Actual Sales]),
+    FORMAT_STRING = "0.0%", DISPLAY_FOLDER = 'Plan';
+CREATE MEMBER CURRENTCUBE.[Measures].[Plan Status] AS
+    CASE WHEN IsEmpty([Measures].[_Budget Sales]) THEN "no budget"
+         WHEN [Measures].[Sales vs Budget %] &lt; -0.05 THEN "behind"
+         WHEN [Measures].[Sales vs Budget %] &gt; 0.05 THEN "ahead"
+         ELSE "on plan" END, DISPLAY_FOLDER = 'Plan';
+CREATE MEMBER CURRENTCUBE.[Measures].[Budget Gap] AS
+    IIF(IsEmpty([Measures].[_Budget Sales]), "n/a", [Measures].[_Budget Sales] - [Measures].[_Actual Sales]),
+    FORMAT_STRING = "#,##0.00", DISPLAY_FOLDER = 'Plan';
+CREATE MEMBER CURRENTCUBE.[Measures].[Sales PY] AS
+    ([Measures].[Sales Amount], ParallelPeriod([Date].[Calendar].[Year], 1, [Date].[Calendar].CurrentMember)),
+    FORMAT_STRING = "#,##0.00", DISPLAY_FOLDER = 'Time';
+CREATE MEMBER CURRENTCUBE.[Measures].[Sales Growth %] AS
+    IIF(IsEmpty([Measures].[Sales PY]), NULL, ([Measures].[Sales Amount] - [Measures].[Sales PY]) / [Measures].[Sales PY]),
+    FORMAT_STRING = "0.0%", DISPLAY_FOLDER = 'Time';
+CREATE MEMBER CURRENTCUBE.[Measures].[Sales YTD] AS
+    Aggregate(YTD([Date].[Calendar].CurrentMember), [Measures].[Sales Amount]),
+    FORMAT_STRING = "#,##0.00", DISPLAY_FOLDER = 'Time';
+CREATE MEMBER CURRENTCUBE.[Measures].[Sales Prev Month] AS
+    ([Measures].[Sales Amount], [Date].[Calendar].CurrentMember.PrevMember), FORMAT_STRING = "#,##0.00",
+    DISPLAY_FOLDER = 'Time';
+CREATE MEMBER CURRENTCUBE.[Measures].[Share of Region] AS
+    CASE WHEN [Store].[Geography].CurrentMember.Level.Ordinal = 0 THEN 1
+         ELSE [Measures].[Sales Amount] / ([Store].[Geography].CurrentMember.Parent, [Measures].[Sales Amount]) END,
+    FORMAT_STRING = "0.0%", DISPLAY_FOLDER = 'Mix';
+CREATE MEMBER CURRENTCUBE.[Measures].[Share of Category] AS
+    CASE WHEN [Product].[Products].CurrentMember.Level.Ordinal = 0 THEN 1
+         ELSE [Measures].[Sales Amount] / ([Product].[Products].CurrentMember.Parent, [Measures].[Sales Amount]) END,
+    FORMAT_STRING = "0.0%", DISPLAY_FOLDER = 'Mix';
+CREATE MEMBER CURRENTCUBE.[Measures].[Unassigned Share] AS
+    ([Measures].[Sales Amount], [Store].[Store].&amp;[-1]) / ([Measures].[Sales Amount], Root([Store])),
+    FORMAT_STRING = "0.0%", DISPLAY_FOLDER = 'Mix';
+CREATE MEMBER CURRENTCUBE.[Measures].[Garden Sales] AS
+    ([Measures].[Sales Amount], [Product].[Category].&amp;[2]), FORMAT_STRING = "#,##0.00", DISPLAY_FOLDER = 'Mix';
+CREATE MEMBER CURRENTCUBE.[Measures].[Is Garden] AS
+    IIF([Product].[Products].CurrentMember IS [Product].[Products].[Category].&amp;[2], 1, 0), VISIBLE = 0;
+CREATE MEMBER CURRENTCUBE.[Measures].[Actual Cost Rate] AS
+    ([Measures].[Cost Amount], [Version].[Version].&amp;[1]) / ([Measures].[Sales Amount], [Version].[Version].&amp;[1]),
+    FORMAT_STRING = "0.0%", DISPLAY_FOLDER = 'Margin';
+CREATE MEMBER CURRENTCUBE.[Measures].[Store Count] AS
+    Count(NonEmpty([Store].[Store].[Store].Members, [Measures].[Sales Amount])), DISPLAY_FOLDER = 'Mix';
+CREATE MEMBER CURRENTCUBE.[Measures].[Sales per Store] AS [Measures].[Sales Amount] / [Measures].[Store Count],
+    FORMAT_STRING = "#,##0.00", DISPLAY_FOLDER = 'Mix';
+CREATE MEMBER CURRENTCUBE.[Measures].[Top 3 Product Sales] AS
+    Sum(TopCount([Product].[Product].[Product].Members, 3, [Measures].[Sales Amount]), [Measures].[Sales Amount]),
+    FORMAT_STRING = "#,##0.00", DISPLAY_FOLDER = 'Mix';
+CREATE MEMBER CURRENTCUBE.[Version].[Version].[Actual vs Budget] AS
+    [Version].[Version].&amp;[1] - [Version].[Version].&amp;[3];
+CREATE MEMBER CURRENTCUBE.[Version].[Version].[Actual vs Budget %] AS
+    IIF(IsEmpty([Version].[Version].&amp;[3]), NULL,
+        ([Version].[Version].&amp;[1] - [Version].[Version].&amp;[3]) / [Version].[Version].&amp;[3]),
+    FORMAT_STRING = "0.0%";
+CREATE SET CURRENTCUBE.[Core Stores] AS {[Store].[Store].&amp;[1], [Store].[Store].&amp;[2], [Store].[Store].&amp;[3]};
+
+/* SL31 override on a calculated measure: the margin ratio of the unassigned store is not reported. */
+SCOPE([Measures].[Gross Margin %], [Store].[Store].&amp;[-1]);
+    THIS = NULL;
+END SCOPE;
+
+/* SL32 override on a calculated measure at a year: no growth is shown for the first year of data. */
+SCOPE([Measures].[Sales Growth %], [Date].[Year].&amp;[2024]);
+    THIS = NULL;
+END SCOPE;
+
+/* SC18 null-out of a subtree: budget quantities of the Paint category (and everything below it) are removed, also
+   from the totals. */
+SCOPE([Measures].[Quantity], [Version].[Version].&amp;[3], Descendants([Product].[Products].[Category].&amp;[3]));
+    THIS = NULL;
+END SCOPE;
+
+/* SC13 grand total override: the budget grand total excludes the unassigned store (store and region rows keep
+   their values). */
+SCOPE([Measures].[Sales Amount], [Version].[Version].&amp;[3], [Store].[Geography].[All]);
+    THIS = Sum(Except([Store].[Store].[Store].Members, {[Store].[Store].&amp;[-1]}), [Measures].[Sales Amount]);
+END SCOPE;
+
+/* SC15 alias for a period without data: the 2024 forecast is the budget. The nested scope on the year resets the
+   outer month level (MD attribute overwrite): only the 2024 year cell is assigned, its months keep their values. */
+SCOPE([Version].[Version].&amp;[2], MeasureGroupMeasures("Sales"));
+    SCOPE([Date].[Month].[Month].Members);
+        SCOPE([Date].[Year].&amp;[2024]);
+            THIS = [Version].[Version].&amp;[3];
+        END SCOPE;
+    END SCOPE;
+END SCOPE;
+
+/* SC16 condition on a related attribute: the forecast of quantities is kept only for the Garden category. */
+SCOPE([Version].[Version].&amp;[2], [Measures].[Quantity]);
+    SCOPE([Product].[Product].[Product].Members);
+        THIS = IIF([Product].[Category].CurrentMember.Name = "Garden", [Measures].[Quantity], NULL);
+    END SCOPE;
+END SCOPE;
+
+/* SC10 fallback cascade: the Actual version shows the best available version per month (actual, else forecast,
+   else budget) for every measure of the Sales measure group; months roll up to quarters and years. */
+SCOPE([Version].[Version].&amp;[1], MeasureGroupMeasures("Sales"));
+    SCOPE([Date].[Month].[Month].Members);
+        THIS = CoalesceEmpty([Version].[Version].&amp;[1], [Version].[Version].&amp;[2], [Version].[Version].&amp;[3]);
+    END SCOPE;
+END SCOPE;
+
+/* SC11 leaf-grain calculation: cost = quantity x unit cost per month and product for the actual version,
+   summed above that grain; overrides the cascade for this measure (later assignment wins), daily cells keep the
+   stored cost. */
+SCOPE([Measures].[Cost Amount], [Version].[Version].&amp;[1]);
+    SCOPE([Date].[Month].[Month].Members, [Product].[Product].[Product].Members);
+        THIS = [Measures].[Quantity] * [Measures].[Unit Cost];
+    END SCOPE;
+END SCOPE;
+
+/* SC12 null-out: quantities of the unassigned store are removed from the actual version, also from region
+   and grand totals. */
+SCOPE([Measures].[Quantity], [Version].[Version].&amp;[1], [Store].[Store].&amp;[-1]);
+    THIS = NULL;
+END SCOPE;
+
+/* SL33 closure: store 05 closed at the start of 2025; its actual sales of 2025 months are removed (the year scope
+   first, the month level inside it, so the months stay the granularity). */
+SCOPE([Measures].[Sales Amount], [Version].[Version].&amp;[1], [Store].[Store].&amp;[5]);
+    SCOPE([Date].[Year].&amp;[2025]);
+        SCOPE([Date].[Month].[Month].Members);
+            THIS = NULL;
+        END SCOPE;
+    END SCOPE;
+END SCOPE;
+
+/* SC14 detail suppression with FREEZE: actual cost is reported only on region and total level (the frozen
+   region and total cells keep the values computed before the store cells are cleared). The FREEZE names the default
+   Period View member and the block comes before the Period View assignments: in MD a FREEZE of every member, or an
+   assignment after them, would also pin or overwrite the time calculations of these cells (pass order). */
+SCOPE([Measures].[Cost Amount], [Version].[Version].&amp;[1], [Store].[Store].[Store].Members);
+    FREEZE(([Measures].[Cost Amount], [Version].[Version].&amp;[1], [Store].[Store].[All],
+            [Period View].[Period View].&amp;[1]));
+    THIS = NULL;
+END SCOPE;
+
+/* SC17 time utility dimension: members of [Period View] (no data except Current) become time calculations. */
+SCOPE([Period View].[Period View].&amp;[2]);
+    SCOPE([Date].[Month].[Month].Members);
+        THIS = ([Period View].[Period View].&amp;[1], ParallelPeriod([Date].[Calendar].[Year], 1,
+                [Date].[Calendar].CurrentMember));
+    END SCOPE;
+END SCOPE;
+SCOPE([Period View].[Period View].&amp;[3]);
+    THIS = Aggregate(PeriodsToDate([Date].[Calendar].[Year], [Date].[Calendar].CurrentMember),
+                     [Period View].[Period View].&amp;[1]);
+END SCOPE;
+SCOPE([Period View].[Period View].&amp;[4]);
+    SCOPE([Date].[Month].[Month].Members);
+        THIS = ([Period View].[Period View].&amp;[3], ParallelPeriod([Date].[Calendar].[Year], 1,
+                [Date].[Calendar].CurrentMember));
+    END SCOPE;
+END SCOPE;
+SCOPE([Period View].[Period View].&amp;[5]);
+    THIS = IIF(IsEmpty([Period View].[Period View].&amp;[1]) OR IsEmpty([Period View].[Period View].&amp;[2]), NULL,
+               [Period View].[Period View].&amp;[1] - [Period View].[Period View].&amp;[2]);
+END SCOPE;
+SCOPE([Period View].[Period View].&amp;[6]);
+    THIS = IIF(IsEmpty([Period View].[Period View].&amp;[2]), NULL,
+               ([Period View].[Period View].&amp;[1] - [Period View].[Period View].&amp;[2]) / [Period View].[Period View].&amp;[2]);
+    FORMAT_STRING(THIS) = "0.0%";
+END SCOPE;
+</Text></Command></Commands></MdxScript></MdxScripts></Cube>

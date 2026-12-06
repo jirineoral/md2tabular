@@ -1,0 +1,42 @@
+table 'Scenario Calculations'
+
+	calculationGroup
+		precedence: 1
+
+		calculationItem 'Budget Variance' = ```
+			VAR Value1 =
+			    CALCULATE([Amount], REMOVEFILTERS('Scenario'), 'Scenario'[Scenario] = "Budget")
+			VAR Value2 =
+			    CALCULATE([Amount], REMOVEFILTERS('Scenario'), 'Scenario'[Scenario] = "Actual")
+			RETURN
+			    SWITCH(TRUE(),
+			        ISBLANK(Value1), BLANK(),
+			        SELECTEDVALUE('Account'[Account Type]) = "Expenditures" || SELECTEDVALUE('Account'[Account Type]) = "Liabilities", Value1 - Value2,
+			        Value2 - Value1)
+			```
+			formatStringDefinition = IF(ISBLANK(CALCULATE([Amount], REMOVEFILTERS('Scenario'), 'Scenario'[Scenario] = "Budget")), "#;;;Not Budgeted", "\$#,0.00;(\$#,0.00);\$#,0.00")
+
+		calculationItem 'Budget Variance %' = ```
+			VAR Value1 =
+			    CALCULATE([Amount], REMOVEFILTERS('Scenario'), 'Scenario'[Scenario] = "Budget")
+			VAR Value2 =
+			    CALCULATE([Amount], REMOVEFILTERS('Scenario'), 'Scenario'[Scenario] = "Actual")
+			RETURN
+			    SWITCH(TRUE(),
+			        ISBLANK(Value1), BLANK(),
+			        SELECTEDVALUE('Account'[Account Type]) = "Expenditures" || SELECTEDVALUE('Account'[Account Type]) = "Liabilities", CONVERT((Value1 - Value2), DOUBLE) / Value1,
+			        CONVERT((Value2 - Value1), DOUBLE) / Value1)
+			```
+			formatStringDefinition = IF(ISBLANK(CALCULATE([Amount], REMOVEFILTERS('Scenario'), 'Scenario'[Scenario] = "Budget")), "#;;;Not Budgeted", "0.00%")
+
+	column 'Scenario Calculation'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Name
+		sortByColumn: Ordinal
+
+	column Ordinal
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Ordinal

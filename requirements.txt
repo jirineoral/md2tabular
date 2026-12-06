@@ -1,0 +1,6 @@
+# conversion (cli.py convert --no-validate, analyze) needs only the Python standard library
+# TMDL validation, deployment and number-level comparison (Windows, .NET):
+pythonnet==3.1.0
+# data checks against SQL Server (needs the Microsoft ODBC Driver 18 for SQL Server)
+pyodbc>=5
+pytest>=8

@@ -1,0 +1,469 @@
+table 'Sales Summary'
+
+	measure 'Order Quantity' = SUM('Sales Summary'[OrderQuantity])
+		formatString: #,#
+		annotation MD_MeasureGroup = Sales Summary
+		annotation MD_AggregateFunction = Sum
+
+	measure 'Unit Price' = SUM('Sales Summary'[UnitPrice])
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		isHidden
+		annotation MD_MeasureGroup = Sales Summary
+		annotation MD_AggregateFunction = Sum
+
+	measure 'Extended Amount' = SUM('Sales Summary'[ExtendedAmount])
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		annotation MD_MeasureGroup = Sales Summary
+		annotation MD_AggregateFunction = Sum
+
+	measure 'Standard Product Cost' = SUM('Sales Summary'[ProductStandardCost])
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		annotation MD_MeasureGroup = Sales Summary
+		annotation MD_AggregateFunction = Sum
+
+	measure 'Total Product Cost' = SUM('Sales Summary'[TotalProductCost])
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		annotation MD_MeasureGroup = Sales Summary
+		annotation MD_AggregateFunction = Sum
+
+	measure 'Sales Amount' = SUM('Sales Summary'[SalesAmount])
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		annotation MD_MeasureGroup = Sales Summary
+		annotation MD_AggregateFunction = Sum
+
+	measure 'Tax Amount' = SUM('Sales Summary'[TaxAmt])
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		annotation MD_MeasureGroup = Sales Summary
+		annotation MD_AggregateFunction = Sum
+
+	measure 'Freight Cost' = SUM('Sales Summary'[Freight])
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		annotation MD_MeasureGroup = Sales Summary
+		annotation MD_AggregateFunction = Sum
+
+	measure 'Transaction Count' = COUNTROWS('Sales Summary')
+		formatString: #,#
+		isHidden
+		annotation MD_MeasureGroup = Sales Summary
+		annotation MD_AggregateFunction = Count
+
+	measure 'Average Unit Price' = CONVERT([Unit Price], DOUBLE) / [Transaction Count]
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		annotation MD_MDX = [Measures].[Unit Price] / [Measures].[Transaction Count]
+		annotation MD2TAB_Status = converted
+		annotation MD_NonEmptyBehavior = [Unit Price]
+
+	measure 'Average Sales Amount' = CONVERT([Sales Amount], DOUBLE) / [Order Count]
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		annotation MD_MDX = [Measures].[Sales Amount] / [Measures].[Order Count]
+		annotation MD2TAB_Status = converted
+
+	measure 'Gross Profit' = [Sales Amount] - [Total Product Cost]
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		annotation MD_MDX = [Measures].[Sales Amount] - [Measures].[Total Product Cost]
+		annotation MD2TAB_Status = converted
+		annotation MD_NonEmptyBehavior = { [Measures].[Sales Amount], [Measures].[Total Product Cost] }
+
+	measure 'Gross Profit Margin' = CONVERT(([Sales Amount] - [Total Product Cost]), DOUBLE) / [Sales Amount]
+		formatString: 0.00%
+		annotation MD_MDX = ( [Measures].[Sales Amount] - [Measures].[Total Product Cost] ) / [Measures].[Sales Amount]
+		annotation MD2TAB_Status = converted
+		annotation MD_NonEmptyBehavior = { [Measures].[Sales Amount], [Measures].[Total Product Cost] }
+
+		kpi
+			targetExpression = [Product Gross Profit Margin Goal]
+			statusExpression = ```
+				SWITCH(TRUE(),
+				    CONVERT([Gross Profit Margin], DOUBLE) / [Product Gross Profit Margin Goal] >= .90, 1,
+				    CONVERT([Gross Profit Margin], DOUBLE) / [Product Gross Profit Margin Goal] < .90 && CONVERT([Gross Profit Margin], DOUBLE) / [Product Gross Profit Margin Goal] >= .80, 0,
+				    -1)
+				```
+			statusGraphic: Cylinder
+
+	measure 'Expense to Revenue Ratio' = DIVIDE(CONVERT(CALCULATE([Amount], REMOVEFILTERS('Account'), PATHCONTAINS('Account'[Accounts Path], 58)), DOUBLE), [Sales Amount])
+		formatString: 0.00%
+		annotation MD_MDX = IIf ( IsEmpty ( [Measures].[Sales Amount] ), Null, ( [Measures].[Amount], [Account].[Accounts].[Account Level 03].&[58] ) / [Measures].[Sales Amount] )
+		annotation MD2TAB_Status = review
+		annotation MD2TAB_Patterns = parent-child member -> PATHCONTAINS
+		annotation MD2TAB_ReviewBecause = Amount
+
+		kpi
+			targetExpression = [Expense to Revenue Ratio Goal]
+			statusExpression = ```
+				SWITCH(TRUE(),
+				    CONVERT([Expense to Revenue Ratio Goal], DOUBLE) / [Expense to Revenue Ratio] >= .95, 1,
+				    CONVERT([Expense to Revenue Ratio Goal], DOUBLE) / [Expense to Revenue Ratio] < .95 && CONVERT([Expense to Revenue Ratio Goal], DOUBLE) / [Expense to Revenue Ratio] >= .85, 0,
+				    -1)
+				```
+			statusGraphic: Gauge - Descending
+
+	measure 'Ratio to All Products' = CONVERT([Sales Amount], DOUBLE) / CALCULATE([Sales Amount], REMOVEFILTERS('Product'))
+		formatString: 0.00%
+		annotation MD_MDX = [Measures].[Sales Amount] / ( Root( [Product] ), [Measures].[Sales Amount] )
+		annotation MD2TAB_Status = converted
+		annotation MD_NonEmptyBehavior = [Sales Amount]
+
+	measure 'Ratio to Parent Product' = ```
+		VAR AtProduct =
+		    (ISINSCOPE('Product'[Product]) || ((ISFILTERED('Product'[Product]) || ISFILTERED('Product'[ProductKey])) && HASONEVALUE('Product'[Product])))
+		VAR AtSubcategory =
+		    (ISINSCOPE('Product'[Subcategory]) || ((ISFILTERED('Product'[Subcategory]) || ISFILTERED('Product'[Subcategory Key])) && HASONEVALUE('Product'[Subcategory])))
+		VAR AtCategory =
+		    (ISINSCOPE('Product'[Category]) || ((ISFILTERED('Product'[Category]) || ISFILTERED('Product'[Category Key])) && HASONEVALUE('Product'[Category])))
+		VAR Value1 =
+		    SWITCH(TRUE(),
+		        AtProduct, CALCULATE([Sales Amount], REMOVEFILTERS('Product'[Product], 'Product'[ProductKey], 'Product'[Product Sort]), VALUES('Product'[Subcategory])),
+		        AtSubcategory, CALCULATE([Sales Amount], REMOVEFILTERS('Product'[Subcategory], 'Product'[Subcategory Key], 'Product'[Subcategory Sort], 'Product'[Product], 'Product'[ProductKey], 'Product'[Product Sort]), VALUES('Product'[Category])),
+		        AtCategory, CALCULATE([Sales Amount], REMOVEFILTERS('Product'[Category], 'Product'[Category Key], 'Product'[Category Sort], 'Product'[Product], 'Product'[ProductKey], 'Product'[Product Sort], 'Product'[Subcategory], 'Product'[Subcategory Key], 'Product'[Subcategory Sort])),
+		        BLANK())
+		RETURN
+		    SWITCH(TRUE(),
+		        NOT (AtProduct || AtSubcategory || AtCategory), 1,
+		        CONVERT([Sales Amount], DOUBLE) / Value1)
+		```
+		formatString: 0.00%
+		annotation MD_MDX = Case When [Product].[Product Categories].CurrentMember.Level.Ordinal = 0 Then 1 Else [Measures].[Sales Amount] / ( [Product].[Product Categories].CurrentMember.Parent, [Measures].[Sales Amount] ) End
+		annotation MD2TAB_Status = pattern
+		annotation MD2TAB_Patterns = CurrentMember -> ISINSCOPE or single-value filter ladder; .Parent -> REMOVEFILTERS of the current level and below + VALUES of the parent level
+
+	measure 'Product Gross Profit Margin Goal' = ```
+		SWITCH(TRUE(),
+		    SELECTEDVALUE('Product'[Category]) == "Accessories", .40,
+		    SELECTEDVALUE('Product'[Category]) == "Bikes", .12,
+		    SELECTEDVALUE('Product'[Category]) == "Clothing", .20,
+		    SELECTEDVALUE('Product'[Category]) == "Components", .10,
+		    .12)
+		```
+		isHidden
+		annotation MD2TAB_Status = pattern
+
+	measure 'Expense to Revenue Ratio Goal' = .25
+		isHidden
+		annotation MD2TAB_Status = pattern
+
+	column 'Sales Order'
+		dataType: string
+		isHidden
+		displayFolder: Sales Summary Order Details
+		sourceColumn: Sales Order
+		summarizeBy: none
+
+	column 'Carrier Tracking Number'
+		dataType: string
+		displayFolder: Sales Summary Order Details
+		sourceColumn: Carrier Tracking Number
+		summarizeBy: none
+
+	column 'Customer PO Number'
+		dataType: string
+		displayFolder: Sales Summary Order Details
+		sourceColumn: Customer PO Number
+		summarizeBy: none
+
+	column 'Sales Order Number'
+		dataType: string
+		displayFolder: Sales Summary Order Details
+		sourceColumn: Sales Order Number
+		summarizeBy: none
+
+	column 'Sales Order Line'
+		dataType: int64
+		displayFolder: Sales Summary Order Details
+		sourceColumn: Sales Order Line
+		summarizeBy: none
+
+	column ProductKey
+		dataType: int64
+		isHidden
+		sourceColumn: ProductKey
+		summarizeBy: none
+
+	column PromotionKey
+		dataType: int64
+		isHidden
+		sourceColumn: PromotionKey
+		summarizeBy: none
+
+	column SalesTerritoryKey
+		dataType: int64
+		isHidden
+		sourceColumn: SalesTerritoryKey
+		summarizeBy: none
+
+	column SalesChannel
+		dataType: string
+		isHidden
+		sourceColumn: SalesChannel
+		summarizeBy: none
+
+	column CurrencyKey
+		dataType: int64
+		isHidden
+		sourceColumn: CurrencyKey
+		summarizeBy: none
+
+	column OrderDateKey
+		dataType: int64
+		isHidden
+		sourceColumn: OrderDateKey
+		summarizeBy: none
+
+	column ShipDateKey
+		dataType: int64
+		isHidden
+		sourceColumn: ShipDateKey
+		summarizeBy: none
+
+	column DueDateKey
+		dataType: int64
+		isHidden
+		sourceColumn: DueDateKey
+		summarizeBy: none
+
+	column OrderQuantity
+		dataType: int64
+		isHidden
+		sourceColumn: OrderQuantity
+		summarizeBy: none
+
+	column UnitPrice
+		dataType: decimal
+		isHidden
+		sourceColumn: UnitPrice
+		summarizeBy: none
+
+	column ExtendedAmount
+		dataType: decimal
+		isHidden
+		sourceColumn: ExtendedAmount
+		summarizeBy: none
+
+	column ProductStandardCost
+		dataType: decimal
+		isHidden
+		sourceColumn: ProductStandardCost
+		summarizeBy: none
+
+	column TotalProductCost
+		dataType: decimal
+		isHidden
+		sourceColumn: TotalProductCost
+		summarizeBy: none
+
+	column SalesAmount
+		dataType: decimal
+		isHidden
+		sourceColumn: SalesAmount
+		summarizeBy: none
+
+	column TaxAmt
+		dataType: decimal
+		isHidden
+		sourceColumn: TaxAmt
+		summarizeBy: none
+
+	column Freight
+		dataType: decimal
+		isHidden
+		sourceColumn: Freight
+		summarizeBy: none
+
+	partition Total_Sales_2011 = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    t0.[SalesOrderDesc] AS [Sales Order],
+				    t0.[CarrierTrackingNumber] AS [Carrier Tracking Number],
+				    t0.[CustomerPONumber] AS [Customer PO Number],
+				    t0.[SalesOrderNumber] AS [Sales Order Number],
+				    t0.[SalesOrderLineNumber] AS [Sales Order Line],
+				    t0.[ProductKey] AS [ProductKey],
+				    t0.[PromotionKey] AS [PromotionKey],
+				    t0.[SalesTerritoryKey] AS [SalesTerritoryKey],
+				    t0.[SalesChannel] AS [SalesChannel],
+				    t0.[CurrencyKey] AS [CurrencyKey],
+				    t0.[OrderDateKey] AS [OrderDateKey],
+				    t0.[ShipDateKey] AS [ShipDateKey],
+				    t0.[DueDateKey] AS [DueDateKey],
+				    t0.[OrderQuantity] AS [OrderQuantity],
+				    t0.[UnitPrice] AS [UnitPrice],
+				    t0.[ExtendedAmount] AS [ExtendedAmount],
+				    t0.[ProductStandardCost] AS [ProductStandardCost],
+				    t0.[TotalProductCost] AS [TotalProductCost],
+				    t0.[SalesAmount] AS [SalesAmount],
+				    t0.[TaxAmt] AS [TaxAmt],
+				    t0.[Freight] AS [Freight]
+				FROM (
+				SELECT     ProductKey, OrderDateKey, DueDateKey, ShipDateKey, ResellerKey, NULL AS CustomerKey, EmployeeKey, PromotionKey, CurrencyKey,
+				                      SalesTerritoryKey, SalesOrderNumber, SalesOrderLineNumber, RevisionNumber, OrderQuantity, UnitPrice, ExtendedAmount, UnitPriceDiscountPct,
+				                      DiscountAmount, ProductStandardCost, TotalProductCost, SalesAmount, TaxAmt, Freight, CarrierTrackingNumber, CustomerPONumber,
+				                      'Reseller' AS SalesChannel, CONVERT(CHAR(10), SalesOrderNumber) + 'Line ' + CONVERT(CHAR(4), SalesOrderLineNumber) AS SalesOrderDesc
+				
+				FROM   	FactResellerSales
+				
+				WHERE OrderDateKey <= '20111231'
+				
+				UNION
+				
+				SELECT     ProductKey, OrderDateKey, DueDateKey, ShipDateKey, NULL AS ResellerKey, CustomerKey, NULL AS EmployeeKey, PromotionKey, CurrencyKey,
+				                      SalesTerritoryKey, SalesOrderNumber, SalesOrderLineNumber, RevisionNumber, OrderQuantity, UnitPrice, ExtendedAmount, UnitPriceDiscountPct,
+				                      DiscountAmount, ProductStandardCost, TotalProductCost, SalesAmount, TaxAmt, Freight, CarrierTrackingNumber, CustomerPONumber,
+				                      'Internet' AS SalesChannel, CONVERT(CHAR(10), SalesOrderNumber) + 'Line ' + CONVERT(CHAR(4), SalesOrderLineNumber) AS SalesOrderDesc
+				
+				FROM         FactInternetSales
+				
+				WHERE OrderDateKey <= '20111231'
+				) AS t0
+				```
+			dataSource: SqlServer
+
+	partition Total_Sales_2012 = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    t0.[SalesOrderDesc] AS [Sales Order],
+				    t0.[CarrierTrackingNumber] AS [Carrier Tracking Number],
+				    t0.[CustomerPONumber] AS [Customer PO Number],
+				    t0.[SalesOrderNumber] AS [Sales Order Number],
+				    t0.[SalesOrderLineNumber] AS [Sales Order Line],
+				    t0.[ProductKey] AS [ProductKey],
+				    t0.[PromotionKey] AS [PromotionKey],
+				    t0.[SalesTerritoryKey] AS [SalesTerritoryKey],
+				    t0.[SalesChannel] AS [SalesChannel],
+				    t0.[CurrencyKey] AS [CurrencyKey],
+				    t0.[OrderDateKey] AS [OrderDateKey],
+				    t0.[ShipDateKey] AS [ShipDateKey],
+				    t0.[DueDateKey] AS [DueDateKey],
+				    t0.[OrderQuantity] AS [OrderQuantity],
+				    t0.[UnitPrice] AS [UnitPrice],
+				    t0.[ExtendedAmount] AS [ExtendedAmount],
+				    t0.[ProductStandardCost] AS [ProductStandardCost],
+				    t0.[TotalProductCost] AS [TotalProductCost],
+				    t0.[SalesAmount] AS [SalesAmount],
+				    t0.[TaxAmt] AS [TaxAmt],
+				    t0.[Freight] AS [Freight]
+				FROM (
+				SELECT     ProductKey, OrderDateKey, DueDateKey, ShipDateKey, ResellerKey, NULL AS CustomerKey, EmployeeKey, PromotionKey, CurrencyKey,
+				                      SalesTerritoryKey, SalesOrderNumber, SalesOrderLineNumber, RevisionNumber, OrderQuantity, UnitPrice, ExtendedAmount, UnitPriceDiscountPct,
+				                      DiscountAmount, ProductStandardCost, TotalProductCost, SalesAmount, TaxAmt, Freight, CarrierTrackingNumber, CustomerPONumber,
+				                      'Reseller' AS SalesChannel, CONVERT(CHAR(10), SalesOrderNumber) + 'Line ' + CONVERT(CHAR(4), SalesOrderLineNumber) AS SalesOrderDesc
+				
+				FROM         FactResellerSales
+				
+				WHERE OrderDateKey >= '20120101' AND OrderDateKey <= '20121231'
+				
+				UNION
+				
+				SELECT     ProductKey, OrderDateKey, DueDateKey, ShipDateKey, NULL AS ResellerKey, CustomerKey, NULL AS EmployeeKey, PromotionKey, CurrencyKey,
+				                      SalesTerritoryKey, SalesOrderNumber, SalesOrderLineNumber, RevisionNumber, OrderQuantity, UnitPrice, ExtendedAmount, UnitPriceDiscountPct,
+				                      DiscountAmount, ProductStandardCost, TotalProductCost, SalesAmount, TaxAmt, Freight, CarrierTrackingNumber, CustomerPONumber,
+				                      'Internet' AS SalesChannel, CONVERT(CHAR(10), SalesOrderNumber) + 'Line ' + CONVERT(CHAR(4), SalesOrderLineNumber) AS SalesOrderDesc
+				
+				FROM         FactInternetSales
+				
+				WHERE OrderDateKey >= '20120101' AND OrderDateKey <= '20121231'
+				) AS t0
+				```
+			dataSource: SqlServer
+
+	partition Total_Sales_2013 = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    t0.[SalesOrderDesc] AS [Sales Order],
+				    t0.[CarrierTrackingNumber] AS [Carrier Tracking Number],
+				    t0.[CustomerPONumber] AS [Customer PO Number],
+				    t0.[SalesOrderNumber] AS [Sales Order Number],
+				    t0.[SalesOrderLineNumber] AS [Sales Order Line],
+				    t0.[ProductKey] AS [ProductKey],
+				    t0.[PromotionKey] AS [PromotionKey],
+				    t0.[SalesTerritoryKey] AS [SalesTerritoryKey],
+				    t0.[SalesChannel] AS [SalesChannel],
+				    t0.[CurrencyKey] AS [CurrencyKey],
+				    t0.[OrderDateKey] AS [OrderDateKey],
+				    t0.[ShipDateKey] AS [ShipDateKey],
+				    t0.[DueDateKey] AS [DueDateKey],
+				    t0.[OrderQuantity] AS [OrderQuantity],
+				    t0.[UnitPrice] AS [UnitPrice],
+				    t0.[ExtendedAmount] AS [ExtendedAmount],
+				    t0.[ProductStandardCost] AS [ProductStandardCost],
+				    t0.[TotalProductCost] AS [TotalProductCost],
+				    t0.[SalesAmount] AS [SalesAmount],
+				    t0.[TaxAmt] AS [TaxAmt],
+				    t0.[Freight] AS [Freight]
+				FROM (
+				SELECT     ProductKey, OrderDateKey, DueDateKey, ShipDateKey, ResellerKey, NULL AS CustomerKey, EmployeeKey, PromotionKey, CurrencyKey,
+				                      SalesTerritoryKey, SalesOrderNumber, SalesOrderLineNumber, RevisionNumber, OrderQuantity, UnitPrice, ExtendedAmount, UnitPriceDiscountPct,
+				                      DiscountAmount, ProductStandardCost, TotalProductCost, SalesAmount, TaxAmt, Freight, CarrierTrackingNumber, CustomerPONumber,
+				                      'Reseller' AS SalesChannel, CONVERT(CHAR(10), SalesOrderNumber) + 'Line ' + CONVERT(CHAR(4), SalesOrderLineNumber) AS SalesOrderDesc
+				
+				FROM         FactResellerSales
+				
+				WHERE OrderDateKey >= '20130101' AND OrderDateKey <= '20131231'
+				
+				UNION
+				
+				SELECT     ProductKey, OrderDateKey, DueDateKey, ShipDateKey, NULL AS ResellerKey, CustomerKey, NULL AS EmployeeKey, PromotionKey, CurrencyKey,
+				                      SalesTerritoryKey, SalesOrderNumber, SalesOrderLineNumber, RevisionNumber, OrderQuantity, UnitPrice, ExtendedAmount, UnitPriceDiscountPct,
+				                      DiscountAmount, ProductStandardCost, TotalProductCost, SalesAmount, TaxAmt, Freight, CarrierTrackingNumber, CustomerPONumber,
+				                      'Internet' AS SalesChannel, CONVERT(CHAR(10), SalesOrderNumber) + 'Line ' + CONVERT(CHAR(4), SalesOrderLineNumber) AS SalesOrderDesc
+				
+				FROM         FactInternetSales
+				
+				WHERE OrderDateKey >= '20130101' AND OrderDateKey <= '20131231'
+				) AS t0
+				```
+			dataSource: SqlServer
+
+	partition Total_Sales_2014 = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    t0.[SalesOrderDesc] AS [Sales Order],
+				    t0.[CarrierTrackingNumber] AS [Carrier Tracking Number],
+				    t0.[CustomerPONumber] AS [Customer PO Number],
+				    t0.[SalesOrderNumber] AS [Sales Order Number],
+				    t0.[SalesOrderLineNumber] AS [Sales Order Line],
+				    t0.[ProductKey] AS [ProductKey],
+				    t0.[PromotionKey] AS [PromotionKey],
+				    t0.[SalesTerritoryKey] AS [SalesTerritoryKey],
+				    t0.[SalesChannel] AS [SalesChannel],
+				    t0.[CurrencyKey] AS [CurrencyKey],
+				    t0.[OrderDateKey] AS [OrderDateKey],
+				    t0.[ShipDateKey] AS [ShipDateKey],
+				    t0.[DueDateKey] AS [DueDateKey],
+				    t0.[OrderQuantity] AS [OrderQuantity],
+				    t0.[UnitPrice] AS [UnitPrice],
+				    t0.[ExtendedAmount] AS [ExtendedAmount],
+				    t0.[ProductStandardCost] AS [ProductStandardCost],
+				    t0.[TotalProductCost] AS [TotalProductCost],
+				    t0.[SalesAmount] AS [SalesAmount],
+				    t0.[TaxAmt] AS [TaxAmt],
+				    t0.[Freight] AS [Freight]
+				FROM (
+				SELECT     ProductKey, OrderDateKey, DueDateKey, ShipDateKey, ResellerKey, NULL AS CustomerKey, EmployeeKey, PromotionKey, CurrencyKey,
+				                      SalesTerritoryKey, SalesOrderNumber, SalesOrderLineNumber, RevisionNumber, OrderQuantity, UnitPrice, ExtendedAmount, UnitPriceDiscountPct,
+				                      DiscountAmount, ProductStandardCost, TotalProductCost, SalesAmount, TaxAmt, Freight, CarrierTrackingNumber, CustomerPONumber,
+				                      'Reseller' AS SalesChannel, CONVERT(CHAR(10), SalesOrderNumber) + 'Line ' + CONVERT(CHAR(4), SalesOrderLineNumber) AS SalesOrderDesc
+				
+				FROM         FactResellerSales
+				
+				WHERE OrderDateKey >= '20140101' AND OrderDateKey <= '20141231'
+				
+				UNION
+				
+				SELECT     ProductKey, OrderDateKey, DueDateKey, ShipDateKey, NULL AS ResellerKey, CustomerKey, NULL AS EmployeeKey, PromotionKey, CurrencyKey,
+				                      SalesTerritoryKey, SalesOrderNumber, SalesOrderLineNumber, RevisionNumber, OrderQuantity, UnitPrice, ExtendedAmount, UnitPriceDiscountPct,
+				                      DiscountAmount, ProductStandardCost, TotalProductCost, SalesAmount, TaxAmt, Freight, CarrierTrackingNumber, CustomerPONumber,
+				                      'Internet' AS SalesChannel, CONVERT(CHAR(10), SalesOrderNumber) + 'Line ' + CONVERT(CHAR(4), SalesOrderLineNumber) AS SalesOrderDesc
+				
+				FROM         FactInternetSales
+				
+				WHERE OrderDateKey >= '20140101' AND OrderDateKey <= '20141231'
+				) AS t0
+				```
+			dataSource: SqlServer

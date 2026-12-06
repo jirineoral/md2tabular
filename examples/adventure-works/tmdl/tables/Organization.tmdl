@@ -1,0 +1,161 @@
+table Organization
+
+	column Organization
+		dataType: string
+		isHidden
+		sourceColumn: Organization
+		sortByColumn: 'Organization Sort'
+		summarizeBy: none
+
+	column OrganizationKey
+		dataType: int64
+		isHidden
+		sourceColumn: OrganizationKey
+		summarizeBy: none
+
+	column 'Organization Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Organization Sort
+		summarizeBy: none
+
+	column 'Currency Code'
+		dataType: string
+		sourceColumn: Currency Code
+		sortByColumn: 'Currency Code Sort'
+		summarizeBy: none
+
+	column 'Currency Code Key'
+		dataType: int64
+		isHidden
+		sourceColumn: Currency Code Key
+		summarizeBy: none
+
+	column 'Currency Code Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Currency Code Sort
+		summarizeBy: none
+
+	column 'Organizations Parent Key'
+		dataType: int64
+		isHidden
+		sourceColumn: Organizations Parent Key
+		summarizeBy: none
+
+	column 'Organizations Path' = PATH('Organization'[OrganizationKey], 'Organization'[Organizations Parent Key])
+		dataType: string
+		isHidden
+		summarizeBy: none
+
+	column 'Organizations Depth' = PATHLENGTH('Organization'[Organizations Path])
+		dataType: int64
+		isHidden
+		summarizeBy: none
+
+	column 'Organization Level 01' = ```
+		VAR k = PATHITEM('Organization'[Organizations Path], 1, INTEGER)
+		VAR nm = LOOKUPVALUE('Organization'[Organization], 'Organization'[OrganizationKey], k)
+		VAR prev = BLANK()
+		RETURN IF(ISBLANK(k), prev, nm)
+		```
+		dataType: string
+		summarizeBy: none
+
+	column 'Organization Level 02' = ```
+		VAR k = PATHITEM('Organization'[Organizations Path], 2, INTEGER)
+		VAR nm = LOOKUPVALUE('Organization'[Organization], 'Organization'[OrganizationKey], k)
+		VAR prev = 'Organization'[Organization Level 01]
+		RETURN IF(ISBLANK(k), prev, nm)
+		```
+		dataType: string
+		summarizeBy: none
+
+	column 'Organization Level 03' = ```
+		VAR k = PATHITEM('Organization'[Organizations Path], 3, INTEGER)
+		VAR nm = LOOKUPVALUE('Organization'[Organization], 'Organization'[OrganizationKey], k)
+		VAR prev = 'Organization'[Organization Level 02]
+		RETURN IF(ISBLANK(k), prev, nm)
+		```
+		dataType: string
+		summarizeBy: none
+
+	column 'Organization Level 04' = ```
+		VAR k = PATHITEM('Organization'[Organizations Path], 4, INTEGER)
+		VAR nm = LOOKUPVALUE('Organization'[Organization], 'Organization'[OrganizationKey], k)
+		VAR prev = 'Organization'[Organization Level 03]
+		RETURN IF(ISBLANK(k), prev, nm)
+		```
+		dataType: string
+		summarizeBy: none
+
+	column 'Organization Level 05' = ```
+		VAR k = PATHITEM('Organization'[Organizations Path], 5, INTEGER)
+		VAR nm = LOOKUPVALUE('Organization'[Organization], 'Organization'[OrganizationKey], k)
+		VAR prev = 'Organization'[Organization Level 04]
+		RETURN IF(ISBLANK(k), prev, nm)
+		```
+		dataType: string
+		summarizeBy: none
+
+	column 'Organization Level 06' = ```
+		VAR k = PATHITEM('Organization'[Organizations Path], 6, INTEGER)
+		VAR nm = LOOKUPVALUE('Organization'[Organization], 'Organization'[OrganizationKey], k)
+		VAR prev = 'Organization'[Organization Level 05]
+		RETURN IF(ISBLANK(k), prev, nm)
+		```
+		dataType: string
+		summarizeBy: none
+
+	column 'Organizations Unary Operator'
+		dataType: string
+		isHidden
+		sourceColumn: Organizations Unary Operator
+		summarizeBy: none
+		annotation MD_ParentChild = Organizations
+
+	/// Naturalized MD parent-child hierarchy
+	hierarchy Organizations
+
+		level 'Organization Level 01'
+			column: 'Organization Level 01'
+
+		level 'Organization Level 02'
+			column: 'Organization Level 02'
+
+		level 'Organization Level 03'
+			column: 'Organization Level 03'
+
+		level 'Organization Level 04'
+			column: 'Organization Level 04'
+
+		level 'Organization Level 05'
+			column: 'Organization Level 05'
+
+		level 'Organization Level 06'
+			column: 'Organization Level 06'
+
+	partition Organization = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    q.*,
+				    MIN(q.[OrganizationKey]) OVER (PARTITION BY q.[Organization]) AS [Organization Sort],
+				    MIN(q.[Currency Code Key]) OVER (PARTITION BY q.[Currency Code]) AS [Currency Code Sort]
+				FROM (
+				    SELECT DISTINCT
+				        t0.[OrganizationName] AS [Organization],
+				        t0.[OrganizationKey] AS [OrganizationKey],
+				        t0.[CurrencyAlternateKey] AS [Currency Code],
+				        t0.[CurrencyKey] AS [Currency Code Key],
+				        t0.[ParentOrganizationKey] AS [Organizations Parent Key],
+				        t0.[PercentageOfOwnership] AS [Organizations Unary Operator]
+				    FROM (
+				    SELECT     o.OrganizationKey, o.ParentOrganizationKey, o.PercentageOfOwnership, o.OrganizationName, o.CurrencyKey, c.CurrencyAlternateKey
+				    FROM         DimOrganization AS o INNER JOIN
+				                          DimCurrency AS c ON o.CurrencyKey = c.CurrencyKey
+				    ) AS t0
+				) AS q
+				```
+			dataSource: SqlServer

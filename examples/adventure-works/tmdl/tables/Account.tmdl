@@ -1,0 +1,247 @@
+table Account
+
+	column Account
+		dataType: string
+		isHidden
+		sourceColumn: Account
+		sortByColumn: 'Account Sort'
+		summarizeBy: none
+
+	column AccountKey
+		dataType: int64
+		isHidden
+		sourceColumn: AccountKey
+		summarizeBy: none
+
+	column 'Account Type'
+		dataType: string
+		sourceColumn: Account Type
+		summarizeBy: none
+
+	column 'Account Number'
+		dataType: int64
+		sourceColumn: Account Number
+		summarizeBy: none
+
+	column 'Accounts Parent Key'
+		dataType: int64
+		isHidden
+		sourceColumn: Accounts Parent Key
+		summarizeBy: none
+
+	column 'Accounts Path' = PATH('Account'[AccountKey], 'Account'[Accounts Parent Key])
+		dataType: string
+		isHidden
+		summarizeBy: none
+
+	column 'Accounts Depth' = PATHLENGTH('Account'[Accounts Path])
+		dataType: int64
+		isHidden
+		summarizeBy: none
+
+	column 'Account Level 01' = ```
+		VAR k = PATHITEM('Account'[Accounts Path], 1, INTEGER)
+		VAR nm = LOOKUPVALUE('Account'[Account], 'Account'[AccountKey], k)
+		VAR prev = BLANK()
+		RETURN IF(ISBLANK(k), prev, nm)
+		```
+		dataType: string
+		summarizeBy: none
+
+	column 'Account Level 02' = ```
+		VAR k = PATHITEM('Account'[Accounts Path], 2, INTEGER)
+		VAR nm = LOOKUPVALUE('Account'[Account], 'Account'[AccountKey], k)
+		VAR prev = 'Account'[Account Level 01]
+		RETURN IF(ISBLANK(k), prev, nm)
+		```
+		dataType: string
+		summarizeBy: none
+
+	column 'Account Level 03' = ```
+		VAR k = PATHITEM('Account'[Accounts Path], 3, INTEGER)
+		VAR nm = LOOKUPVALUE('Account'[Account], 'Account'[AccountKey], k)
+		VAR prev = 'Account'[Account Level 02]
+		RETURN IF(ISBLANK(k), prev, nm)
+		```
+		dataType: string
+		summarizeBy: none
+
+	column 'Account Level 04' = ```
+		VAR k = PATHITEM('Account'[Accounts Path], 4, INTEGER)
+		VAR nm = LOOKUPVALUE('Account'[Account], 'Account'[AccountKey], k)
+		VAR prev = 'Account'[Account Level 03]
+		RETURN IF(ISBLANK(k), prev, nm)
+		```
+		dataType: string
+		summarizeBy: none
+
+	column 'Account Level 05' = ```
+		VAR k = PATHITEM('Account'[Accounts Path], 5, INTEGER)
+		VAR nm = LOOKUPVALUE('Account'[Account], 'Account'[AccountKey], k)
+		VAR prev = 'Account'[Account Level 04]
+		RETURN IF(ISBLANK(k), prev, nm)
+		```
+		dataType: string
+		summarizeBy: none
+
+	column 'Account Level 06' = ```
+		VAR k = PATHITEM('Account'[Accounts Path], 6, INTEGER)
+		VAR nm = LOOKUPVALUE('Account'[Account], 'Account'[AccountKey], k)
+		VAR prev = 'Account'[Account Level 05]
+		RETURN IF(ISBLANK(k), prev, nm)
+		```
+		dataType: string
+		summarizeBy: none
+
+	column 'Accounts Unary Operator'
+		dataType: string
+		isHidden
+		sourceColumn: Accounts Unary Operator
+		summarizeBy: none
+		annotation MD_ParentChild = Accounts
+
+	column 'Accounts Custom Rollup'
+		dataType: string
+		isHidden
+		sourceColumn: Accounts Custom Rollup
+		summarizeBy: none
+		annotation MD_ParentChild = Accounts
+
+	column 'Accounts Sign 00' = ```
+		VAR d = PATHLENGTH('Account'[Accounts Path])
+		RETURN IF(d <= 0, 1,
+		    PRODUCTX(GENERATESERIES(1, d),
+		        VAR op = TRIM(LOOKUPVALUE('Account'[Accounts Unary Operator], 'Account'[AccountKey], PATHITEM('Account'[Accounts Path], [Value], INTEGER)))
+		        RETURN SWITCH(op, "+", 1, "", 1, "-", -1, "~", 0,
+		            ERROR("md2tab: unary operator other than + - ~ (not converted, see the conversion report)"))))
+		```
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		annotation MD2TAB_Status = pattern
+
+	column 'Accounts Sign 01' = ```
+		VAR d = PATHLENGTH('Account'[Accounts Path])
+		RETURN IF(d <= 1, 1,
+		    PRODUCTX(GENERATESERIES(2, d),
+		        VAR op = TRIM(LOOKUPVALUE('Account'[Accounts Unary Operator], 'Account'[AccountKey], PATHITEM('Account'[Accounts Path], [Value], INTEGER)))
+		        RETURN SWITCH(op, "+", 1, "", 1, "-", -1, "~", 0,
+		            ERROR("md2tab: unary operator other than + - ~ (not converted, see the conversion report)"))))
+		```
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		annotation MD2TAB_Status = pattern
+
+	column 'Accounts Sign 02' = ```
+		VAR d = PATHLENGTH('Account'[Accounts Path])
+		RETURN IF(d <= 2, 1,
+		    PRODUCTX(GENERATESERIES(3, d),
+		        VAR op = TRIM(LOOKUPVALUE('Account'[Accounts Unary Operator], 'Account'[AccountKey], PATHITEM('Account'[Accounts Path], [Value], INTEGER)))
+		        RETURN SWITCH(op, "+", 1, "", 1, "-", -1, "~", 0,
+		            ERROR("md2tab: unary operator other than + - ~ (not converted, see the conversion report)"))))
+		```
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		annotation MD2TAB_Status = pattern
+
+	column 'Accounts Sign 03' = ```
+		VAR d = PATHLENGTH('Account'[Accounts Path])
+		RETURN IF(d <= 3, 1,
+		    PRODUCTX(GENERATESERIES(4, d),
+		        VAR op = TRIM(LOOKUPVALUE('Account'[Accounts Unary Operator], 'Account'[AccountKey], PATHITEM('Account'[Accounts Path], [Value], INTEGER)))
+		        RETURN SWITCH(op, "+", 1, "", 1, "-", -1, "~", 0,
+		            ERROR("md2tab: unary operator other than + - ~ (not converted, see the conversion report)"))))
+		```
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		annotation MD2TAB_Status = pattern
+
+	column 'Accounts Sign 04' = ```
+		VAR d = PATHLENGTH('Account'[Accounts Path])
+		RETURN IF(d <= 4, 1,
+		    PRODUCTX(GENERATESERIES(5, d),
+		        VAR op = TRIM(LOOKUPVALUE('Account'[Accounts Unary Operator], 'Account'[AccountKey], PATHITEM('Account'[Accounts Path], [Value], INTEGER)))
+		        RETURN SWITCH(op, "+", 1, "", 1, "-", -1, "~", 0,
+		            ERROR("md2tab: unary operator other than + - ~ (not converted, see the conversion report)"))))
+		```
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		annotation MD2TAB_Status = pattern
+
+	column 'Accounts Sign 05' = ```
+		VAR d = PATHLENGTH('Account'[Accounts Path])
+		RETURN IF(d <= 5, 1,
+		    PRODUCTX(GENERATESERIES(6, d),
+		        VAR op = TRIM(LOOKUPVALUE('Account'[Accounts Unary Operator], 'Account'[AccountKey], PATHITEM('Account'[Accounts Path], [Value], INTEGER)))
+		        RETURN SWITCH(op, "+", 1, "", 1, "-", -1, "~", 0,
+		            ERROR("md2tab: unary operator other than + - ~ (not converted, see the conversion report)"))))
+		```
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		annotation MD2TAB_Status = pattern
+
+	column 'Accounts Sign 06' = ```
+		VAR d = PATHLENGTH('Account'[Accounts Path])
+		RETURN IF(d <= 6, 1,
+		    PRODUCTX(GENERATESERIES(7, d),
+		        VAR op = TRIM(LOOKUPVALUE('Account'[Accounts Unary Operator], 'Account'[AccountKey], PATHITEM('Account'[Accounts Path], [Value], INTEGER)))
+		        RETURN SWITCH(op, "+", 1, "", 1, "-", -1, "~", 0,
+		            ERROR("md2tab: unary operator other than + - ~ (not converted, see the conversion report)"))))
+		```
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		annotation MD2TAB_Status = pattern
+
+	column 'Account Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Account Sort
+		summarizeBy: none
+
+	/// Naturalized MD parent-child hierarchy
+	hierarchy Accounts
+
+		level 'Account Level 01'
+			column: 'Account Level 01'
+
+		level 'Account Level 02'
+			column: 'Account Level 02'
+
+		level 'Account Level 03'
+			column: 'Account Level 03'
+
+		level 'Account Level 04'
+			column: 'Account Level 04'
+
+		level 'Account Level 05'
+			column: 'Account Level 05'
+
+		level 'Account Level 06'
+			column: 'Account Level 06'
+
+	partition Account = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    q.*,
+				    MIN(q.[Account Number]) OVER (PARTITION BY q.[Account]) AS [Account Sort]
+				FROM (
+				    SELECT DISTINCT
+				        t0.[AccountDescription] AS [Account],
+				        t0.[AccountKey] AS [AccountKey],
+				        t0.[AccountType] AS [Account Type],
+				        t0.[AccountCodeAlternateKey] AS [Account Number],
+				        t0.[ParentAccountKey] AS [Accounts Parent Key],
+				        t0.[Operator] AS [Accounts Unary Operator],
+				        t0.[CustomMembers] AS [Accounts Custom Rollup]
+				    FROM [dbo].[DimAccount] AS t0
+				) AS q
+				```
+			dataSource: SqlServer

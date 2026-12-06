@@ -1,0 +1,35 @@
+table Scenario
+
+	column Scenario
+		dataType: string
+		sourceColumn: Scenario
+		sortByColumn: 'Scenario Sort'
+		summarizeBy: none
+
+	column ScenarioKey
+		dataType: int64
+		isHidden
+		sourceColumn: ScenarioKey
+		summarizeBy: none
+
+	column 'Scenario Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Scenario Sort
+		summarizeBy: none
+
+	partition Scenario = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    q.*,
+				    MIN(q.[ScenarioKey]) OVER (PARTITION BY q.[Scenario]) AS [Scenario Sort]
+				FROM (
+				    SELECT DISTINCT
+				        t0.[ScenarioName] AS [Scenario],
+				        t0.[ScenarioKey] AS [ScenarioKey]
+				    FROM [dbo].[DimScenario] AS t0
+				) AS q
+				```
+			dataSource: SqlServer

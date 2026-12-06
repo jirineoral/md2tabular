@@ -1,0 +1,6 @@
+dataSource 'Adventure Works DB from SQL' = provider
+	connectionString: Provider=SQLNCLI11;Data Source=localhost;Initial Catalog=AdventureWorksDW2014;Integrated Security=SSPI;Persist Security Info=false
+	impersonationMode: impersonateCurrentUser
+
+	annotation ConnectionEditUISource = SqlServer
+

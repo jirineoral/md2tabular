@@ -1,0 +1,9 @@
+table 'Summary P&L'
+
+	partition 'Summary P&L' = calculated
+		mode: import
+		source = ```
+			DATATABLE("AccountKey", INTEGER, "Sort Order", INTEGER, {{47, 1}, {48, 2}, {49, 3}, {50, 4}, {54, 5}, {51, 6}, {53, 7}, {55, 8}, {58, 9}, {88, 10}, {93, 11}, {91, 12}, {90, 13}, {89, 14}, {92, 15}, {94, 16}})
+			```
+
+	annotation MD_NamedSet = { [Account].[Accounts].[Account Level 01].&[47], [Account].[Accounts].[Account Level 02].&[48], [Account].[Accounts].[Account Level 03].&[49], [Account].[Accounts].[Account Level 04].&[50], [Account].[Accounts].[Account Level 05].&[54], [Account].[Accounts].[Account Level 05].&[51], [Account].[Accounts].[Account Level 05].&[53], [Account].[Accounts].[Account Level 04].&[55], [Account].[Accounts].[Account Level 03].&[58], [Account].[Accounts].[Account Level 02].&[88], [Account].[Accounts].[Account Level 03].&[93], [Account].[Accounts].[Account Level 03].&[91], [Account].[Accounts].[Account Level 03].&[90], [Account].[Accounts].[Account Level 03].&[89], [Account].[Accounts].[Account Level 03].&[92], [Account].[Accounts].[Account Level 02].&[94] } , Display_Folder = 'Sets'

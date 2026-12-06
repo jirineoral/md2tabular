@@ -1,0 +1,549 @@
+table Date
+	dataCategory: Time
+
+	column 'Fiscal Year'
+		dataType: string
+		displayFolder: Fiscal
+		sourceColumn: Fiscal Year
+		sortByColumn: 'Fiscal Year Sort'
+		summarizeBy: none
+
+	column 'Fiscal Year Key'
+		dataType: int64
+		isHidden
+		sourceColumn: Fiscal Year Key
+		summarizeBy: none
+
+	column 'Fiscal Year Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Fiscal Year Sort
+		summarizeBy: none
+
+	column 'Fiscal Year ValueColumn'
+		dataType: int64
+		isHidden
+		sourceColumn: Fiscal Year ValueColumn
+		summarizeBy: none
+
+	column Date
+		dataType: string
+		sourceColumn: Date
+		sortByColumn: 'Date Sort'
+		summarizeBy: none
+
+	column DateKey
+		dataType: int64
+		isHidden
+		sourceColumn: DateKey
+		summarizeBy: none
+
+	column 'Date Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Date Sort
+		summarizeBy: none
+
+	column 'Date ValueColumn'
+		dataType: dateTime
+		isKey
+		isHidden
+		sourceColumn: Date ValueColumn
+		summarizeBy: none
+
+	column 'Calendar Quarter'
+		dataType: string
+		isHidden
+		displayFolder: Calendar
+		sourceColumn: Calendar Quarter
+		sortByColumn: 'Calendar Quarter Sort'
+		summarizeBy: none
+
+	column 'Calendar Quarter Key'
+		dataType: string
+		isHidden
+		sourceColumn: Calendar Quarter Key
+		summarizeBy: none
+		annotation MD_CompositeKey = 2
+
+	column 'Calendar Quarter Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Calendar Quarter Sort
+		summarizeBy: none
+
+	column 'Fiscal Quarter'
+		dataType: string
+		isHidden
+		displayFolder: Fiscal
+		sourceColumn: Fiscal Quarter
+		sortByColumn: 'Fiscal Quarter Sort'
+		summarizeBy: none
+
+	column 'Fiscal Quarter Key'
+		dataType: string
+		isHidden
+		sourceColumn: Fiscal Quarter Key
+		summarizeBy: none
+		annotation MD_CompositeKey = 2
+
+	column 'Fiscal Quarter Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Fiscal Quarter Sort
+		summarizeBy: none
+
+	column 'Calendar Semester'
+		dataType: string
+		isHidden
+		displayFolder: Calendar
+		sourceColumn: Calendar Semester
+		sortByColumn: 'Calendar Semester Sort'
+		summarizeBy: none
+
+	column 'Calendar Semester Key'
+		dataType: string
+		isHidden
+		sourceColumn: Calendar Semester Key
+		summarizeBy: none
+		annotation MD_CompositeKey = 2
+
+	column 'Calendar Semester Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Calendar Semester Sort
+		summarizeBy: none
+
+	column 'Fiscal Semester'
+		dataType: string
+		isHidden
+		displayFolder: Fiscal
+		sourceColumn: Fiscal Semester
+		sortByColumn: 'Fiscal Semester Sort'
+		summarizeBy: none
+
+	column 'Fiscal Semester Key'
+		dataType: string
+		isHidden
+		sourceColumn: Fiscal Semester Key
+		summarizeBy: none
+		annotation MD_CompositeKey = 2
+
+	column 'Fiscal Semester Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Fiscal Semester Sort
+		summarizeBy: none
+
+	column 'Day of Week'
+		dataType: int64
+		sourceColumn: Day of Week
+		summarizeBy: none
+
+	column 'Day Name'
+		dataType: string
+		sourceColumn: Day Name
+		sortByColumn: 'Day Name Sort'
+		summarizeBy: none
+
+	column 'Day Name Key'
+		dataType: int64
+		isHidden
+		sourceColumn: Day Name Key
+		summarizeBy: none
+
+	column 'Day Name Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Day Name Sort
+		summarizeBy: none
+
+	column 'Day Name ValueColumn'
+		dataType: int64
+		isHidden
+		sourceColumn: Day Name ValueColumn
+		summarizeBy: none
+
+	column 'Day of Month'
+		dataType: int64
+		sourceColumn: Day of Month
+		summarizeBy: none
+
+	column 'Day of Year'
+		dataType: int64
+		sourceColumn: Day of Year
+		summarizeBy: none
+
+	column 'Calendar Week'
+		dataType: string
+		isHidden
+		displayFolder: Calendar
+		sourceColumn: Calendar Week
+		sortByColumn: 'Calendar Week Sort'
+		summarizeBy: none
+
+	column 'Calendar Week Key'
+		dataType: string
+		isHidden
+		sourceColumn: Calendar Week Key
+		summarizeBy: none
+		annotation MD_CompositeKey = 2
+
+	column 'Calendar Week Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Calendar Week Sort
+		summarizeBy: none
+
+	column 'Month Name'
+		dataType: string
+		isHidden
+		sourceColumn: Month Name
+		sortByColumn: 'Month Name Sort'
+		summarizeBy: none
+
+	column 'Month Name Key'
+		dataType: string
+		isHidden
+		sourceColumn: Month Name Key
+		summarizeBy: none
+		annotation MD_CompositeKey = 2
+
+	column 'Month Name Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Month Name Sort
+		summarizeBy: none
+
+	column 'Month Name ValueColumn'
+		dataType: dateTime
+		isHidden
+		sourceColumn: Month Name ValueColumn
+		summarizeBy: none
+
+	column 'Calendar Year'
+		dataType: string
+		displayFolder: Calendar
+		sourceColumn: Calendar Year
+		sortByColumn: 'Calendar Year Sort'
+		summarizeBy: none
+
+	column 'Calendar Year Key'
+		dataType: int64
+		isHidden
+		sourceColumn: Calendar Year Key
+		summarizeBy: none
+
+	column 'Calendar Year Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Calendar Year Sort
+		summarizeBy: none
+
+	column 'Calendar Year ValueColumn'
+		dataType: int64
+		isHidden
+		sourceColumn: Calendar Year ValueColumn
+		summarizeBy: none
+
+	column 'Fiscal Semester of Year'
+		dataType: string
+		displayFolder: Fiscal
+		sourceColumn: Fiscal Semester of Year
+		summarizeBy: none
+
+	column 'Calendar Semester of Year'
+		dataType: string
+		displayFolder: Calendar
+		sourceColumn: Calendar Semester of Year
+		summarizeBy: none
+
+	column 'Fiscal Quarter of Year'
+		dataType: string
+		displayFolder: Fiscal
+		sourceColumn: Fiscal Quarter of Year
+		summarizeBy: none
+
+	column 'Calendar Quarter of Year'
+		dataType: string
+		displayFolder: Calendar
+		sourceColumn: Calendar Quarter of Year
+		summarizeBy: none
+
+	column 'Month of Year'
+		dataType: string
+		sourceColumn: Month of Year
+		sortByColumn: 'Month of Year Sort'
+		summarizeBy: none
+
+	column 'Month of Year Key'
+		dataType: int64
+		isHidden
+		sourceColumn: Month of Year Key
+		summarizeBy: none
+
+	column 'Month of Year Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Month of Year Sort
+		summarizeBy: none
+
+	column 'Month of Year ValueColumn'
+		dataType: int64
+		isHidden
+		sourceColumn: Month of Year ValueColumn
+		summarizeBy: none
+
+	column 'Fiscal Week'
+		dataType: string
+		isHidden
+		displayFolder: Fiscal
+		sourceColumn: Fiscal Week
+		sortByColumn: 'Fiscal Week Sort'
+		summarizeBy: none
+
+	column 'Fiscal Week Key'
+		dataType: string
+		isHidden
+		sourceColumn: Fiscal Week Key
+		summarizeBy: none
+		annotation MD_CompositeKey = 2
+
+	column 'Fiscal Week Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Fiscal Week Sort
+		summarizeBy: none
+
+	column 'Calendar Week of Year'
+		dataType: string
+		displayFolder: Calendar
+		sourceColumn: Calendar Week of Year
+		sortByColumn: 'Calendar Week of Year Sort'
+		summarizeBy: none
+
+	column 'Calendar Week of Year Key'
+		dataType: int64
+		isHidden
+		sourceColumn: Calendar Week of Year Key
+		summarizeBy: none
+
+	column 'Calendar Week of Year Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Calendar Week of Year Sort
+		summarizeBy: none
+
+	column 'Fiscal Week of Year'
+		dataType: string
+		displayFolder: Fiscal
+		sourceColumn: Fiscal Week of Year
+		sortByColumn: 'Fiscal Week of Year Sort'
+		summarizeBy: none
+
+	column 'Fiscal Week of Year Key'
+		dataType: int64
+		isHidden
+		sourceColumn: Fiscal Week of Year Key
+		summarizeBy: none
+
+	column 'Fiscal Week of Year Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Fiscal Week of Year Sort
+		summarizeBy: none
+
+	hierarchy Fiscal
+		displayFolder: Fiscal
+
+		level 'Fiscal Year'
+			column: 'Fiscal Year'
+
+		level 'Fiscal Semester'
+			column: 'Fiscal Semester'
+
+		level 'Fiscal Quarter'
+			column: 'Fiscal Quarter'
+
+		level Month
+			column: 'Month Name'
+
+		level Date
+			column: Date
+
+	hierarchy Calendar
+		displayFolder: Calendar
+
+		level 'Calendar Year'
+			column: 'Calendar Year'
+
+		level 'Calendar Semester'
+			column: 'Calendar Semester'
+
+		level 'Calendar Quarter'
+			column: 'Calendar Quarter'
+
+		level Month
+			column: 'Month Name'
+
+		level Date
+			column: Date
+
+	hierarchy 'Calendar Weeks'
+		displayFolder: Calendar
+
+		level 'Calendar Year'
+			column: 'Calendar Year'
+
+		level 'Calendar Week'
+			column: 'Calendar Week'
+
+	hierarchy 'Fiscal Weeks'
+		displayFolder: Fiscal
+
+		level 'Fiscal Year'
+			column: 'Fiscal Year'
+
+		level 'Fiscal Week'
+			column: 'Fiscal Week'
+
+	partition Date = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    q.*,
+				    MIN(q.[Fiscal Year Key]) OVER (PARTITION BY q.[Fiscal Year]) AS [Fiscal Year Sort],
+				    MIN(q.[DateKey]) OVER (PARTITION BY q.[Date]) AS [Date Sort],
+				    MIN(q.[Calendar Quarter Key Rank]) OVER (PARTITION BY q.[Calendar Quarter]) AS [Calendar Quarter Sort],
+				    MIN(q.[Fiscal Quarter Key Rank]) OVER (PARTITION BY q.[Fiscal Quarter]) AS [Fiscal Quarter Sort],
+				    MIN(q.[Calendar Semester Key Rank]) OVER (PARTITION BY q.[Calendar Semester]) AS [Calendar Semester Sort],
+				    MIN(q.[Fiscal Semester Key Rank]) OVER (PARTITION BY q.[Fiscal Semester]) AS [Fiscal Semester Sort],
+				    MIN(q.[Day Name Key]) OVER (PARTITION BY q.[Day Name]) AS [Day Name Sort],
+				    MIN(q.[Calendar Week Key Rank]) OVER (PARTITION BY q.[Calendar Week]) AS [Calendar Week Sort],
+				    MIN(q.[Month Name Key Rank]) OVER (PARTITION BY q.[Month Name]) AS [Month Name Sort],
+				    MIN(q.[Calendar Year Key]) OVER (PARTITION BY q.[Calendar Year]) AS [Calendar Year Sort],
+				    MIN(q.[Month of Year Key]) OVER (PARTITION BY q.[Month of Year]) AS [Month of Year Sort],
+				    MIN(q.[Fiscal Week Key Rank]) OVER (PARTITION BY q.[Fiscal Week]) AS [Fiscal Week Sort],
+				    MIN(q.[Calendar Week of Year Key]) OVER (PARTITION BY q.[Calendar Week of Year]) AS [Calendar Week of Year Sort],
+				    MIN(q.[Fiscal Week of Year Key]) OVER (PARTITION BY q.[Fiscal Week of Year]) AS [Fiscal Week of Year Sort]
+				FROM (
+				    SELECT DISTINCT
+				        t0.[FiscalYearDesc] AS [Fiscal Year],
+				        t0.[FiscalYear] AS [Fiscal Year Key],
+				        t0.[FiscalYear] AS [Fiscal Year ValueColumn],
+				        t0.[SimpleDate] AS [Date],
+				        t0.[DateKey] AS [DateKey],
+				        t0.[FullDateAlternateKey] AS [Date ValueColumn],
+				        t0.[CalendarQuarterDesc] AS [Calendar Quarter],
+				        CONCAT(t0.[CalendarYear], '|', t0.[CalendarQuarter]) AS [Calendar Quarter Key],
+				        DENSE_RANK() OVER (ORDER BY t0.[CalendarYear], t0.[CalendarQuarter]) AS [Calendar Quarter Key Rank],
+				        t0.[FiscalQuarterDesc] AS [Fiscal Quarter],
+				        CONCAT(t0.[FiscalYear], '|', t0.[FiscalQuarter]) AS [Fiscal Quarter Key],
+				        DENSE_RANK() OVER (ORDER BY t0.[FiscalYear], t0.[FiscalQuarter]) AS [Fiscal Quarter Key Rank],
+				        t0.[CalendarSemesterDesc] AS [Calendar Semester],
+				        CONCAT(t0.[CalendarYear], '|', t0.[CalendarSemester]) AS [Calendar Semester Key],
+				        DENSE_RANK() OVER (ORDER BY t0.[CalendarYear], t0.[CalendarSemester]) AS [Calendar Semester Key Rank],
+				        t0.[FiscalSemesterDesc] AS [Fiscal Semester],
+				        CONCAT(t0.[FiscalYear], '|', t0.[FiscalSemester]) AS [Fiscal Semester Key],
+				        DENSE_RANK() OVER (ORDER BY t0.[FiscalYear], t0.[FiscalSemester]) AS [Fiscal Semester Key Rank],
+				        t0.[DayNumberOfWeek] AS [Day of Week],
+				        t0.[EnglishDayNameOfWeek] AS [Day Name],
+				        t0.[DayNumberOfWeek] AS [Day Name Key],
+				        t0.[DayNumberOfWeek] AS [Day Name ValueColumn],
+				        t0.[DayNumberOfMonth] AS [Day of Month],
+				        t0.[DayNumberOfYear] AS [Day of Year],
+				        t0.[CalendarWeekDesc] AS [Calendar Week],
+				        CONCAT(t0.[WeekNumberOfYear], '|', t0.[CalendarYear]) AS [Calendar Week Key],
+				        DENSE_RANK() OVER (ORDER BY t0.[WeekNumberOfYear], t0.[CalendarYear]) AS [Calendar Week Key Rank],
+				        t0.[MonthName] AS [Month Name],
+				        CONCAT(t0.[CalendarYear], '|', t0.[MonthNumberOfYear]) AS [Month Name Key],
+				        DENSE_RANK() OVER (ORDER BY t0.[CalendarYear], t0.[MonthNumberOfYear]) AS [Month Name Key Rank],
+				        t0.[MonthNameValue] AS [Month Name ValueColumn],
+				        t0.[CalendarYearDesc] AS [Calendar Year],
+				        t0.[CalendarYear] AS [Calendar Year Key],
+				        t0.[CalendarYear] AS [Calendar Year ValueColumn],
+				        t0.[FiscalSemesterOfYear] AS [Fiscal Semester of Year],
+				        t0.[CalendarSemesterOfYear] AS [Calendar Semester of Year],
+				        t0.[FiscalQuarterOfYear] AS [Fiscal Quarter of Year],
+				        t0.[CalendarQuarterOfYear] AS [Calendar Quarter of Year],
+				        t0.[EnglishMonthName] AS [Month of Year],
+				        t0.[MonthNumberOfYear] AS [Month of Year Key],
+				        t0.[MonthNumberOfYear] AS [Month of Year ValueColumn],
+				        t0.[FiscalWeekDesc] AS [Fiscal Week],
+				        CONCAT(t0.[FiscalWeekNumberOfYear], '|', t0.[FiscalYear]) AS [Fiscal Week Key],
+				        DENSE_RANK() OVER (ORDER BY t0.[FiscalWeekNumberOfYear], t0.[FiscalYear]) AS [Fiscal Week Key Rank],
+				        t0.[CalendarWeek] AS [Calendar Week of Year],
+				        t0.[WeekNumberOfYear] AS [Calendar Week of Year Key],
+				        t0.[FiscalWeek] AS [Fiscal Week of Year],
+				        t0.[FiscalWeekNumberOfYear] AS [Fiscal Week of Year Key]
+				    FROM (SELECT src.*,
+				            ('Q' + CONVERT(CHAR (1), CalendarQuarter) +
+				    ' CY ' +
+				    CONVERT(CHAR (4), CalendarYear)) AS [CalendarQuarterDesc],
+				            ('Q' + CONVERT(CHAR (1), FiscalQuarter) +
+				    ' FY ' +
+				    CONVERT(CHAR (4), FiscalYear)) AS [FiscalQuarterDesc],
+				            (CASE
+				        WHEN CalendarSemester = 1
+				        THEN 'H1 '+'CY ' + CONVERT(CHAR (4), CalendarYear)
+				        ELSE 'H2 '+ 'CY '+ CONVERT(CHAR (4), CalendarYear)
+				    END) AS [CalendarSemesterDesc],
+				            (CASE
+				        WHEN FiscalSemester = 1
+				        THEN 'H1 '+'FY '+ CONVERT(CHAR (4), FiscalYear)
+				        ELSE  'H2 '+'FY '+ CONVERT(CHAR (4), FiscalYear)
+				    END) AS [FiscalSemesterDesc],
+				            (DATENAME(mm, FullDateAlternateKey) + ' ' +
+				    DATENAME(dd, FullDateAlternateKey) + ', ' +
+				    DATENAME(yy, FullDateAlternateKey)) AS [SimpleDate],
+				            (EnglishMonthName+' '+ CONVERT(CHAR (4), CalendarYear)) AS [MonthName],
+				            (CASE
+				        WHEN CalendarSemester = 1
+				        THEN 'CY H1'
+				        ELSE  'CY H2'
+				    END) AS [CalendarSemesterOfYear],
+				            (CASE
+				        WHEN FiscalSemester = 1
+				        THEN 'FY H1'
+				        ELSE  'FY H2'
+				    END) AS [FiscalSemesterOfYear],
+				            ('CY Q' + CONVERT(CHAR (1), CalendarQuarter)) AS [CalendarQuarterOfYear],
+				            ('FY Q' + CONVERT(CHAR (1), FiscalQuarter)) AS [FiscalQuarterOfYear],
+				            ('FY '+ CONVERT(CHAR (4), FiscalYear)) AS [FiscalYearDesc],
+				            ('CY '+ CONVERT(CHAR (4), CalendarYear)) AS [CalendarYearDesc],
+				            (CAST(
+				               CONVERT( CHAR(2), MonthNumberOfYear)
+				               + '/ ' +  '1/' +
+				               CONVERT(CHAR(4), CalendarYear) AS DATE
+				             )) AS [MonthNameValue],
+				            (CASE
+				        WHEN WeekNumberOfYear< 27
+				           THEN
+				               WeekNumberOfYear + 27
+				           ELSE
+				               WeekNumberOfYear - 26
+				    END) AS [FiscalWeekNumberOfYear],
+				            (CASE
+				        WHEN WeekNumberOfYear< 27
+				           THEN
+				               'FY Week ' + CONVERT(CHAR(2), WeekNumberOfYear + 27)
+				           ELSE
+				               'FY Week ' + CONVERT(CHAR(2), WeekNumberOfYear - 26)
+				    END) AS [FiscalWeek],
+				            ('CY Week ' +  CONVERT(CHAR(2), WeekNumberOfYear)) AS [CalendarWeek],
+				            (CASE
+				        WHEN WeekNumberOfYear< 27
+				           THEN
+				               'Week ' + CONVERT(CHAR(2), WeekNumberOfYear + 27) +
+				               ' FY ' + CONVERT(CHAR (4), FiscalYear)
+				           ELSE
+				               'Week ' + CONVERT(CHAR(2), WeekNumberOfYear - 26) +
+				               ' FY ' + CONVERT(CHAR (4), FiscalYear)
+				    END) AS [FiscalWeekDesc],
+				            ('Week ' +  CONVERT(CHAR(2), WeekNumberOfYear) +
+				    ' CY ' +  CONVERT(CHAR (4), CalendarYear)) AS [CalendarWeekDesc]
+				        FROM [dbo].[DimDate] AS src) AS t0
+				) AS q
+				```
+			dataSource: SqlServer

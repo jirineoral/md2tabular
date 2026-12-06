@@ -1,0 +1,688 @@
+{
+ "measures": {
+  "Sales Amount": {
+   "name": "Sales Amount",
+   "aggregate": "Sum",
+   "table": "Sales",
+   "format": "#,##0.00",
+   "group": "Sales",
+   "dimensions": [
+    "Date",
+    "Period View",
+    "Product",
+    "Store",
+    "Version"
+   ]
+  },
+  "Quantity": {
+   "name": "Quantity",
+   "aggregate": "Sum",
+   "table": "Sales",
+   "format": "#,##0",
+   "group": "Sales",
+   "dimensions": [
+    "Date",
+    "Period View",
+    "Product",
+    "Store",
+    "Version"
+   ]
+  },
+  "Cost Amount": {
+   "name": "Cost Amount",
+   "aggregate": "Sum",
+   "table": "Sales",
+   "format": "#,##0.00",
+   "group": "Sales",
+   "dimensions": [
+    "Date",
+    "Period View",
+    "Product",
+    "Store",
+    "Version"
+   ]
+  },
+  "Unit Cost": {
+   "name": "Unit Cost",
+   "aggregate": "Max",
+   "table": "Unit Cost",
+   "format": "#,##0.00",
+   "group": "Unit Cost",
+   "dimensions": [
+    "Date",
+    "Product"
+   ]
+  },
+  "_Actual Sales": {
+   "name": "_Actual Sales",
+   "aggregate": null,
+   "table": "Sales",
+   "format": "#,##0.00",
+   "group": null,
+   "dimensions": []
+  },
+  "_Forecast Sales": {
+   "name": "_Forecast Sales",
+   "aggregate": null,
+   "table": "Sales",
+   "format": "#,##0.00",
+   "group": null,
+   "dimensions": []
+  },
+  "_Budget Sales": {
+   "name": "_Budget Sales",
+   "aggregate": null,
+   "table": "Sales",
+   "format": "#,##0.00",
+   "group": null,
+   "dimensions": []
+  },
+  "Gross Margin": {
+   "name": "Gross Margin",
+   "aggregate": null,
+   "table": "Sales",
+   "format": "#,##0.00",
+   "group": null,
+   "dimensions": []
+  },
+  "Gross Margin %": {
+   "name": "Gross Margin %",
+   "aggregate": null,
+   "table": "Sales",
+   "format": "0.0%",
+   "group": null,
+   "dimensions": []
+  },
+  "Average Price": {
+   "name": "Average Price",
+   "aggregate": null,
+   "table": "Sales",
+   "format": "#,##0.00",
+   "group": null,
+   "dimensions": []
+  },
+  "Cost per Unit": {
+   "name": "Cost per Unit",
+   "aggregate": null,
+   "table": "Sales",
+   "format": "#,##0.00",
+   "group": null,
+   "dimensions": []
+  },
+  "Margin per Unit": {
+   "name": "Margin per Unit",
+   "aggregate": null,
+   "table": "Sales",
+   "format": "#,##0.00",
+   "group": null,
+   "dimensions": []
+  },
+  "Sales vs Budget": {
+   "name": "Sales vs Budget",
+   "aggregate": null,
+   "table": "Sales",
+   "format": "#,##0.00",
+   "group": null,
+   "dimensions": []
+  },
+  "Sales vs Budget %": {
+   "name": "Sales vs Budget %",
+   "aggregate": null,
+   "table": "Sales",
+   "format": "0.0%",
+   "group": null,
+   "dimensions": []
+  },
+  "Forecast vs Budget": {
+   "name": "Forecast vs Budget",
+   "aggregate": null,
+   "table": "Sales",
+   "format": "#,##0.00",
+   "group": null,
+   "dimensions": []
+  },
+  "Forecast Error %": {
+   "name": "Forecast Error %",
+   "aggregate": null,
+   "table": "Sales",
+   "format": "0.0%",
+   "group": null,
+   "dimensions": []
+  },
+  "Plan Status": {
+   "name": "Plan Status",
+   "aggregate": null,
+   "table": "Sales",
+   "format": null,
+   "group": null,
+   "dimensions": []
+  },
+  "Budget Gap": {
+   "name": "Budget Gap",
+   "aggregate": null,
+   "table": "Sales",
+   "format": "#,##0.00",
+   "group": null,
+   "dimensions": []
+  },
+  "Sales PY": {
+   "name": "Sales PY",
+   "aggregate": null,
+   "table": "Sales",
+   "format": "#,##0.00",
+   "group": null,
+   "dimensions": []
+  },
+  "Sales Growth %": {
+   "name": "Sales Growth %",
+   "aggregate": null,
+   "table": "Sales",
+   "format": "0.0%",
+   "group": null,
+   "dimensions": []
+  },
+  "Sales YTD": {
+   "name": "Sales YTD",
+   "aggregate": null,
+   "table": "Sales",
+   "format": "#,##0.00",
+   "group": null,
+   "dimensions": []
+  },
+  "Sales Prev Month": {
+   "name": "Sales Prev Month",
+   "aggregate": null,
+   "table": "Sales",
+   "format": "#,##0.00",
+   "group": null,
+   "dimensions": []
+  },
+  "Share of Region": {
+   "name": "Share of Region",
+   "aggregate": null,
+   "table": "Sales",
+   "format": "0.0%",
+   "group": null,
+   "dimensions": []
+  },
+  "Share of Category": {
+   "name": "Share of Category",
+   "aggregate": null,
+   "table": "Sales",
+   "format": "0.0%",
+   "group": null,
+   "dimensions": []
+  },
+  "Unassigned Share": {
+   "name": "Unassigned Share",
+   "aggregate": null,
+   "table": "Sales",
+   "format": "0.0%",
+   "group": null,
+   "dimensions": []
+  },
+  "Garden Sales": {
+   "name": "Garden Sales",
+   "aggregate": null,
+   "table": "Sales",
+   "format": "#,##0.00",
+   "group": null,
+   "dimensions": []
+  },
+  "Is Garden": {
+   "name": "Is Garden",
+   "aggregate": null,
+   "table": "Sales",
+   "format": null,
+   "group": null,
+   "dimensions": []
+  },
+  "Actual Cost Rate": {
+   "name": "Actual Cost Rate",
+   "aggregate": null,
+   "table": "Sales",
+   "format": "0.0%",
+   "group": null,
+   "dimensions": []
+  },
+  "Store Count": {
+   "name": "Store Count",
+   "aggregate": null,
+   "table": "Sales",
+   "format": null,
+   "group": null,
+   "dimensions": []
+  },
+  "Sales per Store": {
+   "name": "Sales per Store",
+   "aggregate": null,
+   "table": "Sales",
+   "format": "#,##0.00",
+   "group": null,
+   "dimensions": []
+  },
+  "Top 3 Product Sales": {
+   "name": "Top 3 Product Sales",
+   "aggregate": null,
+   "table": "Sales",
+   "format": "#,##0.00",
+   "group": null,
+   "dimensions": []
+  }
+ },
+ "dimensions": {
+  "Date": {
+   "tables": [
+    "Date"
+   ],
+   "attributes": {
+    "Date": {
+     "table": "Date",
+     "column": "Date",
+     "key_column": "DateKey",
+     "value_column": "Date ValueColumn",
+     "sort_column": "Date Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Key",
+     "type": "Date",
+     "below": [],
+     "order_by": "Key",
+     "overwrite": [
+      "Month",
+      "Month Key",
+      "Month Sort",
+      "Quarter",
+      "Quarter Key",
+      "Quarter Sort",
+      "Year",
+      "Year Key",
+      "Year Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Month": {
+     "table": "Date",
+     "column": "Month",
+     "key_column": "Month Key",
+     "value_column": null,
+     "sort_column": "Month Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Months",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Quarter",
+      "Quarter Key",
+      "Quarter Sort",
+      "Year",
+      "Year Key",
+      "Year Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Quarter": {
+     "table": "Date",
+     "column": "Quarter",
+     "key_column": "Quarter Key",
+     "value_column": null,
+     "sort_column": "Quarter Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Quarters",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Month",
+      "Month Key",
+      "Month Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Month",
+      "Month Key",
+      "Month Sort",
+      "Year",
+      "Year Key",
+      "Year Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Year": {
+     "table": "Date",
+     "column": "Year",
+     "key_column": "Year Key",
+     "value_column": null,
+     "sort_column": "Year Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Years",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Month",
+      "Month Key",
+      "Month Sort",
+      "Quarter",
+      "Quarter Key",
+      "Quarter Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Month",
+      "Month Key",
+      "Month Sort",
+      "Quarter",
+      "Quarter Key",
+      "Quarter Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    }
+   },
+   "hierarchies": {
+    "Calendar": {
+     "levels": [
+      {
+       "name": "Year",
+       "attribute": "Year"
+      },
+      {
+       "name": "Quarter",
+       "attribute": "Quarter"
+      },
+      {
+       "name": "Month",
+       "attribute": "Month"
+      },
+      {
+       "name": "Date",
+       "attribute": "Date"
+      }
+     ]
+    }
+   },
+   "inactive_role": false
+  },
+  "Store": {
+   "tables": [
+    "Store"
+   ],
+   "attributes": {
+    "Store": {
+     "table": "Store",
+     "column": "Store",
+     "key_column": "StoreKey",
+     "value_column": null,
+     "sort_column": "Store Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Key",
+     "type": "Regular",
+     "below": [],
+     "order_by": "Key",
+     "overwrite": [
+      "Region",
+      "Region Key",
+      "Region Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Region": {
+     "table": "Store",
+     "column": "Region",
+     "key_column": "Region Key",
+     "value_column": null,
+     "sort_column": "Region Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Store",
+      "StoreKey",
+      "Store Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Store",
+      "Store Sort",
+      "StoreKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    }
+   },
+   "hierarchies": {
+    "Geography": {
+     "levels": [
+      {
+       "name": "Region",
+       "attribute": "Region"
+      },
+      {
+       "name": "Store",
+       "attribute": "Store"
+      }
+     ]
+    }
+   },
+   "inactive_role": false
+  },
+  "Product": {
+   "tables": [
+    "Product"
+   ],
+   "attributes": {
+    "Product": {
+     "table": "Product",
+     "column": "Product",
+     "key_column": "ProductKey",
+     "value_column": null,
+     "sort_column": "Product Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Key",
+     "type": "Regular",
+     "below": [],
+     "order_by": "Key",
+     "overwrite": [
+      "Category",
+      "Category Key",
+      "Category Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Category": {
+     "table": "Product",
+     "column": "Category",
+     "key_column": "Category Key",
+     "value_column": null,
+     "sort_column": "Category Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Product",
+      "ProductKey",
+      "Product Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Product",
+      "Product Sort",
+      "ProductKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    }
+   },
+   "hierarchies": {
+    "Products": {
+     "levels": [
+      {
+       "name": "Category",
+       "attribute": "Category"
+      },
+      {
+       "name": "Product",
+       "attribute": "Product"
+      }
+     ]
+    }
+   },
+   "inactive_role": false
+  },
+  "Version": {
+   "tables": [
+    "Version"
+   ],
+   "attributes": {
+    "Version": {
+     "table": "Version",
+     "column": "Version",
+     "key_column": "VersionKey",
+     "value_column": null,
+     "sort_column": "Version Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Key",
+     "type": "Regular",
+     "below": [],
+     "order_by": "Key",
+     "overwrite": [],
+     "is_aggregatable": false,
+     "default_key": "1"
+    }
+   },
+   "hierarchies": {},
+   "inactive_role": false
+  },
+  "Period View": {
+   "tables": [
+    "Period View"
+   ],
+   "attributes": {
+    "Period View": {
+     "table": "Period View",
+     "column": "Period View",
+     "key_column": "ViewKey",
+     "value_column": null,
+     "sort_column": "Period View Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Key",
+     "type": "Regular",
+     "below": [],
+     "order_by": "Key",
+     "overwrite": [],
+     "is_aggregatable": false,
+     "default_key": "1",
+     "utility": "Period View"
+    }
+   },
+   "hierarchies": {},
+   "inactive_role": false
+  }
+ },
+ "date": {
+  "dimension": "Date",
+  "table": "Date",
+  "column": "Date ValueColumn",
+  "fiscal_year_end": null
+ },
+ "kpis": {},
+ "time_shift": "dateadd",
+ "current_member": "slicer",
+ "date_roles": {
+  "Date": {
+   "table": "Date",
+   "column": "Date ValueColumn",
+   "fiscal_year_end": null,
+   "id": "Date",
+   "date": true
+  }
+ },
+ "utility": {
+  "Period View": {
+   "attribute": "Period View",
+   "default": "1",
+   "scoped": [
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+   ],
+   "members": {
+    "1": "Current",
+    "2": "Prior Year",
+    "3": "YTD",
+    "4": "Prior Year YTD",
+    "5": "Var PY",
+    "6": "Var PY %"
+   },
+   "table": "Period View",
+   "column": "Period View"
+  }
+ },
+ "calc_items": {
+  "period view|period view": {
+   "table": "Period View",
+   "column": "Period View",
+   "items": [
+    "Current",
+    "Prior Year",
+    "YTD",
+    "Prior Year YTD",
+    "Var PY",
+    "Var PY %"
+   ]
+  }
+ },
+ "active_rel": [
+  "sales|date",
+  "sales|period view",
+  "sales|product",
+  "sales|store",
+  "sales|version",
+  "unit cost|date",
+  "unit cost|product"
+ ],
+ "dim_alias": {}
+}

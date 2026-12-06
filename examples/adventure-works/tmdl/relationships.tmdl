@@ -1,0 +1,246 @@
+relationship d1a68fe3-3c1a-58bc-bcdb-64d3687e50c7
+	fromColumn: 'Internet Sales'.PromotionKey
+	toColumn: Promotion.PromotionKey
+	annotation MD_CubeDimension = Promotion
+
+relationship 9ba4363a-2b24-539a-acb2-73833af3af81
+	fromColumn: 'Internet Sales'.SalesTerritoryKey
+	toColumn: 'Sales Territory'.SalesTerritoryKey
+	annotation MD_CubeDimension = Sales Territory
+
+relationship aa21893c-7e20-5a80-8010-9eea5a726fba
+	fromColumn: 'Internet Sales'.ProductKey
+	toColumn: Product.ProductKey
+	annotation MD_CubeDimension = Product
+
+relationship a1ecc5fb-7752-562d-bd07-897467c80439
+	fromColumn: 'Internet Sales'.CustomerKey
+	toColumn: Customer.CustomerKey
+	annotation MD_CubeDimension = Customer
+
+relationship 523ef2c8-d368-5053-82f4-2481fd524b1b
+	fromColumn: 'Internet Sales'.CurrencyKey
+	toColumn: 'Source Currency'.CurrencyKey
+	annotation MD_CubeDimension = Source Currency
+
+relationship 17a4fbac-77bc-5a30-8750-63c739ca2bfe
+	fromColumn: 'Internet Sales'.OrderDateKey
+	toColumn: Date.DateKey
+	annotation MD_CubeDimension = Date
+
+relationship 9e0ca9fa-c1db-585e-a1ac-37a781038341
+	isActive: false
+	fromColumn: 'Internet Sales'.ShipDateKey
+	toColumn: Date.DateKey
+	annotation MD_CubeDimension = Ship Date
+
+relationship 04042fee-5a3d-5f74-b5d5-f3e184540cda
+	crossFilteringBehavior: bothDirections
+	fromColumn: 'Sales Reasons'.'Internet Sales Order Details Key'
+	toColumn: 'Internet Sales'.'Internet Sales Order Details Key'
+	annotation MD_CubeDimension = Sales Reason
+
+relationship 10d37e86-cf2b-5de2-9af7-37f2c7d6d192
+	isActive: false
+	fromColumn: 'Internet Sales'.DueDateKey
+	toColumn: Date.DateKey
+	annotation MD_CubeDimension = Delivery Date
+
+relationship 4d1f1982-5a63-569a-9b3b-c4af55f63ed7
+	fromColumn: 'Sales Reasons'.SalesReasonKey
+	toColumn: 'Sales Reason'.SalesReasonKey
+	annotation MD_CubeDimension = Sales Reason
+
+relationship b5f888e6-81dc-55a5-9c74-3cf03593a302
+	fromColumn: 'Reseller Sales'.EmployeeKey
+	toColumn: Employee.EmployeeKey
+	annotation MD_CubeDimension = Employee
+
+relationship 69b26782-3d5d-556f-88d6-7a95021e20fd
+	fromColumn: 'Reseller Sales'.PromotionKey
+	toColumn: Promotion.PromotionKey
+	annotation MD_CubeDimension = Promotion
+
+relationship 011cba96-3a33-5872-9c5f-e3566515cae4
+	fromColumn: 'Reseller Sales'.SalesTerritoryKey
+	toColumn: 'Sales Territory'.SalesTerritoryKey
+	annotation MD_CubeDimension = Sales Territory
+
+relationship 91567878-f8e5-53fe-a534-46749d516aa1
+	fromColumn: 'Reseller Sales'.ResellerKey
+	toColumn: Reseller.ResellerKey
+	annotation MD_CubeDimension = Reseller
+
+relationship d75fb02c-143b-5ab1-8caa-cd565941c424
+	fromColumn: 'Reseller Sales'.ProductKey
+	toColumn: Product.ProductKey
+	annotation MD_CubeDimension = Product
+
+relationship 8d81291e-6496-5b2a-a1ae-ada0aa1d7cb5
+	fromColumn: Reseller.'Geography Key'
+	toColumn: Geography.'Geography Key'
+	annotation MD_CubeDimension = Geography
+
+relationship 4fe3c64d-a1f4-5aaa-a3eb-72ce27fc0340
+	fromColumn: 'Reseller Sales'.CurrencyKey
+	toColumn: 'Source Currency'.CurrencyKey
+	annotation MD_CubeDimension = Source Currency
+
+relationship 766ccd4e-54ee-5384-a0b1-0b9a142f9548
+	fromColumn: 'Reseller Sales'.OrderDateKey
+	toColumn: Date.DateKey
+	annotation MD_CubeDimension = Date
+
+relationship 712363a9-761d-5d34-8c2d-8777b45625b5
+	isActive: false
+	fromColumn: 'Reseller Sales'.ShipDateKey
+	toColumn: Date.DateKey
+	annotation MD_CubeDimension = Ship Date
+
+relationship 5670e0a1-716c-5361-96b1-971a014a6bd9
+	isActive: false
+	fromColumn: 'Reseller Sales'.DueDateKey
+	toColumn: Date.DateKey
+	annotation MD_CubeDimension = Delivery Date
+
+relationship cd463981-2325-5b59-be6c-13b2fc5cd0be
+	fromColumn: 'Sales Summary'.ProductKey
+	toColumn: Product.ProductKey
+	annotation MD_CubeDimension = Product
+
+relationship 0d367f79-daa2-5aba-b7ad-20bdc3c6d61e
+	fromColumn: 'Sales Summary'.PromotionKey
+	toColumn: Promotion.PromotionKey
+	annotation MD_CubeDimension = Promotion
+
+relationship def8dbf4-f568-55a4-b16b-9e120a964ae9
+	fromColumn: 'Sales Summary'.SalesTerritoryKey
+	toColumn: 'Sales Territory'.SalesTerritoryKey
+	annotation MD_CubeDimension = Sales Territory
+
+relationship 2a210111-6ccc-56a7-b354-702b01ebdf0d
+	fromColumn: 'Sales Summary'.SalesChannel
+	toColumn: 'Sales Channel'.'Sales Channel'
+	annotation MD_CubeDimension = Sales Channel
+
+relationship 9ca03ed6-06e0-5ffd-8f3a-32d89bc64292
+	fromColumn: 'Sales Summary'.CurrencyKey
+	toColumn: 'Source Currency'.CurrencyKey
+	annotation MD_CubeDimension = Source Currency
+
+relationship 899f6f9a-a1c9-5684-a63b-4387b0c3d857
+	fromColumn: 'Sales Summary'.OrderDateKey
+	toColumn: Date.DateKey
+	annotation MD_CubeDimension = Date
+
+relationship b73993a1-cfc2-5afd-aa41-b7b5a132f7a2
+	isActive: false
+	fromColumn: 'Sales Summary'.ShipDateKey
+	toColumn: Date.DateKey
+	annotation MD_CubeDimension = Ship Date
+
+relationship 7a63930e-4719-589a-acca-fd4d79cdc3bd
+	isActive: false
+	fromColumn: 'Sales Summary'.DueDateKey
+	toColumn: Date.DateKey
+	annotation MD_CubeDimension = Delivery Date
+
+relationship dc14a758-8286-5735-bbc2-d3096d4f163c
+	fromColumn: 'Sales Orders'.ProductKey
+	toColumn: Product.ProductKey
+	annotation MD_CubeDimension = Product
+
+relationship be6f8d00-b681-5432-983b-e2024d76cb8b
+	fromColumn: 'Sales Orders'.PromotionKey
+	toColumn: Promotion.PromotionKey
+	annotation MD_CubeDimension = Promotion
+
+relationship d5f5fde3-fe4c-5e64-b202-5617fc862b7d
+	fromColumn: 'Sales Orders'.SalesTerritoryKey
+	toColumn: 'Sales Territory'.SalesTerritoryKey
+	annotation MD_CubeDimension = Sales Territory
+
+relationship 70682254-3eff-501d-bf9b-53d34f463d08
+	fromColumn: 'Sales Orders'.SalesChannel
+	toColumn: 'Sales Channel'.'Sales Channel'
+	annotation MD_CubeDimension = Sales Channel
+
+relationship 3b653ed6-a353-5305-a99c-a307567c8cde
+	fromColumn: 'Sales Orders'.CurrencyKey
+	toColumn: 'Source Currency'.CurrencyKey
+	annotation MD_CubeDimension = Source Currency
+
+relationship f1f7f5c1-4e59-5384-b23e-d011f9100cd8
+	fromColumn: 'Sales Orders'.OrderDateKey
+	toColumn: Date.DateKey
+	annotation MD_CubeDimension = Date
+
+relationship a3182a10-82cb-5d21-9262-d65582042209
+	isActive: false
+	fromColumn: 'Sales Orders'.ShipDateKey
+	toColumn: Date.DateKey
+	annotation MD_CubeDimension = Ship Date
+
+relationship e07906e6-8031-5722-b8f3-ca052d7c891c
+	isActive: false
+	fromColumn: 'Sales Orders'.DueDateKey
+	toColumn: Date.DateKey
+	annotation MD_CubeDimension = Delivery Date
+
+relationship 7fb0cccf-3ebc-5154-80bf-a2d3efd8fbc0
+	fromColumn: 'Sales Targets'.EmployeeKey
+	toColumn: Employee.EmployeeKey
+	annotation MD_CubeDimension = Employee
+
+relationship 24875c6c-0993-58ee-ad77-4516073e2789
+	isActive: false
+	fromColumn: Employee.'Sales Territory Key'
+	toColumn: 'Sales Territory'.SalesTerritoryKey
+	annotation MD_CubeDimension = Sales Territory
+
+relationship 00f591be-cdf4-56f2-a3c7-dc384884ada0
+	fromCardinality: many
+	toCardinality: many
+	fromColumn: 'Sales Targets'.'Date Calendar Quarter Key'
+	toColumn: Date.'Calendar Quarter Key'
+	annotation MD_CubeDimension = Date
+
+relationship 83791a0a-4f1b-52fb-bc69-3bd088173bac
+	fromColumn: 'Financial Reporting'.ScenarioKey
+	toColumn: Scenario.ScenarioKey
+	annotation MD_CubeDimension = Scenario
+
+relationship 404217ca-a7e9-5910-8051-7f7138775870
+	fromColumn: 'Financial Reporting'.OrganizationKey
+	toColumn: Organization.OrganizationKey
+	annotation MD_CubeDimension = Organization
+
+relationship 7dd33d66-807a-5bf2-b44c-42a5271f6a5b
+	fromColumn: 'Financial Reporting'.DepartmentGroupKey
+	toColumn: Department.DepartmentGroupKey
+	annotation MD_CubeDimension = Department
+
+relationship 4093ce74-aca4-53b7-bfdd-99a8fa3b773c
+	fromColumn: 'Financial Reporting'.AccountKey
+	toColumn: Account.AccountKey
+	annotation MD_CubeDimension = Account
+
+relationship 14fd0732-f888-582a-99b7-b02aff291042
+	fromColumn: Organization.'Currency Code Key'
+	toColumn: 'Destination Currency'.CurrencyKey
+	annotation MD_CubeDimension = Destination Currency
+
+relationship 1d724537-4886-57b6-8ce2-5bc59244539c
+	fromColumn: 'Financial Reporting'.DateKey
+	toColumn: Date.DateKey
+	annotation MD_CubeDimension = Date
+
+relationship f9bedb8a-050e-5fa3-b58f-c1462467c5af
+	fromColumn: 'Exchange Rates'.CurrencyKey
+	toColumn: 'Destination Currency'.CurrencyKey
+	annotation MD_CubeDimension = Destination Currency
+
+relationship e36fd6ad-38ba-59e2-9b71-6e39658e347c
+	fromColumn: 'Exchange Rates'.DateKey
+	toColumn: Date.DateKey
+	annotation MD_CubeDimension = Date

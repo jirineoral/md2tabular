@@ -1,0 +1,12 @@
+# generated / local engine state
+data/
+out/
+__pycache__/
+*.pyc
+# large downloads and third-party binaries (see README for how to get them)
+samples/downloads/
+tools/lib/
+# Visual Studio user state in the sample projects
+*.suo
+.vs/
+*.user

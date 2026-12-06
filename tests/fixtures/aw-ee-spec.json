@@ -1,0 +1,7144 @@
+{
+ "measures": {
+  "Internet Sales Amount": {
+   "name": "Internet Sales Amount",
+   "aggregate": "Sum",
+   "table": "Internet Sales",
+   "format": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "group": "Internet Sales",
+   "dimensions": [
+    "Customer",
+    "Date",
+    "Delivery Date",
+    "Destination Currency",
+    "Internet Sales Order Details",
+    "Product",
+    "Promotion",
+    "Sales Reason",
+    "Sales Territory",
+    "Ship Date",
+    "Source Currency"
+   ]
+  },
+  "Internet Order Quantity": {
+   "name": "Internet Order Quantity",
+   "aggregate": "Sum",
+   "table": "Internet Sales",
+   "format": "#,#",
+   "group": "Internet Sales",
+   "dimensions": [
+    "Customer",
+    "Date",
+    "Delivery Date",
+    "Destination Currency",
+    "Internet Sales Order Details",
+    "Product",
+    "Promotion",
+    "Sales Reason",
+    "Sales Territory",
+    "Ship Date",
+    "Source Currency"
+   ]
+  },
+  "Internet Extended Amount": {
+   "name": "Internet Extended Amount",
+   "aggregate": "Sum",
+   "table": "Internet Sales",
+   "format": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "group": "Internet Sales",
+   "dimensions": [
+    "Customer",
+    "Date",
+    "Delivery Date",
+    "Destination Currency",
+    "Internet Sales Order Details",
+    "Product",
+    "Promotion",
+    "Sales Reason",
+    "Sales Territory",
+    "Ship Date",
+    "Source Currency"
+   ]
+  },
+  "Internet Tax Amount": {
+   "name": "Internet Tax Amount",
+   "aggregate": "Sum",
+   "table": "Internet Sales",
+   "format": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "group": "Internet Sales",
+   "dimensions": [
+    "Customer",
+    "Date",
+    "Delivery Date",
+    "Destination Currency",
+    "Internet Sales Order Details",
+    "Product",
+    "Promotion",
+    "Sales Reason",
+    "Sales Territory",
+    "Ship Date",
+    "Source Currency"
+   ]
+  },
+  "Internet Freight Cost": {
+   "name": "Internet Freight Cost",
+   "aggregate": "Sum",
+   "table": "Internet Sales",
+   "format": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "group": "Internet Sales",
+   "dimensions": [
+    "Customer",
+    "Date",
+    "Delivery Date",
+    "Destination Currency",
+    "Internet Sales Order Details",
+    "Product",
+    "Promotion",
+    "Sales Reason",
+    "Sales Territory",
+    "Ship Date",
+    "Source Currency"
+   ]
+  },
+  "Internet Unit Price": {
+   "name": "Internet Unit Price",
+   "aggregate": "Sum",
+   "table": "Internet Sales",
+   "format": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "group": "Internet Sales",
+   "dimensions": [
+    "Customer",
+    "Date",
+    "Delivery Date",
+    "Destination Currency",
+    "Internet Sales Order Details",
+    "Product",
+    "Promotion",
+    "Sales Reason",
+    "Sales Territory",
+    "Ship Date",
+    "Source Currency"
+   ]
+  },
+  "Internet Total Product Cost": {
+   "name": "Internet Total Product Cost",
+   "aggregate": "Sum",
+   "table": "Internet Sales",
+   "format": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "group": "Internet Sales",
+   "dimensions": [
+    "Customer",
+    "Date",
+    "Delivery Date",
+    "Destination Currency",
+    "Internet Sales Order Details",
+    "Product",
+    "Promotion",
+    "Sales Reason",
+    "Sales Territory",
+    "Ship Date",
+    "Source Currency"
+   ]
+  },
+  "Internet Standard Product Cost": {
+   "name": "Internet Standard Product Cost",
+   "aggregate": "Sum",
+   "table": "Internet Sales",
+   "format": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "group": "Internet Sales",
+   "dimensions": [
+    "Customer",
+    "Date",
+    "Delivery Date",
+    "Destination Currency",
+    "Internet Sales Order Details",
+    "Product",
+    "Promotion",
+    "Sales Reason",
+    "Sales Territory",
+    "Ship Date",
+    "Source Currency"
+   ]
+  },
+  "Internet Transaction Count": {
+   "name": "Internet Transaction Count",
+   "aggregate": "Count",
+   "table": "Internet Sales",
+   "format": "#,#",
+   "group": "Internet Sales",
+   "dimensions": [
+    "Customer",
+    "Date",
+    "Delivery Date",
+    "Destination Currency",
+    "Internet Sales Order Details",
+    "Product",
+    "Promotion",
+    "Sales Reason",
+    "Sales Territory",
+    "Ship Date",
+    "Source Currency"
+   ]
+  },
+  "Internet Order Count": {
+   "name": "Internet Order Count",
+   "aggregate": "DistinctCount",
+   "table": "Internet Sales",
+   "format": "#,#",
+   "group": "Internet Orders",
+   "dimensions": [
+    "Customer",
+    "Date",
+    "Delivery Date",
+    "Internet Sales Order Details",
+    "Product",
+    "Promotion",
+    "Sales Reason",
+    "Sales Territory",
+    "Ship Date",
+    "Source Currency"
+   ]
+  },
+  "Customer Count": {
+   "name": "Customer Count",
+   "aggregate": "DistinctCount",
+   "table": "Internet Sales",
+   "format": "#,#",
+   "group": "Internet Customers",
+   "dimensions": [
+    "Customer",
+    "Date",
+    "Delivery Date",
+    "Internet Sales Order Details",
+    "Product",
+    "Promotion",
+    "Sales Reason",
+    "Sales Territory",
+    "Ship Date",
+    "Source Currency"
+   ]
+  },
+  "Sales Reason Count": {
+   "name": "Sales Reason Count",
+   "aggregate": "Count",
+   "table": "Sales Reasons",
+   "format": "#",
+   "group": "Sales Reasons",
+   "dimensions": [
+    "Internet Sales Order Details",
+    "Sales Reason"
+   ]
+  },
+  "Reseller Sales Amount": {
+   "name": "Reseller Sales Amount",
+   "aggregate": "Sum",
+   "table": "Reseller Sales",
+   "format": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "group": "Reseller Sales",
+   "dimensions": [
+    "Date",
+    "Delivery Date",
+    "Destination Currency",
+    "Employee",
+    "Geography",
+    "Product",
+    "Promotion",
+    "Reseller",
+    "Reseller Sales Order Details",
+    "Sales Territory",
+    "Ship Date",
+    "Source Currency"
+   ]
+  },
+  "Reseller Order Quantity": {
+   "name": "Reseller Order Quantity",
+   "aggregate": "Sum",
+   "table": "Reseller Sales",
+   "format": "#,#",
+   "group": "Reseller Sales",
+   "dimensions": [
+    "Date",
+    "Delivery Date",
+    "Destination Currency",
+    "Employee",
+    "Geography",
+    "Product",
+    "Promotion",
+    "Reseller",
+    "Reseller Sales Order Details",
+    "Sales Territory",
+    "Ship Date",
+    "Source Currency"
+   ]
+  },
+  "Reseller Extended Amount": {
+   "name": "Reseller Extended Amount",
+   "aggregate": "Sum",
+   "table": "Reseller Sales",
+   "format": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "group": "Reseller Sales",
+   "dimensions": [
+    "Date",
+    "Delivery Date",
+    "Destination Currency",
+    "Employee",
+    "Geography",
+    "Product",
+    "Promotion",
+    "Reseller",
+    "Reseller Sales Order Details",
+    "Sales Territory",
+    "Ship Date",
+    "Source Currency"
+   ]
+  },
+  "Reseller Tax Amount": {
+   "name": "Reseller Tax Amount",
+   "aggregate": "Sum",
+   "table": "Reseller Sales",
+   "format": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "group": "Reseller Sales",
+   "dimensions": [
+    "Date",
+    "Delivery Date",
+    "Destination Currency",
+    "Employee",
+    "Geography",
+    "Product",
+    "Promotion",
+    "Reseller",
+    "Reseller Sales Order Details",
+    "Sales Territory",
+    "Ship Date",
+    "Source Currency"
+   ]
+  },
+  "Reseller Freight Cost": {
+   "name": "Reseller Freight Cost",
+   "aggregate": "Sum",
+   "table": "Reseller Sales",
+   "format": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "group": "Reseller Sales",
+   "dimensions": [
+    "Date",
+    "Delivery Date",
+    "Destination Currency",
+    "Employee",
+    "Geography",
+    "Product",
+    "Promotion",
+    "Reseller",
+    "Reseller Sales Order Details",
+    "Sales Territory",
+    "Ship Date",
+    "Source Currency"
+   ]
+  },
+  "Discount Amount": {
+   "name": "Discount Amount",
+   "aggregate": "Sum",
+   "table": "Reseller Sales",
+   "format": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "group": "Reseller Sales",
+   "dimensions": [
+    "Date",
+    "Delivery Date",
+    "Destination Currency",
+    "Employee",
+    "Geography",
+    "Product",
+    "Promotion",
+    "Reseller",
+    "Reseller Sales Order Details",
+    "Sales Territory",
+    "Ship Date",
+    "Source Currency"
+   ]
+  },
+  "Reseller Unit Price": {
+   "name": "Reseller Unit Price",
+   "aggregate": "Sum",
+   "table": "Reseller Sales",
+   "format": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "group": "Reseller Sales",
+   "dimensions": [
+    "Date",
+    "Delivery Date",
+    "Destination Currency",
+    "Employee",
+    "Geography",
+    "Product",
+    "Promotion",
+    "Reseller",
+    "Reseller Sales Order Details",
+    "Sales Territory",
+    "Ship Date",
+    "Source Currency"
+   ]
+  },
+  "Unit Price Discount Percent": {
+   "name": "Unit Price Discount Percent",
+   "aggregate": "None",
+   "table": "Reseller Sales",
+   "format": "0.00%",
+   "group": "Reseller Sales",
+   "dimensions": [
+    "Date",
+    "Delivery Date",
+    "Destination Currency",
+    "Employee",
+    "Geography",
+    "Product",
+    "Promotion",
+    "Reseller",
+    "Reseller Sales Order Details",
+    "Sales Territory",
+    "Ship Date",
+    "Source Currency"
+   ]
+  },
+  "Reseller Total Product Cost": {
+   "name": "Reseller Total Product Cost",
+   "aggregate": "Sum",
+   "table": "Reseller Sales",
+   "format": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "group": "Reseller Sales",
+   "dimensions": [
+    "Date",
+    "Delivery Date",
+    "Destination Currency",
+    "Employee",
+    "Geography",
+    "Product",
+    "Promotion",
+    "Reseller",
+    "Reseller Sales Order Details",
+    "Sales Territory",
+    "Ship Date",
+    "Source Currency"
+   ]
+  },
+  "Reseller Standard Product Cost": {
+   "name": "Reseller Standard Product Cost",
+   "aggregate": "Sum",
+   "table": "Reseller Sales",
+   "format": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "group": "Reseller Sales",
+   "dimensions": [
+    "Date",
+    "Delivery Date",
+    "Destination Currency",
+    "Employee",
+    "Geography",
+    "Product",
+    "Promotion",
+    "Reseller",
+    "Reseller Sales Order Details",
+    "Sales Territory",
+    "Ship Date",
+    "Source Currency"
+   ]
+  },
+  "Reseller Transaction Count": {
+   "name": "Reseller Transaction Count",
+   "aggregate": "Count",
+   "table": "Reseller Sales",
+   "format": "#,#",
+   "group": "Reseller Sales",
+   "dimensions": [
+    "Date",
+    "Delivery Date",
+    "Destination Currency",
+    "Employee",
+    "Geography",
+    "Product",
+    "Promotion",
+    "Reseller",
+    "Reseller Sales Order Details",
+    "Sales Territory",
+    "Ship Date",
+    "Source Currency"
+   ]
+  },
+  "Reseller Order Count": {
+   "name": "Reseller Order Count",
+   "aggregate": "DistinctCount",
+   "table": "Reseller Sales",
+   "format": "#,#",
+   "group": "Reseller Orders",
+   "dimensions": [
+    "Date",
+    "Delivery Date",
+    "Employee",
+    "Geography",
+    "Product",
+    "Promotion",
+    "Reseller",
+    "Reseller Sales Order Details",
+    "Sales Territory",
+    "Ship Date",
+    "Source Currency"
+   ]
+  },
+  "Order Quantity": {
+   "name": "Order Quantity",
+   "aggregate": "Sum",
+   "table": "Sales Summary",
+   "format": "#,#",
+   "group": "Sales Summary",
+   "dimensions": [
+    "Date",
+    "Delivery Date",
+    "Destination Currency",
+    "Product",
+    "Promotion",
+    "Sales Channel",
+    "Sales Summary Order Details",
+    "Sales Territory",
+    "Ship Date",
+    "Source Currency"
+   ]
+  },
+  "Unit Price": {
+   "name": "Unit Price",
+   "aggregate": "Sum",
+   "table": "Sales Summary",
+   "format": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "group": "Sales Summary",
+   "dimensions": [
+    "Date",
+    "Delivery Date",
+    "Destination Currency",
+    "Product",
+    "Promotion",
+    "Sales Channel",
+    "Sales Summary Order Details",
+    "Sales Territory",
+    "Ship Date",
+    "Source Currency"
+   ]
+  },
+  "Extended Amount": {
+   "name": "Extended Amount",
+   "aggregate": "Sum",
+   "table": "Sales Summary",
+   "format": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "group": "Sales Summary",
+   "dimensions": [
+    "Date",
+    "Delivery Date",
+    "Destination Currency",
+    "Product",
+    "Promotion",
+    "Sales Channel",
+    "Sales Summary Order Details",
+    "Sales Territory",
+    "Ship Date",
+    "Source Currency"
+   ]
+  },
+  "Standard Product Cost": {
+   "name": "Standard Product Cost",
+   "aggregate": "Sum",
+   "table": "Sales Summary",
+   "format": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "group": "Sales Summary",
+   "dimensions": [
+    "Date",
+    "Delivery Date",
+    "Destination Currency",
+    "Product",
+    "Promotion",
+    "Sales Channel",
+    "Sales Summary Order Details",
+    "Sales Territory",
+    "Ship Date",
+    "Source Currency"
+   ]
+  },
+  "Total Product Cost": {
+   "name": "Total Product Cost",
+   "aggregate": "Sum",
+   "table": "Sales Summary",
+   "format": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "group": "Sales Summary",
+   "dimensions": [
+    "Date",
+    "Delivery Date",
+    "Destination Currency",
+    "Product",
+    "Promotion",
+    "Sales Channel",
+    "Sales Summary Order Details",
+    "Sales Territory",
+    "Ship Date",
+    "Source Currency"
+   ]
+  },
+  "Sales Amount": {
+   "name": "Sales Amount",
+   "aggregate": "Sum",
+   "table": "Sales Summary",
+   "format": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "group": "Sales Summary",
+   "dimensions": [
+    "Date",
+    "Delivery Date",
+    "Destination Currency",
+    "Product",
+    "Promotion",
+    "Sales Channel",
+    "Sales Summary Order Details",
+    "Sales Territory",
+    "Ship Date",
+    "Source Currency"
+   ]
+  },
+  "Tax Amount": {
+   "name": "Tax Amount",
+   "aggregate": "Sum",
+   "table": "Sales Summary",
+   "format": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "group": "Sales Summary",
+   "dimensions": [
+    "Date",
+    "Delivery Date",
+    "Destination Currency",
+    "Product",
+    "Promotion",
+    "Sales Channel",
+    "Sales Summary Order Details",
+    "Sales Territory",
+    "Ship Date",
+    "Source Currency"
+   ]
+  },
+  "Freight Cost": {
+   "name": "Freight Cost",
+   "aggregate": "Sum",
+   "table": "Sales Summary",
+   "format": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "group": "Sales Summary",
+   "dimensions": [
+    "Date",
+    "Delivery Date",
+    "Destination Currency",
+    "Product",
+    "Promotion",
+    "Sales Channel",
+    "Sales Summary Order Details",
+    "Sales Territory",
+    "Ship Date",
+    "Source Currency"
+   ]
+  },
+  "Transaction Count": {
+   "name": "Transaction Count",
+   "aggregate": "Count",
+   "table": "Sales Summary",
+   "format": "#,#",
+   "group": "Sales Summary",
+   "dimensions": [
+    "Date",
+    "Delivery Date",
+    "Destination Currency",
+    "Product",
+    "Promotion",
+    "Sales Channel",
+    "Sales Summary Order Details",
+    "Sales Territory",
+    "Ship Date",
+    "Source Currency"
+   ]
+  },
+  "Order Count": {
+   "name": "Order Count",
+   "aggregate": "DistinctCount",
+   "table": "Sales Orders",
+   "format": "#,#",
+   "group": "Sales Orders",
+   "dimensions": [
+    "Date",
+    "Delivery Date",
+    "Product",
+    "Promotion",
+    "Sales Channel",
+    "Sales Summary Order Details",
+    "Sales Territory",
+    "Ship Date",
+    "Source Currency"
+   ]
+  },
+  "Sales Amount Quota": {
+   "name": "Sales Amount Quota",
+   "aggregate": "Sum",
+   "table": "Sales Targets",
+   "format": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "group": "Sales Targets",
+   "dimensions": [
+    "Date",
+    "Employee",
+    "Sales Territory"
+   ]
+  },
+  "Amount": {
+   "name": "Amount",
+   "aggregate": "ByAccount",
+   "table": "Financial Reporting",
+   "format": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "group": "Financial Reporting",
+   "dimensions": [
+    "Account",
+    "Date",
+    "Department",
+    "Destination Currency",
+    "Organization",
+    "Scenario"
+   ]
+  },
+  "Average Rate": {
+   "name": "Average Rate",
+   "aggregate": "AverageOfChildren",
+   "table": "Exchange Rates",
+   "format": "#,#.00",
+   "group": "Exchange Rates",
+   "dimensions": [
+    "Date",
+    "Destination Currency"
+   ]
+  },
+  "End of Day Rate": {
+   "name": "End of Day Rate",
+   "aggregate": "LastNonEmpty",
+   "table": "Exchange Rates",
+   "format": "#,#.00",
+   "group": "Exchange Rates",
+   "dimensions": [
+    "Date",
+    "Destination Currency"
+   ]
+  },
+  "Internet Gross Profit": {
+   "name": "Internet Gross Profit",
+   "aggregate": null,
+   "table": "Internet Sales",
+   "format": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "group": null,
+   "dimensions": []
+  },
+  "Internet Gross Profit Margin": {
+   "name": "Internet Gross Profit Margin",
+   "aggregate": null,
+   "table": "Internet Sales",
+   "format": "0.00%",
+   "group": null,
+   "dimensions": []
+  },
+  "Internet Average Unit Price": {
+   "name": "Internet Average Unit Price",
+   "aggregate": null,
+   "table": "Internet Sales",
+   "format": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "group": null,
+   "dimensions": []
+  },
+  "Internet Average Sales Amount": {
+   "name": "Internet Average Sales Amount",
+   "aggregate": null,
+   "table": "Internet Sales",
+   "format": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "group": null,
+   "dimensions": []
+  },
+  "Internet Ratio to All Products": {
+   "name": "Internet Ratio to All Products",
+   "aggregate": null,
+   "table": "Internet Sales",
+   "format": "0.00%",
+   "group": null,
+   "dimensions": []
+  },
+  "Internet Ratio to Parent Product": {
+   "name": "Internet Ratio to Parent Product",
+   "aggregate": null,
+   "table": "Internet Sales",
+   "format": "0.00%",
+   "group": null,
+   "dimensions": []
+  },
+  "Growth in Customer Base": {
+   "name": "Growth in Customer Base",
+   "aggregate": null,
+   "table": "Internet Sales",
+   "format": "0.00%",
+   "group": null,
+   "dimensions": []
+  },
+  "Reseller Gross Profit": {
+   "name": "Reseller Gross Profit",
+   "aggregate": null,
+   "table": "Reseller Sales",
+   "format": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "group": null,
+   "dimensions": []
+  },
+  "Reseller Gross Profit Margin": {
+   "name": "Reseller Gross Profit Margin",
+   "aggregate": null,
+   "table": "Reseller Sales",
+   "format": "0.00%",
+   "group": null,
+   "dimensions": []
+  },
+  "Reseller Average Unit Price": {
+   "name": "Reseller Average Unit Price",
+   "aggregate": null,
+   "table": "Reseller Sales",
+   "format": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "group": null,
+   "dimensions": []
+  },
+  "Reseller Average Sales Amount": {
+   "name": "Reseller Average Sales Amount",
+   "aggregate": null,
+   "table": "Reseller Sales",
+   "format": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "group": null,
+   "dimensions": []
+  },
+  "Reseller Ratio to All Products": {
+   "name": "Reseller Ratio to All Products",
+   "aggregate": null,
+   "table": "Reseller Sales",
+   "format": "0.00%",
+   "group": null,
+   "dimensions": []
+  },
+  "Reseller Ratio to Parent Product": {
+   "name": "Reseller Ratio to Parent Product",
+   "aggregate": null,
+   "table": "Reseller Sales",
+   "format": "0.00%",
+   "group": null,
+   "dimensions": []
+  },
+  "Discount Percentage": {
+   "name": "Discount Percentage",
+   "aggregate": null,
+   "table": "Reseller Sales",
+   "format": "0.00%",
+   "group": null,
+   "dimensions": []
+  },
+  "Average Unit Price": {
+   "name": "Average Unit Price",
+   "aggregate": null,
+   "table": "Sales Summary",
+   "format": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "group": null,
+   "dimensions": []
+  },
+  "Average Sales Amount": {
+   "name": "Average Sales Amount",
+   "aggregate": null,
+   "table": "Sales Summary",
+   "format": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "group": null,
+   "dimensions": []
+  },
+  "Gross Profit": {
+   "name": "Gross Profit",
+   "aggregate": null,
+   "table": "Sales Summary",
+   "format": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+   "group": null,
+   "dimensions": []
+  },
+  "Gross Profit Margin": {
+   "name": "Gross Profit Margin",
+   "aggregate": null,
+   "table": "Sales Summary",
+   "format": "0.00%",
+   "group": null,
+   "dimensions": []
+  },
+  "Expense to Revenue Ratio": {
+   "name": "Expense to Revenue Ratio",
+   "aggregate": null,
+   "table": "Sales Summary",
+   "format": "0.00%",
+   "group": null,
+   "dimensions": []
+  },
+  "Ratio to All Products": {
+   "name": "Ratio to All Products",
+   "aggregate": null,
+   "table": "Sales Summary",
+   "format": "0.00%",
+   "group": null,
+   "dimensions": []
+  },
+  "Ratio to Parent Product": {
+   "name": "Ratio to Parent Product",
+   "aggregate": null,
+   "table": "Sales Summary",
+   "format": "0.00%",
+   "group": null,
+   "dimensions": []
+  }
+ },
+ "dimensions": {
+  "Date": {
+   "tables": [
+    "Date"
+   ],
+   "attributes": {
+    "Fiscal Year": {
+     "table": "Date",
+     "column": "Fiscal Year",
+     "key_column": "Fiscal Year Key",
+     "value_column": "Fiscal Year ValueColumn",
+     "sort_column": "Fiscal Year Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "FiscalYears",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Fiscal Quarter",
+      "Fiscal Quarter Key",
+      "Fiscal Quarter Sort",
+      "Fiscal Semester",
+      "Fiscal Semester Key",
+      "Fiscal Semester Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort",
+      "Fiscal Week",
+      "Fiscal Week Key",
+      "Fiscal Week Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Fiscal Quarter",
+      "Fiscal Quarter Key",
+      "Fiscal Quarter Sort",
+      "Fiscal Semester",
+      "Fiscal Semester Key",
+      "Fiscal Semester Sort",
+      "Fiscal Week",
+      "Fiscal Week Key",
+      "Fiscal Week Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Date": {
+     "table": "Date",
+     "column": "Date",
+     "key_column": "DateKey",
+     "value_column": "Date ValueColumn",
+     "sort_column": "Date Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Key",
+     "type": "Date",
+     "below": [],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Calendar Quarter of Year",
+      "Calendar Semester",
+      "Calendar Semester Key",
+      "Calendar Semester Sort",
+      "Calendar Semester of Year",
+      "Calendar Week",
+      "Calendar Week Key",
+      "Calendar Week Sort",
+      "Calendar Week of Year",
+      "Calendar Week of Year Key",
+      "Calendar Week of Year Sort",
+      "Calendar Year",
+      "Calendar Year Key",
+      "Calendar Year Sort",
+      "Day Name",
+      "Day Name Key",
+      "Day Name Sort",
+      "Day of Month",
+      "Day of Week",
+      "Day of Year",
+      "Fiscal Quarter",
+      "Fiscal Quarter Key",
+      "Fiscal Quarter Sort",
+      "Fiscal Quarter of Year",
+      "Fiscal Semester",
+      "Fiscal Semester Key",
+      "Fiscal Semester Sort",
+      "Fiscal Semester of Year",
+      "Fiscal Week",
+      "Fiscal Week Key",
+      "Fiscal Week Sort",
+      "Fiscal Week of Year",
+      "Fiscal Week of Year Key",
+      "Fiscal Week of Year Sort",
+      "Fiscal Year",
+      "Fiscal Year Key",
+      "Fiscal Year Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort",
+      "Month of Year",
+      "Month of Year Key",
+      "Month of Year Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Calendar Quarter": {
+     "table": "Date",
+     "column": "Calendar Quarter",
+     "key_column": "Calendar Quarter Key",
+     "value_column": null,
+     "sort_column": "Calendar Quarter Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Quarters",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter of Year",
+      "Calendar Semester",
+      "Calendar Semester Key",
+      "Calendar Semester Sort",
+      "Calendar Semester of Year",
+      "Calendar Year",
+      "Calendar Year Key",
+      "Calendar Year Sort",
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Fiscal Quarter",
+      "Fiscal Quarter Key",
+      "Fiscal Quarter Sort",
+      "Fiscal Quarter of Year",
+      "Fiscal Semester",
+      "Fiscal Semester Key",
+      "Fiscal Semester Sort",
+      "Fiscal Semester of Year",
+      "Fiscal Year",
+      "Fiscal Year Key",
+      "Fiscal Year Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Fiscal Quarter": {
+     "table": "Date",
+     "column": "Fiscal Quarter",
+     "key_column": "Fiscal Quarter Key",
+     "value_column": null,
+     "sort_column": "Fiscal Quarter Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "FiscalQuarters",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Fiscal Quarter of Year",
+      "Fiscal Semester",
+      "Fiscal Semester Key",
+      "Fiscal Semester Sort",
+      "Fiscal Semester of Year",
+      "Fiscal Year",
+      "Fiscal Year Key",
+      "Fiscal Year Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Calendar Semester": {
+     "table": "Date",
+     "column": "Calendar Semester",
+     "key_column": "Calendar Semester Key",
+     "value_column": null,
+     "sort_column": "Calendar Semester Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "HalfYears",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Calendar Year",
+      "Calendar Year Key",
+      "Calendar Year Sort",
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Fiscal Semester": {
+     "table": "Date",
+     "column": "Fiscal Semester",
+     "key_column": "Fiscal Semester Key",
+     "value_column": null,
+     "sort_column": "Fiscal Semester Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "FiscalHalfYears",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Fiscal Quarter",
+      "Fiscal Quarter Key",
+      "Fiscal Quarter Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Fiscal Quarter",
+      "Fiscal Quarter Key",
+      "Fiscal Quarter Sort",
+      "Fiscal Year",
+      "Fiscal Year Key",
+      "Fiscal Year Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Day of Week": {
+     "table": "Date",
+     "column": "Day of Week",
+     "key_column": "Day of Week",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "DayOfWeek",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Date",
+      "Date Sort",
+      "DateKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Day Name": {
+     "table": "Date",
+     "column": "Day Name",
+     "key_column": "Day Name Key",
+     "value_column": "Day Name ValueColumn",
+     "sort_column": "Day Name Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Days",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Date",
+      "Date Sort",
+      "DateKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Day of Month": {
+     "table": "Date",
+     "column": "Day of Month",
+     "key_column": "Day of Month",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "DayOfMonth",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Date",
+      "Date Sort",
+      "DateKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Day of Year": {
+     "table": "Date",
+     "column": "Day of Year",
+     "key_column": "Day of Year",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "DayOfYear",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Date",
+      "Date Sort",
+      "DateKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Calendar Week": {
+     "table": "Date",
+     "column": "Calendar Week",
+     "key_column": "Calendar Week Key",
+     "value_column": null,
+     "sort_column": "Calendar Week Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Weeks",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Week of Year",
+      "Calendar Week of Year Key",
+      "Calendar Week of Year Sort",
+      "Calendar Year",
+      "Calendar Year Key",
+      "Calendar Year Sort",
+      "Date",
+      "Date Sort",
+      "DateKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Month Name": {
+     "table": "Date",
+     "column": "Month Name",
+     "key_column": "Month Name Key",
+     "value_column": "Month Name ValueColumn",
+     "sort_column": "Month Name Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Months",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Calendar Quarter of Year",
+      "Calendar Semester",
+      "Calendar Semester Key",
+      "Calendar Semester Sort",
+      "Calendar Semester of Year",
+      "Calendar Year",
+      "Calendar Year Key",
+      "Calendar Year Sort",
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Fiscal Quarter",
+      "Fiscal Quarter Key",
+      "Fiscal Quarter Sort",
+      "Fiscal Quarter of Year",
+      "Fiscal Semester",
+      "Fiscal Semester Key",
+      "Fiscal Semester Sort",
+      "Fiscal Semester of Year",
+      "Fiscal Year",
+      "Fiscal Year Key",
+      "Fiscal Year Sort",
+      "Month of Year",
+      "Month of Year Key",
+      "Month of Year Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Calendar Year": {
+     "table": "Date",
+     "column": "Calendar Year",
+     "key_column": "Calendar Year Key",
+     "value_column": "Calendar Year ValueColumn",
+     "sort_column": "Calendar Year Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Years",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Calendar Semester",
+      "Calendar Semester Key",
+      "Calendar Semester Sort",
+      "Calendar Week",
+      "Calendar Week Key",
+      "Calendar Week Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Calendar Semester",
+      "Calendar Semester Key",
+      "Calendar Semester Sort",
+      "Calendar Week",
+      "Calendar Week Key",
+      "Calendar Week Sort",
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Fiscal Semester of Year": {
+     "table": "Date",
+     "column": "Fiscal Semester of Year",
+     "key_column": "Fiscal Semester of Year",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "FiscalHalfYearOfYear",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Fiscal Quarter",
+      "Fiscal Quarter Key",
+      "Fiscal Quarter Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Fiscal Quarter",
+      "Fiscal Quarter Key",
+      "Fiscal Quarter Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Calendar Semester of Year": {
+     "table": "Date",
+     "column": "Calendar Semester of Year",
+     "key_column": "Calendar Semester of Year",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "HalfYearOfYear",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Fiscal Quarter of Year": {
+     "table": "Date",
+     "column": "Fiscal Quarter of Year",
+     "key_column": "Fiscal Quarter of Year",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "FiscalQuarterOfYear",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Fiscal Quarter",
+      "Fiscal Quarter Key",
+      "Fiscal Quarter Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Fiscal Quarter",
+      "Fiscal Quarter Key",
+      "Fiscal Quarter Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Calendar Quarter of Year": {
+     "table": "Date",
+     "column": "Calendar Quarter of Year",
+     "key_column": "Calendar Quarter of Year",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "QuarterOfYear",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Month of Year": {
+     "table": "Date",
+     "column": "Month of Year",
+     "key_column": "Month of Year Key",
+     "value_column": "Month of Year ValueColumn",
+     "sort_column": "Month of Year Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Fiscal Week": {
+     "table": "Date",
+     "column": "Fiscal Week",
+     "key_column": "Fiscal Week Key",
+     "value_column": null,
+     "sort_column": "Fiscal Week Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "FiscalWeeks",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Fiscal Week of Year",
+      "Fiscal Week of Year Key",
+      "Fiscal Week of Year Sort",
+      "Fiscal Year",
+      "Fiscal Year Key",
+      "Fiscal Year Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Calendar Week of Year": {
+     "table": "Date",
+     "column": "Calendar Week of Year",
+     "key_column": "Calendar Week of Year Key",
+     "value_column": null,
+     "sort_column": "Calendar Week of Year Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "WeekOfYear",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Calendar Week",
+      "Calendar Week Key",
+      "Calendar Week Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Week",
+      "Calendar Week Key",
+      "Calendar Week Sort",
+      "Date",
+      "Date Sort",
+      "DateKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Fiscal Week of Year": {
+     "table": "Date",
+     "column": "Fiscal Week of Year",
+     "key_column": "Fiscal Week of Year Key",
+     "value_column": null,
+     "sort_column": "Fiscal Week of Year Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "FiscalWeekOfYear",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Fiscal Week",
+      "Fiscal Week Key",
+      "Fiscal Week Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Fiscal Week",
+      "Fiscal Week Key",
+      "Fiscal Week Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    }
+   },
+   "hierarchies": {
+    "Fiscal": {
+     "levels": [
+      {
+       "name": "Fiscal Year",
+       "attribute": "Fiscal Year"
+      },
+      {
+       "name": "Fiscal Semester",
+       "attribute": "Fiscal Semester"
+      },
+      {
+       "name": "Fiscal Quarter",
+       "attribute": "Fiscal Quarter"
+      },
+      {
+       "name": "Month",
+       "attribute": "Month Name"
+      },
+      {
+       "name": "Date",
+       "attribute": "Date"
+      }
+     ]
+    },
+    "Calendar": {
+     "levels": [
+      {
+       "name": "Calendar Year",
+       "attribute": "Calendar Year"
+      },
+      {
+       "name": "Calendar Semester",
+       "attribute": "Calendar Semester"
+      },
+      {
+       "name": "Calendar Quarter",
+       "attribute": "Calendar Quarter"
+      },
+      {
+       "name": "Month",
+       "attribute": "Month Name"
+      },
+      {
+       "name": "Date",
+       "attribute": "Date"
+      }
+     ]
+    },
+    "Calendar Weeks": {
+     "levels": [
+      {
+       "name": "Calendar Year",
+       "attribute": "Calendar Year"
+      },
+      {
+       "name": "Calendar Week",
+       "attribute": "Calendar Week"
+      }
+     ]
+    },
+    "Fiscal Weeks": {
+     "levels": [
+      {
+       "name": "Fiscal Year",
+       "attribute": "Fiscal Year"
+      },
+      {
+       "name": "Fiscal Week",
+       "attribute": "Fiscal Week"
+      }
+     ]
+    }
+   },
+   "inactive_role": false
+  },
+  "Ship Date": {
+   "tables": [
+    "Date"
+   ],
+   "attributes": {
+    "Fiscal Year": {
+     "table": "Date",
+     "column": "Fiscal Year",
+     "key_column": "Fiscal Year Key",
+     "value_column": "Fiscal Year ValueColumn",
+     "sort_column": "Fiscal Year Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "FiscalYears",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Fiscal Quarter",
+      "Fiscal Quarter Key",
+      "Fiscal Quarter Sort",
+      "Fiscal Semester",
+      "Fiscal Semester Key",
+      "Fiscal Semester Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort",
+      "Fiscal Week",
+      "Fiscal Week Key",
+      "Fiscal Week Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Fiscal Quarter",
+      "Fiscal Quarter Key",
+      "Fiscal Quarter Sort",
+      "Fiscal Semester",
+      "Fiscal Semester Key",
+      "Fiscal Semester Sort",
+      "Fiscal Week",
+      "Fiscal Week Key",
+      "Fiscal Week Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Date": {
+     "table": "Date",
+     "column": "Date",
+     "key_column": "DateKey",
+     "value_column": "Date ValueColumn",
+     "sort_column": "Date Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Key",
+     "type": "Date",
+     "below": [],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Calendar Quarter of Year",
+      "Calendar Semester",
+      "Calendar Semester Key",
+      "Calendar Semester Sort",
+      "Calendar Semester of Year",
+      "Calendar Week",
+      "Calendar Week Key",
+      "Calendar Week Sort",
+      "Calendar Week of Year",
+      "Calendar Week of Year Key",
+      "Calendar Week of Year Sort",
+      "Calendar Year",
+      "Calendar Year Key",
+      "Calendar Year Sort",
+      "Day Name",
+      "Day Name Key",
+      "Day Name Sort",
+      "Day of Month",
+      "Day of Week",
+      "Day of Year",
+      "Fiscal Quarter",
+      "Fiscal Quarter Key",
+      "Fiscal Quarter Sort",
+      "Fiscal Quarter of Year",
+      "Fiscal Semester",
+      "Fiscal Semester Key",
+      "Fiscal Semester Sort",
+      "Fiscal Semester of Year",
+      "Fiscal Week",
+      "Fiscal Week Key",
+      "Fiscal Week Sort",
+      "Fiscal Week of Year",
+      "Fiscal Week of Year Key",
+      "Fiscal Week of Year Sort",
+      "Fiscal Year",
+      "Fiscal Year Key",
+      "Fiscal Year Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort",
+      "Month of Year",
+      "Month of Year Key",
+      "Month of Year Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Calendar Quarter": {
+     "table": "Date",
+     "column": "Calendar Quarter",
+     "key_column": "Calendar Quarter Key",
+     "value_column": null,
+     "sort_column": "Calendar Quarter Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Quarters",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter of Year",
+      "Calendar Semester",
+      "Calendar Semester Key",
+      "Calendar Semester Sort",
+      "Calendar Semester of Year",
+      "Calendar Year",
+      "Calendar Year Key",
+      "Calendar Year Sort",
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Fiscal Quarter",
+      "Fiscal Quarter Key",
+      "Fiscal Quarter Sort",
+      "Fiscal Quarter of Year",
+      "Fiscal Semester",
+      "Fiscal Semester Key",
+      "Fiscal Semester Sort",
+      "Fiscal Semester of Year",
+      "Fiscal Year",
+      "Fiscal Year Key",
+      "Fiscal Year Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Fiscal Quarter": {
+     "table": "Date",
+     "column": "Fiscal Quarter",
+     "key_column": "Fiscal Quarter Key",
+     "value_column": null,
+     "sort_column": "Fiscal Quarter Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "FiscalQuarters",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Fiscal Quarter of Year",
+      "Fiscal Semester",
+      "Fiscal Semester Key",
+      "Fiscal Semester Sort",
+      "Fiscal Semester of Year",
+      "Fiscal Year",
+      "Fiscal Year Key",
+      "Fiscal Year Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Calendar Semester": {
+     "table": "Date",
+     "column": "Calendar Semester",
+     "key_column": "Calendar Semester Key",
+     "value_column": null,
+     "sort_column": "Calendar Semester Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "HalfYears",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Calendar Year",
+      "Calendar Year Key",
+      "Calendar Year Sort",
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Fiscal Semester": {
+     "table": "Date",
+     "column": "Fiscal Semester",
+     "key_column": "Fiscal Semester Key",
+     "value_column": null,
+     "sort_column": "Fiscal Semester Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "FiscalHalfYears",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Fiscal Quarter",
+      "Fiscal Quarter Key",
+      "Fiscal Quarter Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Fiscal Quarter",
+      "Fiscal Quarter Key",
+      "Fiscal Quarter Sort",
+      "Fiscal Year",
+      "Fiscal Year Key",
+      "Fiscal Year Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Day of Week": {
+     "table": "Date",
+     "column": "Day of Week",
+     "key_column": "Day of Week",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "DayOfWeek",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Date",
+      "Date Sort",
+      "DateKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Day Name": {
+     "table": "Date",
+     "column": "Day Name",
+     "key_column": "Day Name Key",
+     "value_column": "Day Name ValueColumn",
+     "sort_column": "Day Name Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Days",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Date",
+      "Date Sort",
+      "DateKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Day of Month": {
+     "table": "Date",
+     "column": "Day of Month",
+     "key_column": "Day of Month",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "DayOfMonth",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Date",
+      "Date Sort",
+      "DateKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Day of Year": {
+     "table": "Date",
+     "column": "Day of Year",
+     "key_column": "Day of Year",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "DayOfYear",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Date",
+      "Date Sort",
+      "DateKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Calendar Week": {
+     "table": "Date",
+     "column": "Calendar Week",
+     "key_column": "Calendar Week Key",
+     "value_column": null,
+     "sort_column": "Calendar Week Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Weeks",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Week of Year",
+      "Calendar Week of Year Key",
+      "Calendar Week of Year Sort",
+      "Calendar Year",
+      "Calendar Year Key",
+      "Calendar Year Sort",
+      "Date",
+      "Date Sort",
+      "DateKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Month Name": {
+     "table": "Date",
+     "column": "Month Name",
+     "key_column": "Month Name Key",
+     "value_column": "Month Name ValueColumn",
+     "sort_column": "Month Name Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Months",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Calendar Quarter of Year",
+      "Calendar Semester",
+      "Calendar Semester Key",
+      "Calendar Semester Sort",
+      "Calendar Semester of Year",
+      "Calendar Year",
+      "Calendar Year Key",
+      "Calendar Year Sort",
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Fiscal Quarter",
+      "Fiscal Quarter Key",
+      "Fiscal Quarter Sort",
+      "Fiscal Quarter of Year",
+      "Fiscal Semester",
+      "Fiscal Semester Key",
+      "Fiscal Semester Sort",
+      "Fiscal Semester of Year",
+      "Fiscal Year",
+      "Fiscal Year Key",
+      "Fiscal Year Sort",
+      "Month of Year",
+      "Month of Year Key",
+      "Month of Year Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Calendar Year": {
+     "table": "Date",
+     "column": "Calendar Year",
+     "key_column": "Calendar Year Key",
+     "value_column": "Calendar Year ValueColumn",
+     "sort_column": "Calendar Year Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Years",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Calendar Semester",
+      "Calendar Semester Key",
+      "Calendar Semester Sort",
+      "Calendar Week",
+      "Calendar Week Key",
+      "Calendar Week Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Calendar Semester",
+      "Calendar Semester Key",
+      "Calendar Semester Sort",
+      "Calendar Week",
+      "Calendar Week Key",
+      "Calendar Week Sort",
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Fiscal Semester of Year": {
+     "table": "Date",
+     "column": "Fiscal Semester of Year",
+     "key_column": "Fiscal Semester of Year",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "FiscalHalfYearOfYear",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Fiscal Quarter",
+      "Fiscal Quarter Key",
+      "Fiscal Quarter Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Fiscal Quarter",
+      "Fiscal Quarter Key",
+      "Fiscal Quarter Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Calendar Semester of Year": {
+     "table": "Date",
+     "column": "Calendar Semester of Year",
+     "key_column": "Calendar Semester of Year",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "HalfYearOfYear",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Fiscal Quarter of Year": {
+     "table": "Date",
+     "column": "Fiscal Quarter of Year",
+     "key_column": "Fiscal Quarter of Year",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "FiscalQuarterOfYear",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Fiscal Quarter",
+      "Fiscal Quarter Key",
+      "Fiscal Quarter Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Fiscal Quarter",
+      "Fiscal Quarter Key",
+      "Fiscal Quarter Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Calendar Quarter of Year": {
+     "table": "Date",
+     "column": "Calendar Quarter of Year",
+     "key_column": "Calendar Quarter of Year",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "QuarterOfYear",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Month of Year": {
+     "table": "Date",
+     "column": "Month of Year",
+     "key_column": "Month of Year Key",
+     "value_column": "Month of Year ValueColumn",
+     "sort_column": "Month of Year Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Fiscal Week": {
+     "table": "Date",
+     "column": "Fiscal Week",
+     "key_column": "Fiscal Week Key",
+     "value_column": null,
+     "sort_column": "Fiscal Week Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "FiscalWeeks",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Fiscal Week of Year",
+      "Fiscal Week of Year Key",
+      "Fiscal Week of Year Sort",
+      "Fiscal Year",
+      "Fiscal Year Key",
+      "Fiscal Year Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Calendar Week of Year": {
+     "table": "Date",
+     "column": "Calendar Week of Year",
+     "key_column": "Calendar Week of Year Key",
+     "value_column": null,
+     "sort_column": "Calendar Week of Year Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "WeekOfYear",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Calendar Week",
+      "Calendar Week Key",
+      "Calendar Week Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Week",
+      "Calendar Week Key",
+      "Calendar Week Sort",
+      "Date",
+      "Date Sort",
+      "DateKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Fiscal Week of Year": {
+     "table": "Date",
+     "column": "Fiscal Week of Year",
+     "key_column": "Fiscal Week of Year Key",
+     "value_column": null,
+     "sort_column": "Fiscal Week of Year Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "FiscalWeekOfYear",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Fiscal Week",
+      "Fiscal Week Key",
+      "Fiscal Week Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Fiscal Week",
+      "Fiscal Week Key",
+      "Fiscal Week Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    }
+   },
+   "hierarchies": {
+    "Fiscal": {
+     "levels": [
+      {
+       "name": "Fiscal Year",
+       "attribute": "Fiscal Year"
+      },
+      {
+       "name": "Fiscal Semester",
+       "attribute": "Fiscal Semester"
+      },
+      {
+       "name": "Fiscal Quarter",
+       "attribute": "Fiscal Quarter"
+      },
+      {
+       "name": "Month",
+       "attribute": "Month Name"
+      },
+      {
+       "name": "Date",
+       "attribute": "Date"
+      }
+     ]
+    },
+    "Calendar": {
+     "levels": [
+      {
+       "name": "Calendar Year",
+       "attribute": "Calendar Year"
+      },
+      {
+       "name": "Calendar Semester",
+       "attribute": "Calendar Semester"
+      },
+      {
+       "name": "Calendar Quarter",
+       "attribute": "Calendar Quarter"
+      },
+      {
+       "name": "Month",
+       "attribute": "Month Name"
+      },
+      {
+       "name": "Date",
+       "attribute": "Date"
+      }
+     ]
+    },
+    "Calendar Weeks": {
+     "levels": [
+      {
+       "name": "Calendar Year",
+       "attribute": "Calendar Year"
+      },
+      {
+       "name": "Calendar Week",
+       "attribute": "Calendar Week"
+      }
+     ]
+    },
+    "Fiscal Weeks": {
+     "levels": [
+      {
+       "name": "Fiscal Year",
+       "attribute": "Fiscal Year"
+      },
+      {
+       "name": "Fiscal Week",
+       "attribute": "Fiscal Week"
+      }
+     ]
+    }
+   },
+   "inactive_role": true
+  },
+  "Delivery Date": {
+   "tables": [
+    "Date"
+   ],
+   "attributes": {
+    "Fiscal Year": {
+     "table": "Date",
+     "column": "Fiscal Year",
+     "key_column": "Fiscal Year Key",
+     "value_column": "Fiscal Year ValueColumn",
+     "sort_column": "Fiscal Year Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "FiscalYears",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Fiscal Quarter",
+      "Fiscal Quarter Key",
+      "Fiscal Quarter Sort",
+      "Fiscal Semester",
+      "Fiscal Semester Key",
+      "Fiscal Semester Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort",
+      "Fiscal Week",
+      "Fiscal Week Key",
+      "Fiscal Week Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Fiscal Quarter",
+      "Fiscal Quarter Key",
+      "Fiscal Quarter Sort",
+      "Fiscal Semester",
+      "Fiscal Semester Key",
+      "Fiscal Semester Sort",
+      "Fiscal Week",
+      "Fiscal Week Key",
+      "Fiscal Week Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Date": {
+     "table": "Date",
+     "column": "Date",
+     "key_column": "DateKey",
+     "value_column": "Date ValueColumn",
+     "sort_column": "Date Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Key",
+     "type": "Date",
+     "below": [],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Calendar Quarter of Year",
+      "Calendar Semester",
+      "Calendar Semester Key",
+      "Calendar Semester Sort",
+      "Calendar Semester of Year",
+      "Calendar Week",
+      "Calendar Week Key",
+      "Calendar Week Sort",
+      "Calendar Week of Year",
+      "Calendar Week of Year Key",
+      "Calendar Week of Year Sort",
+      "Calendar Year",
+      "Calendar Year Key",
+      "Calendar Year Sort",
+      "Day Name",
+      "Day Name Key",
+      "Day Name Sort",
+      "Day of Month",
+      "Day of Week",
+      "Day of Year",
+      "Fiscal Quarter",
+      "Fiscal Quarter Key",
+      "Fiscal Quarter Sort",
+      "Fiscal Quarter of Year",
+      "Fiscal Semester",
+      "Fiscal Semester Key",
+      "Fiscal Semester Sort",
+      "Fiscal Semester of Year",
+      "Fiscal Week",
+      "Fiscal Week Key",
+      "Fiscal Week Sort",
+      "Fiscal Week of Year",
+      "Fiscal Week of Year Key",
+      "Fiscal Week of Year Sort",
+      "Fiscal Year",
+      "Fiscal Year Key",
+      "Fiscal Year Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort",
+      "Month of Year",
+      "Month of Year Key",
+      "Month of Year Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Calendar Quarter": {
+     "table": "Date",
+     "column": "Calendar Quarter",
+     "key_column": "Calendar Quarter Key",
+     "value_column": null,
+     "sort_column": "Calendar Quarter Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Quarters",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter of Year",
+      "Calendar Semester",
+      "Calendar Semester Key",
+      "Calendar Semester Sort",
+      "Calendar Semester of Year",
+      "Calendar Year",
+      "Calendar Year Key",
+      "Calendar Year Sort",
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Fiscal Quarter",
+      "Fiscal Quarter Key",
+      "Fiscal Quarter Sort",
+      "Fiscal Quarter of Year",
+      "Fiscal Semester",
+      "Fiscal Semester Key",
+      "Fiscal Semester Sort",
+      "Fiscal Semester of Year",
+      "Fiscal Year",
+      "Fiscal Year Key",
+      "Fiscal Year Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Fiscal Quarter": {
+     "table": "Date",
+     "column": "Fiscal Quarter",
+     "key_column": "Fiscal Quarter Key",
+     "value_column": null,
+     "sort_column": "Fiscal Quarter Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "FiscalQuarters",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Fiscal Quarter of Year",
+      "Fiscal Semester",
+      "Fiscal Semester Key",
+      "Fiscal Semester Sort",
+      "Fiscal Semester of Year",
+      "Fiscal Year",
+      "Fiscal Year Key",
+      "Fiscal Year Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Calendar Semester": {
+     "table": "Date",
+     "column": "Calendar Semester",
+     "key_column": "Calendar Semester Key",
+     "value_column": null,
+     "sort_column": "Calendar Semester Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "HalfYears",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Calendar Year",
+      "Calendar Year Key",
+      "Calendar Year Sort",
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Fiscal Semester": {
+     "table": "Date",
+     "column": "Fiscal Semester",
+     "key_column": "Fiscal Semester Key",
+     "value_column": null,
+     "sort_column": "Fiscal Semester Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "FiscalHalfYears",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Fiscal Quarter",
+      "Fiscal Quarter Key",
+      "Fiscal Quarter Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Fiscal Quarter",
+      "Fiscal Quarter Key",
+      "Fiscal Quarter Sort",
+      "Fiscal Year",
+      "Fiscal Year Key",
+      "Fiscal Year Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Day of Week": {
+     "table": "Date",
+     "column": "Day of Week",
+     "key_column": "Day of Week",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "DayOfWeek",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Date",
+      "Date Sort",
+      "DateKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Day Name": {
+     "table": "Date",
+     "column": "Day Name",
+     "key_column": "Day Name Key",
+     "value_column": "Day Name ValueColumn",
+     "sort_column": "Day Name Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Days",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Date",
+      "Date Sort",
+      "DateKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Day of Month": {
+     "table": "Date",
+     "column": "Day of Month",
+     "key_column": "Day of Month",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "DayOfMonth",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Date",
+      "Date Sort",
+      "DateKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Day of Year": {
+     "table": "Date",
+     "column": "Day of Year",
+     "key_column": "Day of Year",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "DayOfYear",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Date",
+      "Date Sort",
+      "DateKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Calendar Week": {
+     "table": "Date",
+     "column": "Calendar Week",
+     "key_column": "Calendar Week Key",
+     "value_column": null,
+     "sort_column": "Calendar Week Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Weeks",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Week of Year",
+      "Calendar Week of Year Key",
+      "Calendar Week of Year Sort",
+      "Calendar Year",
+      "Calendar Year Key",
+      "Calendar Year Sort",
+      "Date",
+      "Date Sort",
+      "DateKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Month Name": {
+     "table": "Date",
+     "column": "Month Name",
+     "key_column": "Month Name Key",
+     "value_column": "Month Name ValueColumn",
+     "sort_column": "Month Name Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Months",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Calendar Quarter of Year",
+      "Calendar Semester",
+      "Calendar Semester Key",
+      "Calendar Semester Sort",
+      "Calendar Semester of Year",
+      "Calendar Year",
+      "Calendar Year Key",
+      "Calendar Year Sort",
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Fiscal Quarter",
+      "Fiscal Quarter Key",
+      "Fiscal Quarter Sort",
+      "Fiscal Quarter of Year",
+      "Fiscal Semester",
+      "Fiscal Semester Key",
+      "Fiscal Semester Sort",
+      "Fiscal Semester of Year",
+      "Fiscal Year",
+      "Fiscal Year Key",
+      "Fiscal Year Sort",
+      "Month of Year",
+      "Month of Year Key",
+      "Month of Year Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Calendar Year": {
+     "table": "Date",
+     "column": "Calendar Year",
+     "key_column": "Calendar Year Key",
+     "value_column": "Calendar Year ValueColumn",
+     "sort_column": "Calendar Year Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Years",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Calendar Semester",
+      "Calendar Semester Key",
+      "Calendar Semester Sort",
+      "Calendar Week",
+      "Calendar Week Key",
+      "Calendar Week Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Calendar Semester",
+      "Calendar Semester Key",
+      "Calendar Semester Sort",
+      "Calendar Week",
+      "Calendar Week Key",
+      "Calendar Week Sort",
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Fiscal Semester of Year": {
+     "table": "Date",
+     "column": "Fiscal Semester of Year",
+     "key_column": "Fiscal Semester of Year",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "FiscalHalfYearOfYear",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Fiscal Quarter",
+      "Fiscal Quarter Key",
+      "Fiscal Quarter Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Fiscal Quarter",
+      "Fiscal Quarter Key",
+      "Fiscal Quarter Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Calendar Semester of Year": {
+     "table": "Date",
+     "column": "Calendar Semester of Year",
+     "key_column": "Calendar Semester of Year",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "HalfYearOfYear",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Fiscal Quarter of Year": {
+     "table": "Date",
+     "column": "Fiscal Quarter of Year",
+     "key_column": "Fiscal Quarter of Year",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "FiscalQuarterOfYear",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Fiscal Quarter",
+      "Fiscal Quarter Key",
+      "Fiscal Quarter Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Fiscal Quarter",
+      "Fiscal Quarter Key",
+      "Fiscal Quarter Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Calendar Quarter of Year": {
+     "table": "Date",
+     "column": "Calendar Quarter of Year",
+     "key_column": "Calendar Quarter of Year",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "QuarterOfYear",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Quarter",
+      "Calendar Quarter Key",
+      "Calendar Quarter Sort",
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Month of Year": {
+     "table": "Date",
+     "column": "Month of Year",
+     "key_column": "Month of Year Key",
+     "value_column": "Month of Year ValueColumn",
+     "sort_column": "Month of Year Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Month Name",
+      "Month Name Key",
+      "Month Name Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Fiscal Week": {
+     "table": "Date",
+     "column": "Fiscal Week",
+     "key_column": "Fiscal Week Key",
+     "value_column": null,
+     "sort_column": "Fiscal Week Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "FiscalWeeks",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Fiscal Week of Year",
+      "Fiscal Week of Year Key",
+      "Fiscal Week of Year Sort",
+      "Fiscal Year",
+      "Fiscal Year Key",
+      "Fiscal Year Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Calendar Week of Year": {
+     "table": "Date",
+     "column": "Calendar Week of Year",
+     "key_column": "Calendar Week of Year Key",
+     "value_column": null,
+     "sort_column": "Calendar Week of Year Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "WeekOfYear",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Calendar Week",
+      "Calendar Week Key",
+      "Calendar Week Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Calendar Week",
+      "Calendar Week Key",
+      "Calendar Week Sort",
+      "Date",
+      "Date Sort",
+      "DateKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Fiscal Week of Year": {
+     "table": "Date",
+     "column": "Fiscal Week of Year",
+     "key_column": "Fiscal Week of Year Key",
+     "value_column": null,
+     "sort_column": "Fiscal Week of Year Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "FiscalWeekOfYear",
+     "below": [
+      "Date",
+      "DateKey",
+      "Date Sort",
+      "Fiscal Week",
+      "Fiscal Week Key",
+      "Fiscal Week Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Date",
+      "Date Sort",
+      "DateKey",
+      "Fiscal Week",
+      "Fiscal Week Key",
+      "Fiscal Week Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    }
+   },
+   "hierarchies": {
+    "Fiscal": {
+     "levels": [
+      {
+       "name": "Fiscal Year",
+       "attribute": "Fiscal Year"
+      },
+      {
+       "name": "Fiscal Semester",
+       "attribute": "Fiscal Semester"
+      },
+      {
+       "name": "Fiscal Quarter",
+       "attribute": "Fiscal Quarter"
+      },
+      {
+       "name": "Month",
+       "attribute": "Month Name"
+      },
+      {
+       "name": "Date",
+       "attribute": "Date"
+      }
+     ]
+    },
+    "Calendar": {
+     "levels": [
+      {
+       "name": "Calendar Year",
+       "attribute": "Calendar Year"
+      },
+      {
+       "name": "Calendar Semester",
+       "attribute": "Calendar Semester"
+      },
+      {
+       "name": "Calendar Quarter",
+       "attribute": "Calendar Quarter"
+      },
+      {
+       "name": "Month",
+       "attribute": "Month Name"
+      },
+      {
+       "name": "Date",
+       "attribute": "Date"
+      }
+     ]
+    },
+    "Calendar Weeks": {
+     "levels": [
+      {
+       "name": "Calendar Year",
+       "attribute": "Calendar Year"
+      },
+      {
+       "name": "Calendar Week",
+       "attribute": "Calendar Week"
+      }
+     ]
+    },
+    "Fiscal Weeks": {
+     "levels": [
+      {
+       "name": "Fiscal Year",
+       "attribute": "Fiscal Year"
+      },
+      {
+       "name": "Fiscal Week",
+       "attribute": "Fiscal Week"
+      }
+     ]
+    }
+   },
+   "inactive_role": true
+  },
+  "Customer": {
+   "tables": [
+    "Customer"
+   ],
+   "attributes": {
+    "Customer": {
+     "table": "Customer",
+     "column": "Customer",
+     "key_column": "CustomerKey",
+     "value_column": null,
+     "sort_column": "Customer Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Key",
+     "type": "Customers",
+     "below": [],
+     "order_by": "Key",
+     "overwrite": [
+      "Address",
+      "Birth Date",
+      "City",
+      "City Key",
+      "City Sort",
+      "Commute Distance",
+      "Commute Distance Sort",
+      "Commute Distance Sort (2)",
+      "Country",
+      "Date of First Purchase",
+      "Date of First Purchase Key",
+      "Date of First Purchase Sort",
+      "Education",
+      "Email Address",
+      "Gender",
+      "Gender Key",
+      "Gender Sort",
+      "Home Owner",
+      "Home Owner Key",
+      "Home Owner Sort",
+      "Marital Status",
+      "Marital Status Key",
+      "Marital Status Sort",
+      "Number of Cars Owned",
+      "Number of Children At Home",
+      "Occupation",
+      "Phone",
+      "Postal Code",
+      "Postal Code Key",
+      "Postal Code Sort",
+      "State-Province",
+      "State-Province Key",
+      "State-Province Sort",
+      "Total Children",
+      "Yearly Income"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Postal Code": {
+     "table": "Customer",
+     "column": "Postal Code",
+     "key_column": "Postal Code Key",
+     "value_column": null,
+     "sort_column": "Postal Code Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Customer",
+      "CustomerKey",
+      "Customer Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "City",
+      "City Key",
+      "City Sort",
+      "Country",
+      "Customer",
+      "Customer Sort",
+      "CustomerKey",
+      "State-Province",
+      "State-Province Key",
+      "State-Province Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Country": {
+     "table": "Customer",
+     "column": "Country",
+     "key_column": "Country",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Customer",
+      "CustomerKey",
+      "Customer Sort",
+      "Postal Code",
+      "Postal Code Key",
+      "Postal Code Sort",
+      "State-Province",
+      "State-Province Key",
+      "State-Province Sort",
+      "City",
+      "City Key",
+      "City Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "City",
+      "City Key",
+      "City Sort",
+      "Customer",
+      "Customer Sort",
+      "CustomerKey",
+      "Postal Code",
+      "Postal Code Key",
+      "Postal Code Sort",
+      "State-Province",
+      "State-Province Key",
+      "State-Province Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "State-Province": {
+     "table": "Customer",
+     "column": "State-Province",
+     "key_column": "State-Province Key",
+     "value_column": null,
+     "sort_column": "State-Province Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Customer",
+      "CustomerKey",
+      "Customer Sort",
+      "Postal Code",
+      "Postal Code Key",
+      "Postal Code Sort",
+      "City",
+      "City Key",
+      "City Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "City",
+      "City Key",
+      "City Sort",
+      "Country",
+      "Customer",
+      "Customer Sort",
+      "CustomerKey",
+      "Postal Code",
+      "Postal Code Key",
+      "Postal Code Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Birth Date": {
+     "table": "Customer",
+     "column": "Birth Date",
+     "key_column": "Birth Date",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Customer",
+      "CustomerKey",
+      "Customer Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Customer",
+      "Customer Sort",
+      "CustomerKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "City": {
+     "table": "Customer",
+     "column": "City",
+     "key_column": "City Key",
+     "value_column": null,
+     "sort_column": "City Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Customer",
+      "CustomerKey",
+      "Customer Sort",
+      "Postal Code",
+      "Postal Code Key",
+      "Postal Code Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Country",
+      "Customer",
+      "Customer Sort",
+      "CustomerKey",
+      "Postal Code",
+      "Postal Code Key",
+      "Postal Code Sort",
+      "State-Province",
+      "State-Province Key",
+      "State-Province Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Date of First Purchase": {
+     "table": "Customer",
+     "column": "Date of First Purchase",
+     "key_column": "Date of First Purchase Key",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Customer",
+      "CustomerKey",
+      "Customer Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Customer",
+      "Customer Sort",
+      "CustomerKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Phone": {
+     "table": "Customer",
+     "column": "Phone",
+     "key_column": "Phone",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "PersonContact",
+     "below": [
+      "Customer",
+      "CustomerKey",
+      "Customer Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Customer",
+      "Customer Sort",
+      "CustomerKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Email Address": {
+     "table": "Customer",
+     "column": "Email Address",
+     "key_column": "Email Address",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "PersonContact",
+     "below": [
+      "Customer",
+      "CustomerKey",
+      "Customer Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Customer",
+      "Customer Sort",
+      "CustomerKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Yearly Income": {
+     "table": "Customer",
+     "column": "Yearly Income",
+     "key_column": "Yearly Income",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": true,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Customer",
+      "CustomerKey",
+      "Customer Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Customer",
+      "Customer Sort",
+      "CustomerKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Total Children": {
+     "table": "Customer",
+     "column": "Total Children",
+     "key_column": "Total Children",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Customer",
+      "CustomerKey",
+      "Customer Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Customer",
+      "Customer Sort",
+      "CustomerKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Number of Cars Owned": {
+     "table": "Customer",
+     "column": "Number of Cars Owned",
+     "key_column": "Number of Cars Owned",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Customer",
+      "CustomerKey",
+      "Customer Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Customer",
+      "Customer Sort",
+      "CustomerKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Number of Children At Home": {
+     "table": "Customer",
+     "column": "Number of Children At Home",
+     "key_column": "Number of Children At Home",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Customer",
+      "CustomerKey",
+      "Customer Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Customer",
+      "Customer Sort",
+      "CustomerKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Education": {
+     "table": "Customer",
+     "column": "Education",
+     "key_column": "Education",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Customer",
+      "CustomerKey",
+      "Customer Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Customer",
+      "Customer Sort",
+      "CustomerKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Occupation": {
+     "table": "Customer",
+     "column": "Occupation",
+     "key_column": "Occupation",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Customer",
+      "CustomerKey",
+      "Customer Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Customer",
+      "Customer Sort",
+      "CustomerKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Marital Status": {
+     "table": "Customer",
+     "column": "Marital Status",
+     "key_column": "Marital Status Key",
+     "value_column": null,
+     "sort_column": "Marital Status Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Customer",
+      "CustomerKey",
+      "Customer Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Customer",
+      "Customer Sort",
+      "CustomerKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Gender": {
+     "table": "Customer",
+     "column": "Gender",
+     "key_column": "Gender Key",
+     "value_column": null,
+     "sort_column": "Gender Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Customer",
+      "CustomerKey",
+      "Customer Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Customer",
+      "Customer Sort",
+      "CustomerKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Home Owner": {
+     "table": "Customer",
+     "column": "Home Owner",
+     "key_column": "Home Owner Key",
+     "value_column": null,
+     "sort_column": "Home Owner Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Customer",
+      "CustomerKey",
+      "Customer Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Customer",
+      "Customer Sort",
+      "CustomerKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Commute Distance": {
+     "table": "Customer",
+     "column": "Commute Distance",
+     "key_column": "Commute Distance",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Customer",
+      "CustomerKey",
+      "Customer Sort"
+     ],
+     "order_by": "AttributeKey",
+     "overwrite": [
+      "Commute Distance Sort",
+      "Customer",
+      "Customer Sort",
+      "CustomerKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Commute Distance Sort": {
+     "table": "Customer",
+     "column": "Commute Distance Sort",
+     "key_column": "Commute Distance Sort",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Customer",
+      "CustomerKey",
+      "Customer Sort",
+      "Commute Distance",
+      "Commute Distance Sort (2)"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Commute Distance",
+      "Commute Distance Sort (2)",
+      "Customer",
+      "Customer Sort",
+      "CustomerKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Address": {
+     "table": "Customer",
+     "column": "Address",
+     "key_column": "Address",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Address",
+     "below": [
+      "Customer",
+      "CustomerKey",
+      "Customer Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Customer",
+      "Customer Sort",
+      "CustomerKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    }
+   },
+   "hierarchies": {
+    "Customer Geography": {
+     "levels": [
+      {
+       "name": "Country",
+       "attribute": "Country"
+      },
+      {
+       "name": "State-Province",
+       "attribute": "State-Province"
+      },
+      {
+       "name": "City",
+       "attribute": "City"
+      },
+      {
+       "name": "Postal Code",
+       "attribute": "Postal Code"
+      },
+      {
+       "name": "Customer",
+       "attribute": "Customer"
+      }
+     ]
+    }
+   },
+   "inactive_role": false
+  },
+  "Reseller": {
+   "tables": [
+    "Reseller"
+   ],
+   "attributes": {
+    "Reseller": {
+     "table": "Reseller",
+     "column": "Reseller",
+     "key_column": "ResellerKey",
+     "value_column": null,
+     "sort_column": "Reseller Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Key",
+     "type": "Channel",
+     "below": [],
+     "order_by": "Key",
+     "overwrite": [
+      "Address",
+      "Annual Revenue",
+      "Annual Sales",
+      "Bank Name",
+      "Business Type",
+      "First Order Year",
+      "First Order Year Key",
+      "First Order Year Sort",
+      "Geography Key",
+      "Last Order Year",
+      "Last Order Year Key",
+      "Last Order Year Sort",
+      "Min Payment Amount",
+      "Min Payment Amount Key",
+      "Min Payment Amount Sort",
+      "Min Payment Type",
+      "Min Payment Type Key",
+      "Min Payment Type Sort",
+      "Number of Employees",
+      "Order Frequency",
+      "Order Frequency Key",
+      "Order Frequency Sort",
+      "Order Month",
+      "Order Month Key",
+      "Order Month Sort",
+      "Phone",
+      "Product Line",
+      "Year Opened"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Product Line": {
+     "table": "Reseller",
+     "column": "Product Line",
+     "key_column": "Product Line",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Reseller",
+      "ResellerKey",
+      "Reseller Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Reseller",
+      "Reseller Sort",
+      "ResellerKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Phone": {
+     "table": "Reseller",
+     "column": "Phone",
+     "key_column": "Phone",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Reseller",
+      "ResellerKey",
+      "Reseller Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Reseller",
+      "Reseller Sort",
+      "ResellerKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Last Order Year": {
+     "table": "Reseller",
+     "column": "Last Order Year",
+     "key_column": "Last Order Year Key",
+     "value_column": null,
+     "sort_column": "Last Order Year Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Reseller",
+      "ResellerKey",
+      "Reseller Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Reseller",
+      "Reseller Sort",
+      "ResellerKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Business Type": {
+     "table": "Reseller",
+     "column": "Business Type",
+     "key_column": "Business Type",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Reseller",
+      "ResellerKey",
+      "Reseller Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Reseller",
+      "Reseller Sort",
+      "ResellerKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "First Order Year": {
+     "table": "Reseller",
+     "column": "First Order Year",
+     "key_column": "First Order Year Key",
+     "value_column": "First Order Year ValueColumn",
+     "sort_column": "First Order Year Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Reseller",
+      "ResellerKey",
+      "Reseller Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Reseller",
+      "Reseller Sort",
+      "ResellerKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Number of Employees": {
+     "table": "Reseller",
+     "column": "Number of Employees",
+     "key_column": "Number of Employees",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": true,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Reseller",
+      "ResellerKey",
+      "Reseller Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Reseller",
+      "Reseller Sort",
+      "ResellerKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Year Opened": {
+     "table": "Reseller",
+     "column": "Year Opened",
+     "key_column": "Year Opened",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Reseller",
+      "ResellerKey",
+      "Reseller Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Reseller",
+      "Reseller Sort",
+      "ResellerKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Annual Sales": {
+     "table": "Reseller",
+     "column": "Annual Sales",
+     "key_column": "Annual Sales",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Reseller",
+      "ResellerKey",
+      "Reseller Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Reseller",
+      "Reseller Sort",
+      "ResellerKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Annual Revenue": {
+     "table": "Reseller",
+     "column": "Annual Revenue",
+     "key_column": "Annual Revenue",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Reseller",
+      "ResellerKey",
+      "Reseller Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Reseller",
+      "Reseller Sort",
+      "ResellerKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Bank Name": {
+     "table": "Reseller",
+     "column": "Bank Name",
+     "key_column": "Bank Name",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Reseller",
+      "ResellerKey",
+      "Reseller Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Reseller",
+      "Reseller Sort",
+      "ResellerKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Min Payment Amount": {
+     "table": "Reseller",
+     "column": "Min Payment Amount",
+     "key_column": "Min Payment Amount Key",
+     "value_column": "Min Payment Amount ValueColumn",
+     "sort_column": "Min Payment Amount Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Reseller",
+      "ResellerKey",
+      "Reseller Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Reseller",
+      "Reseller Sort",
+      "ResellerKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Min Payment Type": {
+     "table": "Reseller",
+     "column": "Min Payment Type",
+     "key_column": "Min Payment Type Key",
+     "value_column": null,
+     "sort_column": "Min Payment Type Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Reseller",
+      "ResellerKey",
+      "Reseller Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Reseller",
+      "Reseller Sort",
+      "ResellerKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Order Frequency": {
+     "table": "Reseller",
+     "column": "Order Frequency",
+     "key_column": "Order Frequency Key",
+     "value_column": null,
+     "sort_column": "Order Frequency Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Reseller",
+      "ResellerKey",
+      "Reseller Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Reseller",
+      "Reseller Sort",
+      "ResellerKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Order Month": {
+     "table": "Reseller",
+     "column": "Order Month",
+     "key_column": "Order Month Key",
+     "value_column": "Order Month ValueColumn",
+     "sort_column": "Order Month Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Reseller",
+      "ResellerKey",
+      "Reseller Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Reseller",
+      "Reseller Sort",
+      "ResellerKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Geography Key": {
+     "table": "Reseller",
+     "column": "Geography Key",
+     "key_column": "Geography Key",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Reseller",
+      "ResellerKey",
+      "Reseller Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Reseller",
+      "Reseller Sort",
+      "ResellerKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Address": {
+     "table": "Reseller",
+     "column": "Address",
+     "key_column": "Address",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Address",
+     "below": [
+      "Reseller",
+      "ResellerKey",
+      "Reseller Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Reseller",
+      "Reseller Sort",
+      "ResellerKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    }
+   },
+   "hierarchies": {
+    "Reseller Type": {
+     "levels": [
+      {
+       "name": "Business Type",
+       "attribute": "Business Type"
+      },
+      {
+       "name": "Reseller",
+       "attribute": "Reseller"
+      }
+     ]
+    },
+    "Reseller Bank": {
+     "levels": [
+      {
+       "name": "Bank Name",
+       "attribute": "Bank Name"
+      },
+      {
+       "name": "Reseller",
+       "attribute": "Reseller"
+      }
+     ]
+    },
+    "Reseller Order Frequency": {
+     "levels": [
+      {
+       "name": "Order Frequency",
+       "attribute": "Order Frequency"
+      },
+      {
+       "name": "Reseller",
+       "attribute": "Reseller"
+      }
+     ]
+    },
+    "Reseller Order Month": {
+     "levels": [
+      {
+       "name": "Order Month",
+       "attribute": "Order Month"
+      },
+      {
+       "name": "Reseller",
+       "attribute": "Reseller"
+      }
+     ]
+    }
+   },
+   "inactive_role": false
+  },
+  "Geography": {
+   "tables": [
+    "Geography"
+   ],
+   "attributes": {
+    "City": {
+     "table": "Geography",
+     "column": "City",
+     "key_column": "City Key",
+     "value_column": null,
+     "sort_column": "City Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "City",
+     "below": [
+      "Postal Code",
+      "Postal Code Key",
+      "Postal Code Sort",
+      "Geography Key"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Country",
+      "Geography Key",
+      "Postal Code",
+      "Postal Code Key",
+      "Postal Code Sort",
+      "State-Province",
+      "State-Province Key",
+      "State-Province Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "State-Province": {
+     "table": "Geography",
+     "column": "State-Province",
+     "key_column": "State-Province Key",
+     "value_column": null,
+     "sort_column": "State-Province Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "StateOrProvince",
+     "below": [
+      "City",
+      "City Key",
+      "City Sort",
+      "Postal Code",
+      "Postal Code Key",
+      "Postal Code Sort",
+      "Geography Key"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "City",
+      "City Key",
+      "City Sort",
+      "Country",
+      "Geography Key",
+      "Postal Code",
+      "Postal Code Key",
+      "Postal Code Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Country": {
+     "table": "Geography",
+     "column": "Country",
+     "key_column": "Country",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Country",
+     "below": [
+      "City",
+      "City Key",
+      "City Sort",
+      "State-Province",
+      "State-Province Key",
+      "State-Province Sort",
+      "Postal Code",
+      "Postal Code Key",
+      "Postal Code Sort",
+      "Geography Key"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "City",
+      "City Key",
+      "City Sort",
+      "Geography Key",
+      "Postal Code",
+      "Postal Code Key",
+      "Postal Code Sort",
+      "State-Province",
+      "State-Province Key",
+      "State-Province Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Postal Code": {
+     "table": "Geography",
+     "column": "Postal Code",
+     "key_column": "Postal Code Key",
+     "value_column": null,
+     "sort_column": "Postal Code Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "PostalCode",
+     "below": [
+      "Geography Key"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "City",
+      "City Key",
+      "City Sort",
+      "Country",
+      "Geography Key",
+      "State-Province",
+      "State-Province Key",
+      "State-Province Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Geography Key": {
+     "table": "Geography",
+     "column": "Geography Key",
+     "key_column": "Geography Key",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": false,
+     "usage": "Key",
+     "type": "Regular",
+     "below": [],
+     "order_by": "Key",
+     "overwrite": [
+      "City",
+      "City Key",
+      "City Sort",
+      "Country",
+      "Postal Code",
+      "Postal Code Key",
+      "Postal Code Sort",
+      "State-Province",
+      "State-Province Key",
+      "State-Province Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    }
+   },
+   "hierarchies": {
+    "Geography": {
+     "levels": [
+      {
+       "name": "Country",
+       "attribute": "Country"
+      },
+      {
+       "name": "State-Province",
+       "attribute": "State-Province"
+      },
+      {
+       "name": "City",
+       "attribute": "City"
+      },
+      {
+       "name": "Postal Code",
+       "attribute": "Postal Code"
+      }
+     ]
+    }
+   },
+   "inactive_role": false
+  },
+  "Employee": {
+   "tables": [
+    "Employee"
+   ],
+   "attributes": {
+    "Employee": {
+     "table": "Employee",
+     "column": "Employee",
+     "key_column": "EmployeeKey",
+     "value_column": null,
+     "sort_column": "Employee Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Key",
+     "type": "Regular",
+     "below": [],
+     "order_by": "Key",
+     "overwrite": [
+      "Base Rate",
+      "Birth Date",
+      "Department Name",
+      "Email Address",
+      "Emergency Contact Name",
+      "Emergency Contact Phone",
+      "End Date",
+      "End Date Key",
+      "End Date Sort",
+      "Gender",
+      "Gender Key",
+      "Gender Sort",
+      "Hire Date",
+      "Hire Date Key",
+      "Hire Date Sort",
+      "Hire Year",
+      "Login ID",
+      "Manager SSN",
+      "Marital Status",
+      "Pay Frequency",
+      "Pay Frequency Key",
+      "Pay Frequency Sort",
+      "Phone",
+      "SSN",
+      "Salaried Flag",
+      "Salaried Flag Key",
+      "Salaried Flag Sort",
+      "Sales Person Flag",
+      "Sales Person Flag Key",
+      "Sales Person Flag Sort",
+      "Sales Territory Key",
+      "Sick Leave Hours",
+      "Start Date",
+      "Start Date Key",
+      "Start Date Sort",
+      "Status",
+      "Title",
+      "Vacation Hours"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Department Name": {
+     "table": "Employee",
+     "column": "Department Name",
+     "key_column": "Department Name",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Employee",
+      "EmployeeKey",
+      "Employee Sort",
+      "Title"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Employee",
+      "Employee Sort",
+      "EmployeeKey",
+      "Title"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Sales Person Flag": {
+     "table": "Employee",
+     "column": "Sales Person Flag",
+     "key_column": "Sales Person Flag Key",
+     "value_column": null,
+     "sort_column": "Sales Person Flag Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Employee",
+      "EmployeeKey",
+      "Employee Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Employee",
+      "Employee Sort",
+      "EmployeeKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Title": {
+     "table": "Employee",
+     "column": "Title",
+     "key_column": "Title",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Employee",
+      "EmployeeKey",
+      "Employee Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Department Name",
+      "Employee",
+      "Employee Sort",
+      "EmployeeKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Hire Date": {
+     "table": "Employee",
+     "column": "Hire Date",
+     "key_column": "Hire Date Key",
+     "value_column": "Hire Date ValueColumn",
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Employee",
+      "EmployeeKey",
+      "Employee Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Employee",
+      "Employee Sort",
+      "EmployeeKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Sick Leave Hours": {
+     "table": "Employee",
+     "column": "Sick Leave Hours",
+     "key_column": "Sick Leave Hours",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": true,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Employee",
+      "EmployeeKey",
+      "Employee Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Employee",
+      "Employee Sort",
+      "EmployeeKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Birth Date": {
+     "table": "Employee",
+     "column": "Birth Date",
+     "key_column": "Birth Date",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Employee",
+      "EmployeeKey",
+      "Employee Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Employee",
+      "Employee Sort",
+      "EmployeeKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Vacation Hours": {
+     "table": "Employee",
+     "column": "Vacation Hours",
+     "key_column": "Vacation Hours",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": true,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Employee",
+      "EmployeeKey",
+      "Employee Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Employee",
+      "Employee Sort",
+      "EmployeeKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Login ID": {
+     "table": "Employee",
+     "column": "Login ID",
+     "key_column": "Login ID",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Employee",
+      "EmployeeKey",
+      "Employee Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Employee",
+      "Employee Sort",
+      "EmployeeKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Base Rate": {
+     "table": "Employee",
+     "column": "Base Rate",
+     "key_column": "Base Rate",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": true,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Employee",
+      "EmployeeKey",
+      "Employee Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Employee",
+      "Employee Sort",
+      "EmployeeKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Email Address": {
+     "table": "Employee",
+     "column": "Email Address",
+     "key_column": "Email Address",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "PersonContact",
+     "below": [
+      "Employee",
+      "EmployeeKey",
+      "Employee Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Employee",
+      "Employee Sort",
+      "EmployeeKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Pay Frequency": {
+     "table": "Employee",
+     "column": "Pay Frequency",
+     "key_column": "Pay Frequency Key",
+     "value_column": null,
+     "sort_column": "Pay Frequency Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Employee",
+      "EmployeeKey",
+      "Employee Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Employee",
+      "Employee Sort",
+      "EmployeeKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Phone": {
+     "table": "Employee",
+     "column": "Phone",
+     "key_column": "Phone",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "PersonContact",
+     "below": [
+      "Employee",
+      "EmployeeKey",
+      "Employee Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Employee",
+      "Employee Sort",
+      "EmployeeKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Salaried Flag": {
+     "table": "Employee",
+     "column": "Salaried Flag",
+     "key_column": "Salaried Flag Key",
+     "value_column": null,
+     "sort_column": "Salaried Flag Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Employee",
+      "EmployeeKey",
+      "Employee Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Employee",
+      "Employee Sort",
+      "EmployeeKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Emergency Contact Name": {
+     "table": "Employee",
+     "column": "Emergency Contact Name",
+     "key_column": "Emergency Contact Name",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Employee",
+      "EmployeeKey",
+      "Employee Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Employee",
+      "Employee Sort",
+      "EmployeeKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Emergency Contact Phone": {
+     "table": "Employee",
+     "column": "Emergency Contact Phone",
+     "key_column": "Emergency Contact Phone",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Employee",
+      "EmployeeKey",
+      "Employee Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Employee",
+      "Employee Sort",
+      "EmployeeKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Gender": {
+     "table": "Employee",
+     "column": "Gender",
+     "key_column": "Gender Key",
+     "value_column": null,
+     "sort_column": "Gender Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Employee",
+      "EmployeeKey",
+      "Employee Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Employee",
+      "Employee Sort",
+      "EmployeeKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Marital Status": {
+     "table": "Employee",
+     "column": "Marital Status",
+     "key_column": "Marital Status",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Employee",
+      "EmployeeKey",
+      "Employee Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Employee",
+      "Employee Sort",
+      "EmployeeKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Sales Territory Key": {
+     "table": "Employee",
+     "column": "Sales Territory Key",
+     "key_column": "Sales Territory Key",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Employee",
+      "EmployeeKey",
+      "Employee Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Employee",
+      "Employee Sort",
+      "EmployeeKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "SSN": {
+     "table": "Employee",
+     "column": "SSN",
+     "key_column": "SSN",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Employee",
+      "EmployeeKey",
+      "Employee Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Employee",
+      "Employee Sort",
+      "EmployeeKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Manager SSN": {
+     "table": "Employee",
+     "column": "Manager SSN",
+     "key_column": "Manager SSN",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Employee",
+      "EmployeeKey",
+      "Employee Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Employee",
+      "Employee Sort",
+      "EmployeeKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Status": {
+     "table": "Employee",
+     "column": "Status",
+     "key_column": "Status",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "ScdStatus",
+     "below": [
+      "Employee",
+      "EmployeeKey",
+      "Employee Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Employee",
+      "Employee Sort",
+      "EmployeeKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Start Date": {
+     "table": "Employee",
+     "column": "Start Date",
+     "key_column": "Start Date Key",
+     "value_column": "Start Date ValueColumn",
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "ScdStartDate",
+     "below": [
+      "Employee",
+      "EmployeeKey",
+      "Employee Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Employee",
+      "Employee Sort",
+      "EmployeeKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "End Date": {
+     "table": "Employee",
+     "column": "End Date",
+     "key_column": "End Date Key",
+     "value_column": "End Date ValueColumn",
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "ScdEndDate",
+     "below": [
+      "Employee",
+      "EmployeeKey",
+      "Employee Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Employee",
+      "Employee Sort",
+      "EmployeeKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Hire Year": {
+     "table": "Employee",
+     "column": "Hire Year",
+     "key_column": "Hire Year",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Employee",
+      "EmployeeKey",
+      "Employee Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Employee",
+      "Employee Sort",
+      "EmployeeKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Employees": {
+     "table": "Employee",
+     "column": "Employee",
+     "key_column": "EmployeeKey",
+     "value_column": null,
+     "usage": "Parent",
+     "type": "Person",
+     "below": [],
+     "overwrite": "table",
+     "path_column": "Employees Path",
+     "key_numeric": true
+    }
+   },
+   "hierarchies": {
+    "Employee Department": {
+     "levels": [
+      {
+       "name": "Department",
+       "attribute": "Department Name"
+      },
+      {
+       "name": "Title",
+       "attribute": "Title"
+      },
+      {
+       "name": "Employee",
+       "attribute": "Employee"
+      }
+     ]
+    },
+    "Employees": {
+     "levels": [
+      {
+       "name": "Employees",
+       "attribute": "Employees"
+      }
+     ],
+     "parent_child": true,
+     "attribute": "Employees"
+    }
+   },
+   "inactive_role": false
+  },
+  "Promotion": {
+   "tables": [
+    "Promotion"
+   ],
+   "attributes": {
+    "Promotion": {
+     "table": "Promotion",
+     "column": "Promotion",
+     "key_column": "PromotionKey",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Key",
+     "type": "Promotion",
+     "below": [],
+     "order_by": "AttributeKey",
+     "overwrite": [
+      "Discount Percent",
+      "Discount Percent Key",
+      "Discount Percent Sort",
+      "End Date",
+      "End Date Key",
+      "End Date Sort",
+      "Max Quantity",
+      "Max Quantity Key",
+      "Max Quantity Sort",
+      "Min Quantity",
+      "Promotion Category",
+      "Promotion Type",
+      "Start Date",
+      "Start Date Key",
+      "Start Date Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Discount Percent": {
+     "table": "Promotion",
+     "column": "Discount Percent",
+     "key_column": "Discount Percent Key",
+     "value_column": "Discount Percent ValueColumn",
+     "sort_column": "Discount Percent Sort",
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Promotion",
+      "PromotionKey",
+      "Promotion Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Promotion",
+      "Promotion Sort",
+      "PromotionKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Max Quantity": {
+     "table": "Promotion",
+     "column": "Max Quantity",
+     "key_column": "Max Quantity Key",
+     "value_column": "Max Quantity ValueColumn",
+     "sort_column": "Max Quantity Sort",
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "QtyRangeHigh",
+     "below": [
+      "Promotion",
+      "PromotionKey",
+      "Promotion Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Promotion",
+      "Promotion Sort",
+      "PromotionKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Promotion Type": {
+     "table": "Promotion",
+     "column": "Promotion Type",
+     "key_column": "Promotion Type",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Promotion",
+      "PromotionKey",
+      "Promotion Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Promotion",
+      "Promotion Sort",
+      "PromotionKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Min Quantity": {
+     "table": "Promotion",
+     "column": "Min Quantity",
+     "key_column": "Min Quantity",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "QtyRangeLow",
+     "below": [
+      "Promotion",
+      "PromotionKey",
+      "Promotion Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Promotion",
+      "Promotion Sort",
+      "PromotionKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Promotion Category": {
+     "table": "Promotion",
+     "column": "Promotion Category",
+     "key_column": "Promotion Category",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Promotion",
+      "PromotionKey",
+      "Promotion Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Promotion",
+      "Promotion Sort",
+      "PromotionKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "End Date": {
+     "table": "Promotion",
+     "column": "End Date",
+     "key_column": "End Date Key",
+     "value_column": "End Date ValueColumn",
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "DateEnded",
+     "below": [
+      "Promotion",
+      "PromotionKey",
+      "Promotion Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Promotion",
+      "Promotion Sort",
+      "PromotionKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Start Date": {
+     "table": "Promotion",
+     "column": "Start Date",
+     "key_column": "Start Date Key",
+     "value_column": "Start Date ValueColumn",
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "DateStart",
+     "below": [
+      "Promotion",
+      "PromotionKey",
+      "Promotion Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Promotion",
+      "Promotion Sort",
+      "PromotionKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    }
+   },
+   "hierarchies": {
+    "Promotions": {
+     "levels": [
+      {
+       "name": "Category",
+       "attribute": "Promotion Category"
+      },
+      {
+       "name": "Type",
+       "attribute": "Promotion Type"
+      },
+      {
+       "name": "Promotion",
+       "attribute": "Promotion"
+      }
+     ]
+    }
+   },
+   "inactive_role": false
+  },
+  "Product": {
+   "tables": [
+    "Product"
+   ],
+   "attributes": {
+    "Product": {
+     "table": "Product",
+     "column": "Product",
+     "key_column": "ProductKey",
+     "value_column": null,
+     "sort_column": "Product Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Key",
+     "type": "Product",
+     "below": [],
+     "order_by": "Key",
+     "overwrite": [
+      "Category",
+      "Category Key",
+      "Category Sort",
+      "Class",
+      "Class Key",
+      "Class Sort",
+      "Color",
+      "Days to Manufacture",
+      "Dealer Price",
+      "End Date",
+      "End Date Key",
+      "End Date Sort",
+      "Large Photo",
+      "List Price",
+      "Model Name",
+      "Product Line",
+      "Product Line Key",
+      "Product Line Sort",
+      "Reorder Point",
+      "Safety Stock Level",
+      "Size",
+      "Size Range",
+      "Standard Cost",
+      "Start Date",
+      "Start Date Key",
+      "Start Date Sort",
+      "Status",
+      "Status Key",
+      "Status Sort",
+      "Style",
+      "Style Key",
+      "Style Sort",
+      "Subcategory",
+      "Subcategory Key",
+      "Subcategory Sort",
+      "Weight",
+      "Weight Key",
+      "Weight Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Standard Cost": {
+     "table": "Product",
+     "column": "Standard Cost",
+     "key_column": "Standard Cost",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Product",
+      "ProductKey",
+      "Product Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Product",
+      "Product Sort",
+      "ProductKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Category": {
+     "table": "Product",
+     "column": "Category",
+     "key_column": "Category Key",
+     "value_column": null,
+     "sort_column": "Category Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "ProductCategory",
+     "below": [
+      "Product",
+      "ProductKey",
+      "Product Sort",
+      "Subcategory",
+      "Subcategory Key",
+      "Subcategory Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Product",
+      "Product Sort",
+      "ProductKey",
+      "Subcategory",
+      "Subcategory Key",
+      "Subcategory Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Color": {
+     "table": "Product",
+     "column": "Color",
+     "key_column": "Color",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Product",
+      "ProductKey",
+      "Product Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Product",
+      "Product Sort",
+      "ProductKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Safety Stock Level": {
+     "table": "Product",
+     "column": "Safety Stock Level",
+     "key_column": "Safety Stock Level",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Product",
+      "ProductKey",
+      "Product Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Product",
+      "Product Sort",
+      "ProductKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Reorder Point": {
+     "table": "Product",
+     "column": "Reorder Point",
+     "key_column": "Reorder Point",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Product",
+      "ProductKey",
+      "Product Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Product",
+      "Product Sort",
+      "ProductKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "List Price": {
+     "table": "Product",
+     "column": "List Price",
+     "key_column": "List Price",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Product",
+      "ProductKey",
+      "Product Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Product",
+      "Product Sort",
+      "ProductKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Size": {
+     "table": "Product",
+     "column": "Size",
+     "key_column": "Size",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Product",
+      "ProductKey",
+      "Product Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Product",
+      "Product Sort",
+      "ProductKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Size Range": {
+     "table": "Product",
+     "column": "Size Range",
+     "key_column": "Size Range",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Product",
+      "ProductKey",
+      "Product Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Product",
+      "Product Sort",
+      "ProductKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Weight": {
+     "table": "Product",
+     "column": "Weight",
+     "key_column": "Weight Key",
+     "value_column": "Weight ValueColumn",
+     "sort_column": "Weight Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Product",
+      "ProductKey",
+      "Product Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Product",
+      "Product Sort",
+      "ProductKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Days to Manufacture": {
+     "table": "Product",
+     "column": "Days to Manufacture",
+     "key_column": "Days to Manufacture",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Product",
+      "ProductKey",
+      "Product Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Product",
+      "Product Sort",
+      "ProductKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Dealer Price": {
+     "table": "Product",
+     "column": "Dealer Price",
+     "key_column": "Dealer Price",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Product",
+      "ProductKey",
+      "Product Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Product",
+      "Product Sort",
+      "ProductKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Class": {
+     "table": "Product",
+     "column": "Class",
+     "key_column": "Class Key",
+     "value_column": null,
+     "sort_column": "Class Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Product",
+      "ProductKey",
+      "Product Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Product",
+      "Product Sort",
+      "ProductKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Style": {
+     "table": "Product",
+     "column": "Style",
+     "key_column": "Style Key",
+     "value_column": null,
+     "sort_column": "Style Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Product",
+      "ProductKey",
+      "Product Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Product",
+      "Product Sort",
+      "ProductKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Model Name": {
+     "table": "Product",
+     "column": "Model Name",
+     "key_column": "Model Name",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Product",
+      "ProductKey",
+      "Product Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Product",
+      "Product Line",
+      "Product Line Key",
+      "Product Line Sort",
+      "Product Sort",
+      "ProductKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Product Line": {
+     "table": "Product",
+     "column": "Product Line",
+     "key_column": "Product Line Key",
+     "value_column": null,
+     "sort_column": "Product Line Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Product",
+      "ProductKey",
+      "Product Sort",
+      "Model Name"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Model Name",
+      "Product",
+      "Product Sort",
+      "ProductKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Subcategory": {
+     "table": "Product",
+     "column": "Subcategory",
+     "key_column": "Subcategory Key",
+     "value_column": null,
+     "sort_column": "Subcategory Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Product",
+      "ProductKey",
+      "Product Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Category",
+      "Category Key",
+      "Category Sort",
+      "Product",
+      "Product Sort",
+      "ProductKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Status": {
+     "table": "Product",
+     "column": "Status",
+     "key_column": "Status Key",
+     "value_column": null,
+     "sort_column": "Status Sort",
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "ScdStatus",
+     "below": [
+      "Product",
+      "ProductKey",
+      "Product Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Product",
+      "Product Sort",
+      "ProductKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Start Date": {
+     "table": "Product",
+     "column": "Start Date",
+     "key_column": "Start Date Key",
+     "value_column": "Start Date ValueColumn",
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "ScdStartDate",
+     "below": [
+      "Product",
+      "ProductKey",
+      "Product Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Product",
+      "Product Sort",
+      "ProductKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "End Date": {
+     "table": "Product",
+     "column": "End Date",
+     "key_column": "End Date Key",
+     "value_column": "End Date ValueColumn",
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "ScdEndDate",
+     "below": [
+      "Product",
+      "ProductKey",
+      "Product Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Product",
+      "Product Sort",
+      "ProductKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Large Photo": {
+     "table": "Product",
+     "column": "Large Photo",
+     "key_column": "Large Photo",
+     "value_column": "Large Photo ValueColumn",
+     "sort_column": null,
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Product",
+      "ProductKey",
+      "Product Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Product",
+      "Product Sort",
+      "ProductKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    }
+   },
+   "hierarchies": {
+    "Product Categories": {
+     "levels": [
+      {
+       "name": "Category",
+       "attribute": "Category"
+      },
+      {
+       "name": "Subcategory",
+       "attribute": "Subcategory"
+      },
+      {
+       "name": "Product",
+       "attribute": "Product"
+      }
+     ]
+    },
+    "Product Model Lines": {
+     "levels": [
+      {
+       "name": "Product Line",
+       "attribute": "Product Line"
+      },
+      {
+       "name": "Model",
+       "attribute": "Model Name"
+      }
+     ]
+    },
+    "Stock Level": {
+     "levels": [
+      {
+       "name": "Safety Stock Level",
+       "attribute": "Safety Stock Level"
+      },
+      {
+       "name": "Product",
+       "attribute": "Product"
+      }
+     ]
+    }
+   },
+   "inactive_role": false
+  },
+  "Sales Territory": {
+   "tables": [
+    "Sales Territory"
+   ],
+   "attributes": {
+    "Sales Territory Region": {
+     "table": "Sales Territory",
+     "column": "Sales Territory Region",
+     "key_column": "SalesTerritoryKey",
+     "value_column": null,
+     "sort_column": "Sales Territory Region Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Key",
+     "type": "Regular",
+     "below": [],
+     "order_by": "Key",
+     "overwrite": [
+      "Sales Territory Country",
+      "Sales Territory Group"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Sales Territory Country": {
+     "table": "Sales Territory",
+     "column": "Sales Territory Country",
+     "key_column": "Sales Territory Country",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Sales Territory Region",
+      "SalesTerritoryKey",
+      "Sales Territory Region Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Sales Territory Group",
+      "Sales Territory Region",
+      "Sales Territory Region Sort",
+      "SalesTerritoryKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Sales Territory Group": {
+     "table": "Sales Territory",
+     "column": "Sales Territory Group",
+     "key_column": "Sales Territory Group",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Sales Territory Region",
+      "SalesTerritoryKey",
+      "Sales Territory Region Sort",
+      "Sales Territory Country"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Sales Territory Country",
+      "Sales Territory Region",
+      "Sales Territory Region Sort",
+      "SalesTerritoryKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    }
+   },
+   "hierarchies": {
+    "Sales Territory": {
+     "levels": [
+      {
+       "name": "Group",
+       "attribute": "Sales Territory Group"
+      },
+      {
+       "name": "Country",
+       "attribute": "Sales Territory Country"
+      },
+      {
+       "name": "Region",
+       "attribute": "Sales Territory Region"
+      }
+     ]
+    }
+   },
+   "inactive_role": false
+  },
+  "Sales Reason": {
+   "tables": [
+    "Sales Reason"
+   ],
+   "attributes": {
+    "Sales Reason": {
+     "table": "Sales Reason",
+     "column": "Sales Reason",
+     "key_column": "SalesReasonKey",
+     "value_column": null,
+     "sort_column": "Sales Reason Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Key",
+     "type": "Regular",
+     "below": [],
+     "order_by": "Key",
+     "overwrite": [
+      "Sales Reason Type"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Sales Reason Type": {
+     "table": "Sales Reason",
+     "column": "Sales Reason Type",
+     "key_column": "Sales Reason Type",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Sales Reason",
+      "SalesReasonKey",
+      "Sales Reason Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Sales Reason",
+      "Sales Reason Sort",
+      "SalesReasonKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    }
+   },
+   "hierarchies": {
+    "Sales Reasons": {
+     "levels": [
+      {
+       "name": "Reason Type",
+       "attribute": "Sales Reason Type"
+      },
+      {
+       "name": "Sales Reason",
+       "attribute": "Sales Reason"
+      }
+     ]
+    }
+   },
+   "inactive_role": false
+  },
+  "Source Currency": {
+   "tables": [
+    "Source Currency"
+   ],
+   "attributes": {
+    "Source Currency Code": {
+     "table": "Source Currency",
+     "column": "Source Currency Code",
+     "key_column": "CurrencyKey",
+     "value_column": null,
+     "sort_column": "Source Currency Code Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Key",
+     "type": "CurrencyIsoCode",
+     "below": [],
+     "order_by": "Key",
+     "overwrite": [
+      "Source Currency"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Source Currency": {
+     "table": "Source Currency",
+     "column": "Source Currency",
+     "key_column": "Source Currency",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "CurrencySource",
+     "below": [
+      "Source Currency Code",
+      "CurrencyKey",
+      "Source Currency Code Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "CurrencyKey",
+      "Source Currency Code",
+      "Source Currency Code Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    }
+   },
+   "hierarchies": {},
+   "inactive_role": false
+  },
+  "Destination Currency": {
+   "tables": [
+    "Destination Currency"
+   ],
+   "attributes": {
+    "Destination Currency": {
+     "table": "Destination Currency",
+     "column": "Destination Currency",
+     "key_column": "Destination Currency",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "CurrencyDestination",
+     "below": [
+      "Destination Currency Code",
+      "CurrencyKey",
+      "Destination Currency Code Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "CurrencyKey",
+      "Destination Currency Code",
+      "Destination Currency Code Sort",
+      "Locale"
+     ],
+     "is_aggregatable": false,
+     "default_key": null
+    },
+    "Destination Currency Code": {
+     "table": "Destination Currency",
+     "column": "Destination Currency Code",
+     "key_column": "CurrencyKey",
+     "value_column": null,
+     "sort_column": "Destination Currency Code Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Key",
+     "type": "CurrencyIsoCode",
+     "below": [],
+     "order_by": "Key",
+     "overwrite": [
+      "Destination Currency",
+      "Locale"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Locale": {
+     "table": "Destination Currency",
+     "column": "Locale",
+     "key_column": "Locale",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Destination Currency",
+      "Destination Currency Code",
+      "CurrencyKey",
+      "Destination Currency Code Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "CurrencyKey",
+      "Destination Currency",
+      "Destination Currency Code",
+      "Destination Currency Code Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    }
+   },
+   "hierarchies": {},
+   "inactive_role": false
+  },
+  "Sales Channel": {
+   "tables": [
+    "Sales Channel"
+   ],
+   "attributes": {
+    "Sales Channel": {
+     "table": "Sales Channel",
+     "column": "Sales Channel",
+     "key_column": "Sales Channel",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Key",
+     "type": "Regular",
+     "below": [],
+     "order_by": "Key",
+     "overwrite": [],
+     "is_aggregatable": true,
+     "default_key": null
+    }
+   },
+   "hierarchies": {},
+   "inactive_role": false
+  },
+  "Organization": {
+   "tables": [
+    "Organization"
+   ],
+   "attributes": {
+    "Organization": {
+     "table": "Organization",
+     "column": "Organization",
+     "key_column": "OrganizationKey",
+     "value_column": null,
+     "sort_column": "Organization Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Key",
+     "type": "Regular",
+     "below": [],
+     "order_by": "Key",
+     "overwrite": [
+      "Currency Code",
+      "Currency Code Key",
+      "Currency Code Sort"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Currency Code": {
+     "table": "Organization",
+     "column": "Currency Code",
+     "key_column": "Currency Code Key",
+     "value_column": null,
+     "sort_column": "Currency Code Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "Regular",
+     "below": [
+      "Organization",
+      "OrganizationKey",
+      "Organization Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Organization",
+      "Organization Sort",
+      "OrganizationKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Organizations": {
+     "table": "Organization",
+     "column": "Organization",
+     "key_column": "OrganizationKey",
+     "value_column": null,
+     "usage": "Parent",
+     "type": "OrgTitle",
+     "below": [],
+     "overwrite": "table",
+     "path_column": "Organizations Path",
+     "key_numeric": true
+    }
+   },
+   "hierarchies": {
+    "Organizations": {
+     "levels": [
+      {
+       "name": "Organizations",
+       "attribute": "Organizations"
+      }
+     ],
+     "parent_child": true,
+     "attribute": "Organizations"
+    }
+   },
+   "inactive_role": false
+  },
+  "Department": {
+   "tables": [
+    "Department"
+   ],
+   "attributes": {
+    "Department": {
+     "table": "Department",
+     "column": "Department",
+     "key_column": "DepartmentGroupKey",
+     "value_column": null,
+     "sort_column": "Department Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Key",
+     "type": "Regular",
+     "below": [],
+     "order_by": "Key",
+     "overwrite": [],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Departments": {
+     "table": "Department",
+     "column": "Department",
+     "key_column": "DepartmentGroupKey",
+     "value_column": null,
+     "usage": "Parent",
+     "type": "Regular",
+     "below": [],
+     "overwrite": "table",
+     "path_column": "Departments Path",
+     "key_numeric": true
+    }
+   },
+   "hierarchies": {
+    "Departments": {
+     "levels": [
+      {
+       "name": "Departments",
+       "attribute": "Departments"
+      }
+     ],
+     "parent_child": true,
+     "attribute": "Departments"
+    }
+   },
+   "inactive_role": false
+  },
+  "Account": {
+   "tables": [
+    "Account"
+   ],
+   "attributes": {
+    "Account": {
+     "table": "Account",
+     "column": "Account",
+     "key_column": "AccountKey",
+     "value_column": null,
+     "sort_column": "Account Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Key",
+     "type": "AccountName",
+     "below": [],
+     "order_by": "AttributeKey",
+     "overwrite": [
+      "Account Number",
+      "Account Type"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Account Type": {
+     "table": "Account",
+     "column": "Account Type",
+     "key_column": "Account Type",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": false,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "AccountType",
+     "below": [
+      "Account",
+      "AccountKey",
+      "Account Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Account",
+      "Account Sort",
+      "AccountKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Account Number": {
+     "table": "Account",
+     "column": "Account Number",
+     "key_column": "Account Number",
+     "value_column": null,
+     "sort_column": null,
+     "key_numeric": true,
+     "name_numeric": true,
+     "discretized": false,
+     "usage": "Regular",
+     "type": "AccountNumber",
+     "below": [
+      "Account",
+      "AccountKey",
+      "Account Sort"
+     ],
+     "order_by": "Key",
+     "overwrite": [
+      "Account",
+      "Account Sort",
+      "AccountKey"
+     ],
+     "is_aggregatable": true,
+     "default_key": null
+    },
+    "Accounts": {
+     "table": "Account",
+     "column": "Account",
+     "key_column": "AccountKey",
+     "value_column": null,
+     "usage": "Parent",
+     "type": "Account",
+     "below": [],
+     "overwrite": "table",
+     "path_column": "Accounts Path",
+     "key_numeric": true
+    }
+   },
+   "hierarchies": {
+    "Accounts": {
+     "levels": [
+      {
+       "name": "Accounts",
+       "attribute": "Accounts"
+      }
+     ],
+     "parent_child": true,
+     "attribute": "Accounts"
+    }
+   },
+   "inactive_role": false
+  },
+  "Scenario": {
+   "tables": [
+    "Scenario"
+   ],
+   "attributes": {
+    "Scenario": {
+     "table": "Scenario",
+     "column": "Scenario",
+     "key_column": "ScenarioKey",
+     "value_column": null,
+     "sort_column": "Scenario Sort",
+     "key_numeric": true,
+     "name_numeric": false,
+     "discretized": false,
+     "usage": "Key",
+     "type": "Scenario",
+     "below": [],
+     "order_by": "Key",
+     "overwrite": [],
+     "is_aggregatable": false,
+     "default_key": "1"
+    }
+   },
+   "hierarchies": {},
+   "inactive_role": false
+  }
+ },
+ "date": {
+  "dimension": "Date",
+  "table": "Date",
+  "column": "Date ValueColumn",
+  "fiscal_year_end": null
+ },
+ "kpis": {},
+ "time_shift": "dateadd",
+ "current_member": "slicer",
+ "date_roles": {
+  "Date": {
+   "table": "Date",
+   "column": "Date ValueColumn",
+   "fiscal_year_end": null,
+   "id": "Order Date Key - Dim Time",
+   "date": true
+  },
+  "Ship Date": {
+   "table": "Date",
+   "column": "Date ValueColumn",
+   "fiscal_year_end": null,
+   "id": "Ship Date Key - Dim Time",
+   "date": true
+  },
+  "Delivery Date": {
+   "table": "Date",
+   "column": "Date ValueColumn",
+   "fiscal_year_end": null,
+   "id": "Due Date Key - Dim Time",
+   "date": true
+  }
+ },
+ "active_rel": [
+  "exchange rates|date",
+  "exchange rates|destination currency",
+  "financial reporting|account",
+  "financial reporting|date",
+  "financial reporting|department",
+  "financial reporting|organization",
+  "financial reporting|scenario",
+  "internet sales|customer",
+  "internet sales|date",
+  "internet sales|product",
+  "internet sales|promotion",
+  "internet sales|sales territory",
+  "internet sales|source currency",
+  "organization|destination currency",
+  "reseller sales|date",
+  "reseller sales|employee",
+  "reseller sales|product",
+  "reseller sales|promotion",
+  "reseller sales|reseller",
+  "reseller sales|sales territory",
+  "reseller sales|source currency",
+  "reseller|geography",
+  "sales orders|date",
+  "sales orders|product",
+  "sales orders|promotion",
+  "sales orders|sales channel",
+  "sales orders|sales territory",
+  "sales orders|source currency",
+  "sales reasons|sales reason",
+  "sales summary|date",
+  "sales summary|product",
+  "sales summary|promotion",
+  "sales summary|sales channel",
+  "sales summary|sales territory",
+  "sales summary|source currency",
+  "sales targets|date",
+  "sales targets|employee"
+ ],
+ "dim_alias": {
+  "order date key - dim time": "Date",
+  "ship date key - dim time": "Ship Date",
+  "due date key - dim time": "Delivery Date",
+  "dim customer": "Customer",
+  "dim reseller": "Reseller",
+  "dim geography": "Geography",
+  "dim employee": "Employee",
+  "dim promotion": "Promotion",
+  "dim product": "Product",
+  "dim sales territory": "Sales Territory",
+  "dim currency": "Source Currency",
+  "dim organization": "Organization",
+  "dim department group": "Department",
+  "dim account": "Account",
+  "dim scenario": "Scenario"
+ }
+}

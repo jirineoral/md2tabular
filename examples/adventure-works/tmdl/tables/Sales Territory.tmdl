@@ -1,0 +1,83 @@
+table 'Sales Territory'
+
+	column 'Sales Territory Region'
+		dataType: string
+		sourceColumn: Sales Territory Region
+		sortByColumn: 'Sales Territory Region Sort'
+		summarizeBy: none
+
+	column SalesTerritoryKey
+		dataType: int64
+		isHidden
+		sourceColumn: SalesTerritoryKey
+		summarizeBy: none
+
+	column 'Sales Territory Region Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Sales Territory Region Sort
+		summarizeBy: none
+
+	column 'Sales Territory Country'
+		dataType: string
+		sourceColumn: Sales Territory Country
+		summarizeBy: none
+
+	column 'Sales Territory Group'
+		dataType: string
+		sourceColumn: Sales Territory Group
+		summarizeBy: none
+
+	/// Level of 'Sales Territory': Sales Territory Country, blank where MD hides the member (HideMemberIf=OnlyChildWithParentName).
+	column 'Sales Territory - Country Level'
+		dataType: string
+		isHidden
+		sourceColumn: Sales Territory - Country Level
+		summarizeBy: none
+
+	/// Level of 'Sales Territory': Sales Territory Region, blank where MD hides the member (HideMemberIf=OnlyChildWithParentName).
+	column 'Sales Territory - Region Level'
+		dataType: string
+		isHidden
+		sourceColumn: Sales Territory - Region Level
+		sortByColumn: 'Sales Territory - Region Level Sort'
+		summarizeBy: none
+
+	column 'Sales Territory - Region Level Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Sales Territory - Region Level Sort
+		summarizeBy: none
+
+	hierarchy 'Sales Territory'
+		hideMembers: hideBlankMembers
+
+		level Group
+			column: 'Sales Territory Group'
+
+		level Country
+			column: 'Sales Territory - Country Level'
+
+		level Region
+			column: 'Sales Territory - Region Level'
+
+	partition 'Sales Territory' = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    q.*,
+				    MIN(q.[SalesTerritoryKey]) OVER (PARTITION BY q.[Sales Territory Region]) AS [Sales Territory Region Sort],
+				    MIN(q.[SalesTerritoryKey]) OVER (PARTITION BY q.[Sales Territory - Region Level]) AS [Sales Territory - Region Level Sort]
+				FROM (
+				    SELECT DISTINCT
+				        t0.[SalesTerritoryRegion] AS [Sales Territory Region],
+				        t0.[SalesTerritoryKey] AS [SalesTerritoryKey],
+				        t0.[SalesTerritoryCountry] AS [Sales Territory Country],
+				        t0.[SalesTerritoryGroup] AS [Sales Territory Group],
+				        CASE WHEN t0.[SalesTerritoryCountry] = t0.[SalesTerritoryGroup] THEN NULL ELSE t0.[SalesTerritoryCountry] END AS [Sales Territory - Country Level],
+				        CASE WHEN t0.[SalesTerritoryRegion] = t0.[SalesTerritoryCountry] THEN NULL ELSE t0.[SalesTerritoryRegion] END AS [Sales Territory - Region Level]
+				    FROM [dbo].[DimSalesTerritory] AS t0
+				) AS q
+				```
+			dataSource: SqlServer

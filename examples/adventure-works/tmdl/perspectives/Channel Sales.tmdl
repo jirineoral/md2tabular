@@ -1,0 +1,153 @@
+perspective 'Channel Sales'
+
+	perspectiveTable Geography
+
+		perspectiveColumn City
+		perspectiveColumn 'State-Province'
+		perspectiveColumn Country
+		perspectiveColumn 'Postal Code'
+		perspectiveHierarchy Geography
+
+	perspectiveTable Product
+
+		perspectiveColumn Color
+		perspectiveColumn 'Size Range'
+		perspectiveColumn 'Days to Manufacture'
+		perspectiveColumn 'Start Date'
+		perspectiveColumn 'End Date'
+		perspectiveColumn 'Large Photo'
+		perspectiveColumn Category
+		perspectiveColumn 'Dealer Price'
+		perspectiveColumn Subcategory
+		perspectiveColumn 'Standard Cost'
+		perspectiveColumn 'Reorder Point'
+		perspectiveColumn 'List Price'
+		perspectiveColumn 'Model Name'
+		perspectiveColumn Status
+		perspectiveColumn Product
+		perspectiveColumn 'Safety Stock Level'
+		perspectiveColumn Size
+		perspectiveColumn Weight
+		perspectiveColumn Class
+		perspectiveColumn Style
+		perspectiveColumn 'Product Line'
+		perspectiveHierarchy 'Stock Level'
+		perspectiveHierarchy 'Product Model Lines'
+		perspectiveHierarchy 'Product Categories'
+
+	perspectiveTable 'Sales Territory'
+
+		perspectiveColumn 'Sales Territory Country'
+		perspectiveColumn 'Sales Territory Group'
+		perspectiveColumn 'Sales Territory Region'
+		perspectiveHierarchy 'Sales Territory'
+
+	perspectiveTable Reseller
+
+		perspectiveColumn 'Product Line'
+		perspectiveColumn 'Number of Employees'
+		perspectiveColumn 'Annual Sales'
+		perspectiveColumn 'Annual Revenue'
+		perspectiveColumn 'Bank Name'
+		perspectiveColumn 'Order Frequency'
+		perspectiveColumn 'Order Month'
+		perspectiveColumn Reseller
+		perspectiveColumn 'Business Type'
+		perspectiveHierarchy 'Reseller Order Month'
+		perspectiveHierarchy 'Reseller Type'
+		perspectiveHierarchy 'Reseller Bank'
+		perspectiveHierarchy 'Reseller Order Frequency'
+
+	perspectiveTable Promotion
+
+		perspectiveColumn 'Discount Percent'
+		perspectiveColumn 'Promotion Type'
+		perspectiveColumn 'End Date'
+		perspectiveColumn 'Start Date'
+		perspectiveColumn Promotion
+		perspectiveColumn 'Promotion Category'
+		perspectiveColumn 'Max Quantity'
+		perspectiveColumn 'Min Quantity'
+		perspectiveHierarchy Promotions
+
+	perspectiveTable 'Source Currency'
+
+		perspectiveColumn 'Source Currency'
+		perspectiveColumn 'Source Currency Code'
+
+	perspectiveTable Date
+
+		perspectiveColumn 'Fiscal Year'
+		perspectiveColumn 'Fiscal Quarter of Year'
+		perspectiveColumn 'Month of Year'
+		perspectiveColumn 'Calendar Week of Year'
+		perspectiveColumn 'Day of Week'
+		perspectiveColumn 'Day Name'
+		perspectiveColumn 'Calendar Quarter of Year'
+		perspectiveColumn 'Day of Month'
+		perspectiveColumn 'Day of Year'
+		perspectiveColumn 'Fiscal Semester of Year'
+		perspectiveColumn 'Calendar Semester of Year'
+		perspectiveColumn Date
+		perspectiveColumn 'Calendar Year'
+		perspectiveColumn 'Fiscal Week of Year'
+		perspectiveHierarchy Fiscal
+		perspectiveHierarchy Calendar
+		perspectiveHierarchy 'Calendar Weeks'
+		perspectiveHierarchy 'Fiscal Weeks'
+
+	perspectiveTable Employee
+
+		perspectiveColumn 'Pay Frequency'
+		perspectiveColumn Phone
+		perspectiveColumn 'Hire Year'
+		perspectiveColumn 'Sales Person Flag'
+		perspectiveColumn 'Hire Date'
+		perspectiveColumn 'Vacation Hours'
+		perspectiveColumn 'Salaried Flag'
+		perspectiveColumn 'Marital Status'
+		perspectiveColumn 'Sales Territory Key'
+		perspectiveColumn Employee
+		perspectiveColumn 'Department Name'
+		perspectiveColumn 'Sick Leave Hours'
+		perspectiveColumn Status
+		perspectiveColumn 'Start Date'
+		perspectiveColumn 'End Date'
+		perspectiveColumn 'Base Rate'
+		perspectiveColumn Title
+		perspectiveColumn Gender
+		perspectiveHierarchy 'Employee Department'
+
+	perspectiveTable 'Destination Currency'
+
+		perspectiveColumn 'Destination Currency'
+		perspectiveColumn 'Destination Currency Code'
+
+	perspectiveTable 'Reseller Sales'
+
+		perspectiveMeasure 'Reseller Total Product Cost'
+		perspectiveMeasure 'Reseller Freight Cost'
+		perspectiveMeasure 'Discount Amount'
+		perspectiveMeasure 'Unit Price Discount Percent'
+		perspectiveMeasure 'Reseller Standard Product Cost'
+		perspectiveMeasure 'Reseller Sales Amount'
+		perspectiveMeasure 'Reseller Order Quantity'
+		perspectiveMeasure 'Reseller Extended Amount'
+		perspectiveMeasure 'Reseller Tax Amount'
+		perspectiveMeasure 'Reseller Order Count'
+		perspectiveMeasure 'Reseller Ratio to All Products'
+		perspectiveMeasure 'Reseller Ratio to Parent Product'
+		perspectiveMeasure 'Discount Percentage'
+		perspectiveMeasure 'Reseller Average Unit Price'
+		perspectiveMeasure 'Reseller Average Sales Amount'
+		perspectiveMeasure 'Reseller Gross Profit Margin'
+		perspectiveMeasure 'Reseller Gross Profit'
+
+	perspectiveTable 'Sales Targets'
+
+		perspectiveMeasure 'Sales Amount Quota'
+
+	perspectiveTable 'Exchange Rates'
+
+		perspectiveMeasure 'End of Day Rate'
+		perspectiveMeasure 'Average Rate'

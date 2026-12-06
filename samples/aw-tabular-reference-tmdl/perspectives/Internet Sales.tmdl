@@ -1,0 +1,216 @@
+perspective 'Internet Sales'
+
+	perspectiveTable Date
+
+		perspectiveMeasure 'Days Current Quarter to Date'
+
+		perspectiveMeasure 'Days in Current Quarter'
+
+		perspectiveColumn 'Calendar Quarter'
+
+		perspectiveColumn 'Calendar Semester'
+
+		perspectiveColumn 'Calendar Year'
+
+		perspectiveColumn Date
+
+		perspectiveColumn 'Day Name'
+
+		perspectiveColumn 'Day Number of Week'
+
+		perspectiveColumn 'Day of Month'
+
+		perspectiveColumn 'Day of Week'
+
+		perspectiveColumn 'Day of Year'
+
+		perspectiveColumn 'Fiscal Quarter'
+
+		perspectiveColumn 'Fiscal Semester'
+
+		perspectiveColumn 'Fiscal Year'
+
+		perspectiveColumn Month
+
+		perspectiveColumn 'Month Calendar'
+
+		perspectiveColumn 'Month Name'
+
+		perspectiveColumn 'Week Number of Year'
+
+	perspectiveTable Geography
+
+		perspectiveColumn City
+
+		perspectiveColumn 'Country Region Code'
+
+		perspectiveColumn 'Country Region Name'
+
+		perspectiveColumn 'Geography Id'
+
+		perspectiveColumn 'Postal Code'
+
+		perspectiveColumn 'Sales Territory Id'
+
+		perspectiveColumn 'State Province Code'
+
+		perspectiveColumn 'State Province Name'
+
+	perspectiveTable 'Internet Sales'
+
+		perspectiveMeasure 'Internet Current Quarter Margin'
+
+		perspectiveMeasure 'Internet Current Quarter Sales'
+
+		perspectiveMeasure 'Internet Distinct Count Sales Order'
+
+		perspectiveMeasure 'Internet Order Lines Count'
+
+		perspectiveMeasure 'Internet Previous Quarter Margin'
+
+		perspectiveMeasure 'Internet Previous Quarter Margin Proportion to QTD'
+
+		perspectiveMeasure 'Internet Previous Quarter Sales'
+
+		perspectiveMeasure 'Internet Previous Quarter Sales Proportion to QTD'
+
+		perspectiveMeasure 'Internet Total Discount Amount'
+
+		perspectiveMeasure 'Internet Total Freight'
+
+		perspectiveMeasure 'Internet Total Margin'
+
+		perspectiveMeasure 'Internet Total Product Cost'
+
+		perspectiveMeasure 'Internet Total Sales'
+
+		perspectiveMeasure 'Internet Total Tax Amt'
+
+		perspectiveMeasure 'Internet Total Units'
+
+		perspectiveMeasure 'Internet Current Quarter Margin Performance'
+
+		perspectiveMeasure 'Internet Current Quarter Sales Performance'
+
+		perspectiveColumn 'Carrier Tracking Number'
+
+		perspectiveColumn 'Currency Id'
+
+		perspectiveColumn 'Customer Id'
+
+		perspectiveColumn 'Customer PO Number'
+
+		perspectiveColumn 'Discount Amount'
+
+		perspectiveColumn 'Due Date'
+
+		perspectiveColumn 'Extended Amount'
+
+		perspectiveColumn Freight
+
+		perspectiveColumn Margin
+
+		perspectiveColumn 'Order Date'
+
+		perspectiveColumn 'Order Quantity'
+
+		perspectiveColumn 'Product Id'
+
+		perspectiveColumn 'Product Standard Cost'
+
+		perspectiveColumn 'Promotion Id'
+
+		perspectiveColumn 'Revision Number'
+
+		perspectiveColumn 'Sales Amount'
+
+		perspectiveColumn 'Sales Order Line Number'
+
+		perspectiveColumn 'Sales Order Number'
+
+		perspectiveColumn 'Sales Territory Id'
+
+		perspectiveColumn 'Ship Date'
+
+		perspectiveColumn 'Tax Amt'
+
+		perspectiveColumn 'Total Product Cost'
+
+		perspectiveColumn 'Unit Price'
+
+		perspectiveColumn 'Unit Price Discount Pct'
+
+	perspectiveTable Product
+
+		perspectiveColumn Class
+
+		perspectiveColumn Color
+
+		perspectiveColumn 'Days To Manufacture'
+
+		perspectiveColumn 'Dealer Price'
+
+		perspectiveColumn Description
+
+		perspectiveColumn 'Is Finished Product'
+
+		perspectiveColumn 'List Price'
+
+		perspectiveColumn 'Model Name'
+
+		perspectiveColumn 'Product Alternate Id'
+
+		perspectiveColumn 'Product Category Name'
+
+		perspectiveColumn 'Product End Date'
+
+		perspectiveColumn 'Product Id'
+
+		perspectiveColumn 'Product Line'
+
+		perspectiveColumn 'Product Name'
+
+		perspectiveColumn 'Product Start Date'
+
+		perspectiveColumn 'Product Status'
+
+		perspectiveColumn 'Product Subcategory Id'
+
+		perspectiveColumn 'Product Subcategory Name'
+
+		perspectiveColumn 'Reorder Point'
+
+		perspectiveColumn 'Safety Stock Level'
+
+		perspectiveColumn Size
+
+		perspectiveColumn 'Size Range'
+
+		perspectiveColumn 'Size Unit Code'
+
+		perspectiveColumn 'Standard Cost'
+
+		perspectiveColumn Style
+
+		perspectiveColumn Weight
+
+		perspectiveColumn 'Weight Unit Code'
+
+	perspectiveTable 'Product Category'
+
+		perspectiveColumn 'Product Category Alternate Id'
+
+		perspectiveColumn 'Product Category Id'
+
+		perspectiveColumn 'Product Category Name'
+
+	perspectiveTable 'Product Subcategory'
+
+		perspectiveColumn 'Product Category Id'
+
+		perspectiveColumn 'Product Subcategory Alternate Id'
+
+		perspectiveColumn 'Product Subcategory Id'
+
+		perspectiveColumn 'Product Subcategory Name'
+

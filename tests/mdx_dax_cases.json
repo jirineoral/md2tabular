@@ -1,0 +1,2015 @@
+[
+ {
+  "id": "CM01",
+  "category": "arithmetic",
+  "mode": "member",
+  "mdx": "[Measures].[Internet Sales Amount] - [Measures].[Internet Total Product Cost]",
+  "why": "Plain arithmetic between measures is 1:1.",
+  "semantics": "MDX empty - empty = empty, DAX BLANK - BLANK = BLANK; empty - x = -x in both (empty is treated as 0 when the other operand is not empty).",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/working-with-empty-values",
+   "https://learn.microsoft.com/analysis-services/tabular-models/data-types-supported-ssas-tabular"
+  ],
+  "expected": {
+   "class": "A",
+   "status": "converted",
+   "target": "measure",
+   "dax": "[Internet Sales Amount] - [Internet Total Product Cost]",
+   "reason": null
+  }
+ },
+ {
+  "id": "CM02",
+  "category": "division",
+  "mode": "member",
+  "mdx": "([Measures].[Internet Sales Amount] - [Measures].[Internet Total Product Cost]) / [Measures].[Internet Sales Amount]",
+  "why": "Unguarded MDX division stays '/', not DIVIDE: both engines return infinity for x / empty and empty for empty / empty, so DIVIDE would hide differences the MD cube shows. The numerator is converted to DOUBLE because MDX arithmetic is double while DAX currency / x keeps currency precision.",
+  "semantics": "x / 0: MDX returns infinity (documented); the DAX operator result for a zero denominator is not documented on Learn (blank denominator: 5/BLANK = Infinity, 0/BLANK = NaN). Class A covers the documented cases only.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/working-with-empty-values",
+   "https://learn.microsoft.com/analysis-services/tabular-models/data-types-supported-ssas-tabular",
+   "https://learn.microsoft.com/dax/best-practices/dax-divide-function-operator"
+  ],
+  "expected": {
+   "class": "A",
+   "status": "converted",
+   "target": "measure",
+   "dax": "CONVERT(([Internet Sales Amount] - [Internet Total Product Cost]), DOUBLE) / [Internet Sales Amount]",
+   "reason": null
+  }
+ },
+ {
+  "id": "CM03",
+  "category": "division guard",
+  "mode": "member",
+  "mdx": "IIf(IsEmpty([Measures].[Sales Amount]), Null, [Measures].[Gross Profit] / [Measures].[Sales Amount])",
+  "why": "IIf(IsEmpty(den), Null, num / den) is exactly what DIVIDE does for a blank denominator.",
+  "semantics": "DIVIDE also returns BLANK for a zero denominator where the MDX expression returns infinity; equal when the denominator measure is never 0 (only empty).",
+  "sources": [
+   "https://learn.microsoft.com/dax/best-practices/dax-divide-function-operator",
+   "https://learn.microsoft.com/sql/mdx/working-with-empty-values"
+  ],
+  "expected": {
+   "class": "A",
+   "status": "converted",
+   "target": "measure",
+   "dax": "DIVIDE(CONVERT([Gross Profit], DOUBLE), [Sales Amount])",
+   "reason": null
+  }
+ },
+ {
+  "id": "CM04",
+  "category": "Root ratio",
+  "mode": "member",
+  "mdx": "[Measures].[Sales Amount] / (Root([Product]), [Measures].[Sales Amount])",
+  "why": "Root(dimension) = the All member of every hierarchy of the dimension = REMOVEFILTERS on all tables of the dimension.",
+  "semantics": "Equal.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/root-mdx"
+  ],
+  "expected": {
+   "class": "A",
+   "status": "converted",
+   "target": "measure",
+   "dax": "CONVERT([Sales Amount], DOUBLE) / CALCULATE([Sales Amount], REMOVEFILTERS('Product'))",
+   "reason": null
+  }
+ },
+ {
+  "id": "CM05",
+  "category": "tuple, attribute key member",
+  "mode": "member",
+  "mdx": "([Measures].[Sales Amount], [Product].[Category].&[1])",
+  "why": "A tuple overwrites the current coordinate of the attribute: CALCULATE with a filter on the key column. MD attribute overwrite also resets the attributes related to it (below and above in attribute relationships), so their filters are removed first.",
+  "semantics": "Unrelated attributes of the same dimension keep their filters in both engines (auto-exists vs filter intersection give the same rows).",
+  "sources": [
+   "https://learn.microsoft.com/analysis-services/comparing-tabular-and-multidimensional-solutions-ssas"
+  ],
+  "expected": {
+   "class": "A",
+   "status": "converted",
+   "target": "measure",
+   "dax": "CALCULATE([Sales Amount], REMOVEFILTERS('Product'[Category], 'Product'[Category Key], 'Product'[Category Sort], 'Product'[Product], 'Product'[Product Sort], 'Product'[ProductKey], 'Product'[Subcategory], 'Product'[Subcategory Key], 'Product'[Subcategory Sort]), 'Product'[Category Key] = 1)",
+   "reason": null
+  }
+ },
+ {
+  "id": "CM06",
+  "category": "tuple, member by name",
+  "mode": "member",
+  "mdx": "([Measures].[Amount], [Scenario].[Scenario].[Budget])",
+  "why": "Member by name filters the name column; on the key attribute the whole dimension table filter is replaced.",
+  "semantics": "MDX resolves a name to the first member with that name; DAX keeps every row with that name. Equal when names are unique.",
+  "sources": [
+   "https://learn.microsoft.com/analysis-services/comparing-tabular-and-multidimensional-solutions-ssas"
+  ],
+  "expected": {
+   "class": "A",
+   "status": "converted",
+   "target": "measure",
+   "dax": "CALCULATE([Amount], REMOVEFILTERS('Scenario'), 'Scenario'[Scenario] = \"Budget\")",
+   "reason": null
+  }
+ },
+ {
+  "id": "CM07",
+  "category": "parent-child member",
+  "mode": "member",
+  "mdx": "IIf(IsEmpty([Measures].[Sales Amount]), Null, ([Measures].[Amount], [Account].[Accounts].[Account Level 03].&[58]) / [Measures].[Sales Amount])",
+  "why": "A parent-child member stands for itself and its descendants: PATHCONTAINS on the PATH column the converter builds; REMOVEFILTERS on the dimension table because the tuple overwrites the whole hierarchy.",
+  "semantics": "Unary operators and custom rollups of the MD account hierarchy are not applied (plain sum of the subtree).",
+  "sources": [
+   "https://learn.microsoft.com/dax/pathcontains-function-dax",
+   "https://learn.microsoft.com/dax/best-practices/dax-divide-function-operator"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure",
+   "dax": "DIVIDE(CONVERT(CALCULATE([Amount], REMOVEFILTERS('Account'), PATHCONTAINS('Account'[Accounts Path], 58)), DOUBLE), [Sales Amount])",
+   "reason": null
+  }
+ },
+ {
+  "id": "CM08",
+  "category": "ratio to parent",
+  "mode": "member",
+  "mdx": "Case\n    When [Product].[Product Categories].CurrentMember.Level.Ordinal = 0 Then 1\n    Else [Measures].[Internet Sales Amount]\n         / ( [Product].[Product Categories].CurrentMember.Parent, [Measures].[Internet Sales Amount] )\nEnd",
+  "why": "CurrentMember has no DAX object. The level of the current member is detected per level, deepest first: the level is current when its column is grouped (ISINSCOPE) or directly filtered to one value (ISFILTERED && HASONEVALUE), so a slicer on one category behaves like an MDX WHERE member (design decision: slicers must count). .Parent removes the filters of the current level, everything below it and their sort/key columns, and keeps VALUES() of the parent level.",
+  "semantics": "Equal to MDX for grouped levels and for one member in a slicer/WHERE. A multi-select slicer is treated as the level above (MDX: aggregate of the selected members); a value left by cross-filtering another column is not a current member. Validated on AW EE for Category and Category+Subcategory, grouped and in WHERE; the Product level differs only where product names repeat under several keys (grain).",
+  "sources": [
+   "https://learn.microsoft.com/dax/isinscope-function-dax",
+   "https://learn.microsoft.com/sql/mdx/case-statement-mdx",
+   "https://learn.microsoft.com/dax/hasonevalue-function-dax"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure",
+   "dax": "VAR AtProduct =\n    (ISINSCOPE('Product'[Product]) || ((ISFILTERED('Product'[Product]) || ISFILTERED('Product'[ProductKey])) && HASONEVALUE('Product'[Product])))\nVAR AtSubcategory =\n    (ISINSCOPE('Product'[Subcategory]) || ((ISFILTERED('Product'[Subcategory]) || ISFILTERED('Product'[Subcategory Key])) && HASONEVALUE('Product'[Subcategory])))\nVAR AtCategory =\n    (ISINSCOPE('Product'[Category]) || ((ISFILTERED('Product'[Category]) || ISFILTERED('Product'[Category Key])) && HASONEVALUE('Product'[Category])))\nVAR Value1 =\n    SWITCH(TRUE(),\n        AtProduct, CALCULATE([Internet Sales Amount], REMOVEFILTERS('Product'[Product], 'Product'[ProductKey], 'Product'[Product Sort]), VALUES('Product'[Subcategory])),\n        AtSubcategory, CALCULATE([Internet Sales Amount], REMOVEFILTERS('Product'[Subcategory], 'Product'[Subcategory Key], 'Product'[Subcategory Sort], 'Product'[Product], 'Product'[ProductKey], 'Product'[Product Sort]), VALUES('Product'[Category])),\n        AtCategory, CALCULATE([Internet Sales Amount], REMOVEFILTERS('Product'[Category], 'Product'[Category Key], 'Product'[Category Sort], 'Product'[Product], 'Product'[ProductKey], 'Product'[Product Sort], 'Product'[Subcategory], 'Product'[Subcategory Key], 'Product'[Subcategory Sort])),\n        BLANK())\nRETURN\n    SWITCH(TRUE(),\n        NOT (AtProduct || AtSubcategory || AtCategory), 1,\n        CONVERT([Internet Sales Amount], DOUBLE) / Value1)",
+   "reason": null
+  }
+ },
+ {
+  "id": "CM09",
+  "category": "PrevMember on fiscal hierarchy",
+  "mode": "member",
+  "mdx": "Case\n    When [Date].[Fiscal].CurrentMember.Level.Ordinal = 0 Then \"NA\"\n    When IsEmpty(([Date].[Fiscal].CurrentMember.PrevMember, [Measures].[Customer Count])) Then Null\n    Else (([Date].[Fiscal].CurrentMember, [Measures].[Customer Count])\n          - ([Date].[Fiscal].PrevMember, [Measures].[Customer Count]))\n         / ([Date].[Fiscal].PrevMember, [Measures].[Customer Count])\nEnd",
+  "why": "PrevMember per level becomes DATEADD over the marked date column by the level's period (design decision: readable standard DAX time intelligence by default). The 'NA' label next to numbers becomes BLANK() so the measure stays numeric (design decision: clean Power BI behaviour). The repeated tuple is a VAR.",
+  "semantics": "Equal to MDX for complete calendar periods whose attributes agree with the dates. AdventureWorksDW2022 labels part of 2011 with a fiscal year one lower, so DATEADD differs there; the positional option (time_shift = positional, case CM26) follows the cube exactly. The grand total shows empty instead of 'NA'.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/prevmember-mdx",
+   "https://learn.microsoft.com/dax/dateadd-function-dax",
+   "https://learn.microsoft.com/dax/isinscope-function-dax"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure",
+   "dax": "VAR AtDate =\n    (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))\nVAR AtMonthName =\n    (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name])))\nVAR AtFiscalQuarter =\n    (ISINSCOPE('Date'[Fiscal Quarter]) || ((ISFILTERED('Date'[Fiscal Quarter]) || ISFILTERED('Date'[Fiscal Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Quarter])) && HASONEVALUE('Date'[Fiscal Quarter])))\nVAR AtFiscalSemester =\n    (ISINSCOPE('Date'[Fiscal Semester]) || ((ISFILTERED('Date'[Fiscal Semester]) || ISFILTERED('Date'[Fiscal Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Semester])) && HASONEVALUE('Date'[Fiscal Semester])))\nVAR AtFiscalYear =\n    (ISINSCOPE('Date'[Fiscal Year]) || ((ISFILTERED('Date'[Fiscal Year]) || ISFILTERED('Date'[Fiscal Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Year])) && HASONEVALUE('Date'[Fiscal Year])))\nVAR Value1 =\n    SWITCH(TRUE(),\n        AtDate, CALCULATE([Customer Count], DATEADD('Date'[Date ValueColumn], -1, DAY)),\n        AtMonthName, CALCULATE([Customer Count], DATEADD('Date'[Date ValueColumn], -1, MONTH)),\n        AtFiscalQuarter, CALCULATE([Customer Count], DATEADD('Date'[Date ValueColumn], -1, QUARTER)),\n        AtFiscalSemester, CALCULATE([Customer Count], DATEADD('Date'[Date ValueColumn], -6, MONTH)),\n        AtFiscalYear, CALCULATE([Customer Count], DATEADD('Date'[Date ValueColumn], -1, YEAR)),\n        BLANK())\nRETURN\n    SWITCH(TRUE(),\n        NOT (AtDate || AtMonthName || AtFiscalQuarter || AtFiscalSemester || AtFiscalYear), BLANK(),\n        ISBLANK(Value1), BLANK(),\n        CONVERT(([Customer Count] - Value1), DOUBLE) / Value1)",
+   "reason": null
+  }
+ },
+ {
+  "id": "CM10",
+  "category": "ParallelPeriod",
+  "mode": "member",
+  "mdx": "([Measures].[Sales Amount], ParallelPeriod([Date].[Fiscal].[Fiscal Year], 1, [Date].[Fiscal].CurrentMember))",
+  "why": "ParallelPeriod(Year, n, CurrentMember) = Cousin(member, Ancestor(member, Year).Lag(n)): the member at the same position (key order) under the ancestor n positions back; empty above the year level (ISINSCOPE gate).",
+  "semantics": "Equal by construction; validated on AW EE at year and quarter level. The option time_shift = dateadd gives DATEADD(dates, -n, YEAR) instead (not PARALLELPERIOD, which returns whole periods), which differs on irregular fiscal calendars.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/parallelperiod-mdx",
+   "https://learn.microsoft.com/dax/dateadd-function-dax"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure",
+   "dax": "VAR AtFiscalYear =\n    (ISINSCOPE('Date'[Fiscal Year]) || ((ISFILTERED('Date'[Fiscal Year]) || ISFILTERED('Date'[Fiscal Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Year])) && HASONEVALUE('Date'[Fiscal Year])))\nVAR AtFiscalSemester =\n    (ISINSCOPE('Date'[Fiscal Semester]) || ((ISFILTERED('Date'[Fiscal Semester]) || ISFILTERED('Date'[Fiscal Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Semester])) && HASONEVALUE('Date'[Fiscal Semester])))\nVAR AtFiscalQuarter =\n    (ISINSCOPE('Date'[Fiscal Quarter]) || ((ISFILTERED('Date'[Fiscal Quarter]) || ISFILTERED('Date'[Fiscal Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Quarter])) && HASONEVALUE('Date'[Fiscal Quarter])))\nVAR AtMonthName =\n    (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name])))\nVAR AtDate =\n    (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))\nRETURN\n    IF((AtFiscalYear || AtFiscalSemester || AtFiscalQuarter || AtMonthName || AtDate), CALCULATE([Sales Amount], DATEADD('Date'[Date ValueColumn], -1, YEAR)))",
+   "reason": null
+  }
+ },
+ {
+  "id": "CM11",
+  "category": "Lag on calendar",
+  "mode": "member",
+  "mdx": "([Date].[Calendar].CurrentMember.Lag(3), [Measures].[Internet Sales Amount])",
+  "why": "Lag(n) = n members back on the same level in key order; refused when fewer than n exist (empty).",
+  "semantics": "Equal by construction (positional), across year/quarter boundaries.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/lag-mdx",
+   "https://learn.microsoft.com/dax/dateadd-function-dax"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure",
+   "dax": "VAR AtDate =\n    (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))\nVAR AtMonthName =\n    (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name])))\nVAR AtCalendarQuarter =\n    (ISINSCOPE('Date'[Calendar Quarter]) || ((ISFILTERED('Date'[Calendar Quarter]) || ISFILTERED('Date'[Calendar Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Quarter])) && HASONEVALUE('Date'[Calendar Quarter])))\nVAR AtCalendarSemester =\n    (ISINSCOPE('Date'[Calendar Semester]) || ((ISFILTERED('Date'[Calendar Semester]) || ISFILTERED('Date'[Calendar Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Semester])) && HASONEVALUE('Date'[Calendar Semester])))\nVAR AtCalendarYear =\n    (ISINSCOPE('Date'[Calendar Year]) || ((ISFILTERED('Date'[Calendar Year]) || ISFILTERED('Date'[Calendar Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Year])) && HASONEVALUE('Date'[Calendar Year])))\nRETURN\n    SWITCH(TRUE(),\n        AtDate, CALCULATE([Internet Sales Amount], DATEADD('Date'[Date ValueColumn], -3, DAY)),\n        AtMonthName, CALCULATE([Internet Sales Amount], DATEADD('Date'[Date ValueColumn], -3, MONTH)),\n        AtCalendarQuarter, CALCULATE([Internet Sales Amount], DATEADD('Date'[Date ValueColumn], -3, QUARTER)),\n        AtCalendarSemester, CALCULATE([Internet Sales Amount], DATEADD('Date'[Date ValueColumn], -18, MONTH)),\n        AtCalendarYear, CALCULATE([Internet Sales Amount], DATEADD('Date'[Date ValueColumn], -3, YEAR)),\n        BLANK())",
+   "reason": null
+  }
+ },
+ {
+  "id": "CM12",
+  "category": "YTD",
+  "mode": "member",
+  "mdx": "Aggregate(YTD([Date].[Calendar].CurrentMember), [Measures].[Internet Sales Amount])",
+  "why": "Aggregate over a period-to-date set re-aggregates the measure: CALCULATE over the members of the current level from the first one in the same year up to the current one (key order).",
+  "semantics": "Equal by construction, validated on AW EE (calendar). MDX Ytd works only with a Years-type level, so YTD on a fiscal hierarchy is refused. The option time_shift = dateadd uses DATESYTD.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/ytd-mdx",
+   "https://learn.microsoft.com/dax/datesytd-function-dax",
+   "https://learn.microsoft.com/sql/mdx/periodstodate-mdx"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure",
+   "dax": "VAR AtCalendarYear =\n    (ISINSCOPE('Date'[Calendar Year]) || ((ISFILTERED('Date'[Calendar Year]) || ISFILTERED('Date'[Calendar Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Year])) && HASONEVALUE('Date'[Calendar Year])))\nVAR AtCalendarSemester =\n    (ISINSCOPE('Date'[Calendar Semester]) || ((ISFILTERED('Date'[Calendar Semester]) || ISFILTERED('Date'[Calendar Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Semester])) && HASONEVALUE('Date'[Calendar Semester])))\nVAR AtCalendarQuarter =\n    (ISINSCOPE('Date'[Calendar Quarter]) || ((ISFILTERED('Date'[Calendar Quarter]) || ISFILTERED('Date'[Calendar Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Quarter])) && HASONEVALUE('Date'[Calendar Quarter])))\nVAR AtMonthName =\n    (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name])))\nVAR AtDate =\n    (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))\nRETURN\n    IF(((ISINSCOPE('Date'[Calendar Year]) || ((ISFILTERED('Date'[Calendar Year]) || ISFILTERED('Date'[Calendar Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Year])) && HASONEVALUE('Date'[Calendar Year]))) || (ISINSCOPE('Date'[Calendar Semester]) || ((ISFILTERED('Date'[Calendar Semester]) || ISFILTERED('Date'[Calendar Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Semester])) && HASONEVALUE('Date'[Calendar Semester]))) || (ISINSCOPE('Date'[Calendar Quarter]) || ((ISFILTERED('Date'[Calendar Quarter]) || ISFILTERED('Date'[Calendar Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Quarter])) && HASONEVALUE('Date'[Calendar Quarter]))) || (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name]))) || (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))), CALCULATE([Internet Sales Amount], DATESYTD('Date'[Date ValueColumn])))",
+   "reason": null
+  }
+ },
+ {
+  "id": "CM13",
+  "category": "fiscal PeriodsToDate, positional option",
+  "mode": "member",
+  "mdx": "Aggregate(PeriodsToDate([Date].[Fiscal].[Fiscal Year], [Date].[Fiscal].CurrentMember), [Measures].[Internet Sales Amount])",
+  "why": "Opt-in (--time-shift positional): PeriodsToDate = the members of the current level from the first one under the same fiscal-year ancestor up to the current member, in hierarchy order, so no fiscal year end is needed and irregular fiscal calendars match the cube.",
+  "semantics": "Equal to MDX by construction. Not the default: the design prefers readable DAX time intelligence on the calendar year; without --fiscal-year-end the default mode refuses fiscal YTD (CM14).",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/periodstodate-mdx",
+   "https://learn.microsoft.com/dax/datesytd-function-dax"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure",
+   "dax": "VAR AtDate =\n    (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))\nVAR AtMonthName =\n    (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name])))\nVAR AtFiscalQuarter =\n    (ISINSCOPE('Date'[Fiscal Quarter]) || ((ISFILTERED('Date'[Fiscal Quarter]) || ISFILTERED('Date'[Fiscal Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Quarter])) && HASONEVALUE('Date'[Fiscal Quarter])))\nVAR AtFiscalSemester =\n    (ISINSCOPE('Date'[Fiscal Semester]) || ((ISFILTERED('Date'[Fiscal Semester]) || ISFILTERED('Date'[Fiscal Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Semester])) && HASONEVALUE('Date'[Fiscal Semester])))\nVAR AtFiscalYear =\n    (ISINSCOPE('Date'[Fiscal Year]) || ((ISFILTERED('Date'[Fiscal Year]) || ISFILTERED('Date'[Fiscal Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Year])) && HASONEVALUE('Date'[Fiscal Year])))\nRETURN\n    IF(((ISINSCOPE('Date'[Fiscal Year]) || ((ISFILTERED('Date'[Fiscal Year]) || ISFILTERED('Date'[Fiscal Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Year])) && HASONEVALUE('Date'[Fiscal Year]))) || (ISINSCOPE('Date'[Fiscal Semester]) || ((ISFILTERED('Date'[Fiscal Semester]) || ISFILTERED('Date'[Fiscal Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Semester])) && HASONEVALUE('Date'[Fiscal Semester]))) || (ISINSCOPE('Date'[Fiscal Quarter]) || ((ISFILTERED('Date'[Fiscal Quarter]) || ISFILTERED('Date'[Fiscal Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Quarter])) && HASONEVALUE('Date'[Fiscal Quarter]))) || (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name]))) || (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))), SWITCH(TRUE(),\n        (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date]))), CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'), TREATAS(\n        VAR cy = SELECTEDVALUE('Date'[Fiscal Fiscal Year Position])\n        VAR ck = SELECTEDVALUE('Date'[Fiscal Date Position])\n        RETURN SELECTCOLUMNS(FILTER(ALL('Date'[Fiscal Fiscal Year Position], 'Date'[Fiscal Date Position]),\n            'Date'[Fiscal Fiscal Year Position] = cy && 'Date'[Fiscal Date Position] <= ck), \"@p\", 'Date'[Fiscal Date Position]), 'Date'[Fiscal Date Position])),\n        (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name]))), CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Calendar Quarter of Year], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Semester Sort], 'Date'[Calendar Semester of Year], 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Year Sort], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Fiscal Quarter Sort], 'Date'[Fiscal Quarter of Year], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Semester Sort], 'Date'[Fiscal Semester of Year], 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Year Sort], 'Date'[Month of Year], 'Date'[Month of Year Key], 'Date'[Month of Year Sort], 'Date'[Fiscal Month Position]), TREATAS(\n        VAR cy = SELECTEDVALUE('Date'[Fiscal Fiscal Year Position])\n        VAR ck = SELECTEDVALUE('Date'[Fiscal Month Position])\n        RETURN SELECTCOLUMNS(FILTER(ALL('Date'[Fiscal Fiscal Year Position], 'Date'[Fiscal Month Position]),\n            'Date'[Fiscal Fiscal Year Position] = cy && 'Date'[Fiscal Month Position] <= ck), \"@p\", 'Date'[Fiscal Month Position]), 'Date'[Fiscal Month Position])),\n        (ISINSCOPE('Date'[Fiscal Quarter]) || ((ISFILTERED('Date'[Fiscal Quarter]) || ISFILTERED('Date'[Fiscal Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Quarter])) && HASONEVALUE('Date'[Fiscal Quarter]))), CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Fiscal Quarter Sort], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Fiscal Quarter of Year], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Semester Sort], 'Date'[Fiscal Semester of Year], 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Year Sort], 'Date'[Fiscal Fiscal Quarter Position]), TREATAS(\n        VAR cy = SELECTEDVALUE('Date'[Fiscal Fiscal Year Position])\n        VAR ck = SELECTEDVALUE('Date'[Fiscal Fiscal Quarter Position])\n        RETURN SELECTCOLUMNS(FILTER(ALL('Date'[Fiscal Fiscal Year Position], 'Date'[Fiscal Fiscal Quarter Position]),\n            'Date'[Fiscal Fiscal Year Position] = cy && 'Date'[Fiscal Fiscal Quarter Position] <= ck), \"@p\", 'Date'[Fiscal Fiscal Quarter Position]), 'Date'[Fiscal Fiscal Quarter Position])),\n        (ISINSCOPE('Date'[Fiscal Semester]) || ((ISFILTERED('Date'[Fiscal Semester]) || ISFILTERED('Date'[Fiscal Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Semester])) && HASONEVALUE('Date'[Fiscal Semester]))), CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Semester Sort], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Fiscal Quarter Sort], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Year Sort], 'Date'[Fiscal Fiscal Semester Position]), TREATAS(\n        VAR cy = SELECTEDVALUE('Date'[Fiscal Fiscal Year Position])\n        VAR ck = SELECTEDVALUE('Date'[Fiscal Fiscal Semester Position])\n        RETURN SELECTCOLUMNS(FILTER(ALL('Date'[Fiscal Fiscal Year Position], 'Date'[Fiscal Fiscal Semester Position]),\n            'Date'[Fiscal Fiscal Year Position] = cy && 'Date'[Fiscal Fiscal Semester Position] <= ck), \"@p\", 'Date'[Fiscal Fiscal Semester Position]), 'Date'[Fiscal Fiscal Semester Position])),\n        (ISINSCOPE('Date'[Fiscal Year]) || ((ISFILTERED('Date'[Fiscal Year]) || ISFILTERED('Date'[Fiscal Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Year])) && HASONEVALUE('Date'[Fiscal Year]))), CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Year Sort], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Fiscal Quarter Sort], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Semester Sort], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Fiscal Week], 'Date'[Fiscal Week Key], 'Date'[Fiscal Week Sort], 'Date'[Fiscal Fiscal Year Position]), TREATAS(\n        VALUES('Date'[Fiscal Fiscal Year Position]), 'Date'[Fiscal Fiscal Year Position])),\n        BLANK()))",
+   "reason": null
+  },
+  "spec_patch": {
+   "time_shift": "positional"
+  }
+ },
+ {
+  "id": "CM14",
+  "category": "fiscal year-to-date with date functions, no year end",
+  "mode": "member",
+  "mdx": "Aggregate(PeriodsToDate([Date].[Fiscal].[Fiscal Year], [Date].[Fiscal].CurrentMember), [Measures].[Internet Sales Amount])",
+  "why": "With the option time_shift = dateadd the mapper uses DATESYTD, which needs the fiscal year end; without it the mapping is refused instead of guessing December 31.",
+  "semantics": "-",
+  "sources": [
+   "https://learn.microsoft.com/dax/datesytd-function-dax"
+  ],
+  "spec_patch": {
+   "date": {
+    "fiscal_year_end": null
+   },
+   "time_shift": "dateadd"
+  },
+  "expected": {
+   "class": "C",
+   "status": "manual",
+   "target": "measure",
+   "dax": null,
+   "reason": "fiscal year-to-date with date functions needs the fiscal year end (--fiscal-year-end, spec date.fiscal_year_end) or the positional option (--time-shift positional)"
+  }
+ },
+ {
+  "id": "CM15",
+  "category": "Sum over periods, non-additive",
+  "mode": "member",
+  "mdx": "Sum(YTD([Date].[Calendar].CurrentMember), [Measures].[Customer Count])",
+  "why": "Sum() iterates the members and adds the values; for a distinct count that is not the same as re-aggregating over the period (CALCULATE). Refused.",
+  "semantics": "Sum of monthly distinct counts counts a customer once per month.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/periodstodate-mdx"
+  ],
+  "expected": {
+   "class": "C",
+   "status": "manual",
+   "target": "measure",
+   "dax": null,
+   "reason": "Sum() over a period set with a non-additive or calculated measure (Sum iterates members, CALCULATE re-aggregates)"
+  }
+ },
+ {
+  "id": "CM16",
+  "category": "CoalesceEmpty",
+  "mode": "member",
+  "mdx": "CoalesceEmpty([Measures].[Sales Amount], 0)",
+  "why": "CoalesceEmpty = first non-empty argument = DAX COALESCE.",
+  "semantics": "Equal.",
+  "sources": [
+   "https://learn.microsoft.com/dax/coalesce-function-dax"
+  ],
+  "expected": {
+   "class": "A",
+   "status": "converted",
+   "target": "measure",
+   "dax": "COALESCE([Sales Amount], 0)",
+   "reason": null
+  }
+ },
+ {
+  "id": "CM17",
+  "category": "simple CASE",
+  "mode": "member",
+  "mdx": "Case [Measures].[Order Count] When 0 Then \"none\" When 1 Then \"one\" Else \"many\" End",
+  "why": "Simple CASE compares the operand with each WHEN value = SWITCH(TRUE(), operand = value, ...). All branches are text, so the measure is a text measure (no BLANK() replacement: nothing to keep numeric).",
+  "semantics": "MDX compares empty as 0 (empty = 0 is true); DAX BLANK() = 0 is TRUE as well.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/case-statement-mdx"
+  ],
+  "expected": {
+   "class": "A",
+   "status": "converted",
+   "target": "measure",
+   "dax": "SWITCH(TRUE(),\n    [Order Count] = 0, \"none\",\n    [Order Count] = 1, \"one\",\n    \"many\")",
+   "reason": null
+  }
+ },
+ {
+  "id": "CM18",
+  "category": "CurrentMember IS member",
+  "mode": "member",
+  "mdx": "IIf([Product].[Category].CurrentMember IS [Product].[Category].[Bikes], [Measures].[Sales Amount], Null)",
+  "why": "Member identity becomes SELECTEDVALUE(column) = value.",
+  "semantics": "SELECTEDVALUE is also true when a slicer leaves exactly that member; MDX IS checks the current coordinate only.",
+  "sources": [
+   "https://learn.microsoft.com/dax/selectedvalue-function-dax"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure",
+   "dax": "IF(SELECTEDVALUE('Product'[Category]) == \"Bikes\", [Sales Amount], BLANK())",
+   "reason": null
+  }
+ },
+ {
+  "id": "CM19",
+  "category": "member property",
+  "mode": "member",
+  "mdx": "IIf([Account].[Accounts].CurrentMember.Properties(\"Account Type\") = \"Expenditures\", -[Measures].[Amount], [Measures].[Amount])",
+  "why": "Member property = attribute column; read it with SELECTEDVALUE.",
+  "semantics": "On a parent member MDX returns the parent's own property; SELECTEDVALUE returns BLANK when the visible rows (the subtree) have different values.",
+  "sources": [
+   "https://learn.microsoft.com/dax/selectedvalue-function-dax"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure",
+   "dax": "IF(SELECTEDVALUE('Account'[Account Type]) = \"Expenditures\", -[Amount], [Amount])",
+   "reason": null
+  }
+ },
+ {
+  "id": "CM20",
+  "category": "Level IS level",
+  "mode": "member",
+  "mdx": "Case When [Date].[Fiscal].CurrentMember.Level Is [Date].[Fiscal].[Fiscal Year] Then .30\n     When [Date].[Fiscal].CurrentMember.Level Is [Date].[Fiscal].[Fiscal Quarter] Then .075\n     Else .025 End",
+  "why": "Level identity = the level column is in scope and the next level is not.",
+  "semantics": "Same ISINSCOPE caveat as CM08.",
+  "sources": [
+   "https://learn.microsoft.com/dax/isinscope-function-dax"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure",
+   "dax": "VAR AtDate =\n    (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))\nVAR AtMonthName =\n    (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name])))\nVAR AtFiscalQuarter =\n    (ISINSCOPE('Date'[Fiscal Quarter]) || ((ISFILTERED('Date'[Fiscal Quarter]) || ISFILTERED('Date'[Fiscal Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Quarter])) && HASONEVALUE('Date'[Fiscal Quarter])))\nVAR AtFiscalSemester =\n    (ISINSCOPE('Date'[Fiscal Semester]) || ((ISFILTERED('Date'[Fiscal Semester]) || ISFILTERED('Date'[Fiscal Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Semester])) && HASONEVALUE('Date'[Fiscal Semester])))\nVAR AtFiscalYear =\n    (ISINSCOPE('Date'[Fiscal Year]) || ((ISFILTERED('Date'[Fiscal Year]) || ISFILTERED('Date'[Fiscal Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Year])) && HASONEVALUE('Date'[Fiscal Year])))\nRETURN\n    SWITCH(TRUE(),\n        AtFiscalYear && NOT (AtFiscalSemester || AtFiscalQuarter || AtMonthName || AtDate), .30,\n        AtFiscalQuarter && NOT (AtMonthName || AtDate), .075,\n        .025)",
+   "reason": null
+  }
+ },
+ {
+  "id": "CM21",
+  "category": "multiplication",
+  "mode": "member",
+  "mdx": "[Measures].[Order Quantity] * 1.1",
+  "why": "1:1.",
+  "semantics": "MDX: empty * 1.1 = 0 (empty treated as 0 when the other operand is not empty); DAX BLANK() * 1.1 = BLANK(). Same value, MD shows 0 where Tabular shows blank.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/working-with-empty-values",
+   "https://learn.microsoft.com/analysis-services/tabular-models/data-types-supported-ssas-tabular"
+  ],
+  "expected": {
+   "class": "A",
+   "status": "converted",
+   "target": "measure",
+   "dax": "[Order Quantity] * 1.1",
+   "reason": null
+  }
+ },
+ {
+  "id": "CM22",
+  "category": "unsupported function",
+  "mode": "member",
+  "mdx": "LinkMember([Date].[Calendar].CurrentMember, [Ship Date].[Calendar])",
+  "why": "LinkMember (cross-role navigation) has no pattern; refused with the reason.",
+  "semantics": "-",
+  "sources": [
+   "https://learn.microsoft.com/analysis-services/comparing-tabular-and-multidimensional-solutions-ssas"
+  ],
+  "expected": {
+   "class": "C",
+   "status": "manual",
+   "target": "measure",
+   "dax": null,
+   "reason": "function LINKMEMBER"
+  }
+ },
+ {
+  "id": "CM23",
+  "category": "time navigation on a role-playing dimension",
+  "mode": "member",
+  "mdx": "([Ship Date].[Calendar].CurrentMember.PrevMember, [Measures].[Internet Sales Amount])",
+  "why": "Time intelligence runs on the marked date table with the active relationship; a role (Ship Date) needs USERELATIONSHIP or a separate date table. Refused instead of silently using the order date.",
+  "semantics": "-",
+  "sources": [
+   "https://learn.microsoft.com/dax/dateadd-function-dax"
+  ],
+  "expected": {
+   "class": "C",
+   "status": "manual",
+   "target": "measure",
+   "dax": null,
+   "reason": "[Ship Date] is a role-playing dimension on an inactive relationship (needs USERELATIONSHIP or its own table)"
+  }
+ },
+ {
+  "id": "CM24",
+  "category": "measure in two roles",
+  "mode": "member",
+  "mdx": "([Measures].[Internet Sales Amount], [Measures].[Sales Amount])",
+  "why": "A tuple may not contain two members of the same hierarchy ([Measures] here); MDX raises an error. Refused.",
+  "semantics": "-",
+  "sources": [
+   "https://learn.microsoft.com/analysis-services/comparing-tabular-and-multidimensional-solutions-ssas"
+  ],
+  "expected": {
+   "class": "C",
+   "status": "manual",
+   "target": "measure",
+   "dax": null,
+   "reason": "tuple with more than one measure"
+  }
+ },
+ {
+  "id": "CM25",
+  "category": "All member of a hierarchy",
+  "mode": "member",
+  "mdx": "[Measures].[Sales Amount] / ([Product].[Product Categories].[(All)].[All], [Measures].[Sales Amount])",
+  "why": "The All member of one user hierarchy resets that hierarchy's levels and the attributes below them; unlike Root(dimension), other attributes of the dimension (Color) keep their filters.",
+  "semantics": "Equal.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/root-mdx",
+   "https://learn.microsoft.com/dax/removefilters-function-dax"
+  ],
+  "expected": {
+   "class": "A",
+   "status": "converted",
+   "target": "measure",
+   "dax": "CONVERT([Sales Amount], DOUBLE) / CALCULATE([Sales Amount], REMOVEFILTERS('Product'[Category], 'Product'[Category Key], 'Product'[Category Sort], 'Product'[Product], 'Product'[ProductKey], 'Product'[Product Sort], 'Product'[Subcategory], 'Product'[Subcategory Key], 'Product'[Subcategory Sort]))",
+   "reason": null
+  }
+ },
+ {
+  "id": "CM26",
+  "category": "PrevMember, positional option",
+  "mode": "member",
+  "spec_patch": {
+   "time_shift": "positional"
+  },
+  "mdx": "([Date].[Fiscal].CurrentMember.PrevMember, [Measures].[Sales Amount])",
+  "why": "Opt-in (--time-shift positional): the member one position back on the same level in hierarchy order (hidden position column per level), across parent boundaries, with the level attribute and its related attributes overwritten like in MDX.",
+  "semantics": "Equal to MDX by construction, also where the period attributes disagree with the dates (AdventureWorksDW2022 fiscal 2011). Less readable than DATEADD and needs the position columns, therefore not the default.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/prevmember-mdx"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure",
+   "dax": "VAR AtDate =\n    (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))\nVAR AtMonthName =\n    (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name])))\nVAR AtFiscalQuarter =\n    (ISINSCOPE('Date'[Fiscal Quarter]) || ((ISFILTERED('Date'[Fiscal Quarter]) || ISFILTERED('Date'[Fiscal Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Quarter])) && HASONEVALUE('Date'[Fiscal Quarter])))\nVAR AtFiscalSemester =\n    (ISINSCOPE('Date'[Fiscal Semester]) || ((ISFILTERED('Date'[Fiscal Semester]) || ISFILTERED('Date'[Fiscal Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Semester])) && HASONEVALUE('Date'[Fiscal Semester])))\nVAR AtFiscalYear =\n    (ISINSCOPE('Date'[Fiscal Year]) || ((ISFILTERED('Date'[Fiscal Year]) || ISFILTERED('Date'[Fiscal Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Year])) && HASONEVALUE('Date'[Fiscal Year])))\nRETURN\n    SWITCH(TRUE(),\n        AtDate, CALCULATE([Sales Amount], REMOVEFILTERS('Date'), TREATAS({\n        VAR c = SELECTEDVALUE('Date'[Fiscal Date Position])\n        VAR t = c + (-1)\n        RETURN IF(NOT ISBLANK(c) && t >= 1 && t <= MAXX(ALL('Date'[Fiscal Date Position]), 'Date'[Fiscal Date Position]), t)}, 'Date'[Fiscal Date Position])),\n        AtMonthName, CALCULATE([Sales Amount], REMOVEFILTERS('Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Calendar Quarter of Year], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Semester Sort], 'Date'[Calendar Semester of Year], 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Year Sort], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Fiscal Quarter Sort], 'Date'[Fiscal Quarter of Year], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Semester Sort], 'Date'[Fiscal Semester of Year], 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Year Sort], 'Date'[Month of Year], 'Date'[Month of Year Key], 'Date'[Month of Year Sort], 'Date'[Fiscal Month Position]), TREATAS({\n        VAR c = SELECTEDVALUE('Date'[Fiscal Month Position])\n        VAR t = c + (-1)\n        RETURN IF(NOT ISBLANK(c) && t >= 1 && t <= MAXX(ALL('Date'[Fiscal Month Position]), 'Date'[Fiscal Month Position]), t)}, 'Date'[Fiscal Month Position])),\n        AtFiscalQuarter, CALCULATE([Sales Amount], REMOVEFILTERS('Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Fiscal Quarter Sort], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Fiscal Quarter of Year], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Semester Sort], 'Date'[Fiscal Semester of Year], 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Year Sort], 'Date'[Fiscal Fiscal Quarter Position]), TREATAS({\n        VAR c = SELECTEDVALUE('Date'[Fiscal Fiscal Quarter Position])\n        VAR t = c + (-1)\n        RETURN IF(NOT ISBLANK(c) && t >= 1 && t <= MAXX(ALL('Date'[Fiscal Fiscal Quarter Position]), 'Date'[Fiscal Fiscal Quarter Position]), t)}, 'Date'[Fiscal Fiscal Quarter Position])),\n        AtFiscalSemester, CALCULATE([Sales Amount], REMOVEFILTERS('Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Semester Sort], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Fiscal Quarter Sort], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Year Sort], 'Date'[Fiscal Fiscal Semester Position]), TREATAS({\n        VAR c = SELECTEDVALUE('Date'[Fiscal Fiscal Semester Position])\n        VAR t = c + (-1)\n        RETURN IF(NOT ISBLANK(c) && t >= 1 && t <= MAXX(ALL('Date'[Fiscal Fiscal Semester Position]), 'Date'[Fiscal Fiscal Semester Position]), t)}, 'Date'[Fiscal Fiscal Semester Position])),\n        AtFiscalYear, CALCULATE([Sales Amount], REMOVEFILTERS('Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Year Sort], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Fiscal Quarter Sort], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Semester Sort], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Fiscal Week], 'Date'[Fiscal Week Key], 'Date'[Fiscal Week Sort], 'Date'[Fiscal Fiscal Year Position]), TREATAS({\n        VAR c = SELECTEDVALUE('Date'[Fiscal Fiscal Year Position])\n        VAR t = c + (-1)\n        RETURN IF(NOT ISBLANK(c) && t >= 1 && t <= MAXX(ALL('Date'[Fiscal Fiscal Year Position]), 'Date'[Fiscal Fiscal Year Position]), t)}, 'Date'[Fiscal Fiscal Year Position])),\n        BLANK())",
+   "reason": null
+  }
+ },
+ {
+  "id": "CM27",
+  "category": "ratio to parent, grouping-only option",
+  "mode": "member",
+  "spec_patch": {
+   "current_member": "grouping"
+  },
+  "mdx": "Case\n    When [Product].[Product Categories].CurrentMember.Level.Ordinal = 0 Then 1\n    Else [Measures].[Internet Sales Amount]\n         / ( [Product].[Product Categories].CurrentMember.Parent, [Measures].[Internet Sales Amount] )\nEnd",
+  "why": "Opt-in (--current-member grouping): the level of the current member is detected with ISINSCOPE only (Learn's '% of parent' example).",
+  "semantics": "A category picked only in a slicer is not the current member: DAX returns 1 where MDX with the category in WHERE returns category / all. Useful when a report tests granularity by grouping only.",
+  "sources": [
+   "https://learn.microsoft.com/dax/isinscope-function-dax"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure",
+   "dax": "VAR Value1 =\n    SWITCH(TRUE(),\n        ISINSCOPE('Product'[Product]), CALCULATE([Internet Sales Amount], REMOVEFILTERS('Product'[Product], 'Product'[ProductKey], 'Product'[Product Sort]), VALUES('Product'[Subcategory])),\n        ISINSCOPE('Product'[Subcategory]), CALCULATE([Internet Sales Amount], REMOVEFILTERS('Product'[Subcategory], 'Product'[Subcategory Key], 'Product'[Subcategory Sort], 'Product'[Product], 'Product'[ProductKey], 'Product'[Product Sort]), VALUES('Product'[Category])),\n        ISINSCOPE('Product'[Category]), CALCULATE([Internet Sales Amount], REMOVEFILTERS('Product'[Category], 'Product'[Category Key], 'Product'[Category Sort], 'Product'[Product], 'Product'[ProductKey], 'Product'[Product Sort], 'Product'[Subcategory], 'Product'[Subcategory Key], 'Product'[Subcategory Sort])),\n        BLANK())\nRETURN\n    SWITCH(TRUE(),\n        NOT (ISINSCOPE('Product'[Product]) || ISINSCOPE('Product'[Subcategory]) || ISINSCOPE('Product'[Category])), 1,\n        CONVERT([Internet Sales Amount], DOUBLE) / Value1)",
+   "reason": null
+  }
+ },
+ {
+  "id": "CM28",
+  "category": "IIF with a text label",
+  "mode": "member",
+  "mdx": "IIf([Measures].[Order Quantity] = 0, \"n/a\", [Measures].[Sales Amount] / [Measures].[Order Quantity])",
+  "why": "A text label next to a number becomes BLANK() (design decision: clean Power BI behaviour, no variant measure); the remaining IIF(x = 0, BLANK, y / x) is the guarded division DIVIDE.",
+  "semantics": "Cells with zero quantity show empty instead of 'n/a'; the measure stays numeric with its number format.",
+  "sources": [
+   "https://learn.microsoft.com/dax/divide-function-dax",
+   "https://learn.microsoft.com/sql/mdx/iif-mdx"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure",
+   "dax": "DIVIDE(CONVERT([Sales Amount], DOUBLE), [Order Quantity])",
+   "reason": null
+  }
+ },
+ {
+  "id": "CI01",
+  "category": "calculated member on Scenario",
+  "mode": "calc_item",
+  "mdx": "Case\n    When IsEmpty(([Measures].[Amount], [Scenario].[Scenario].[Budget])) Then Null\n    When [Account].[Accounts].CurrentMember.Properties(\"Account Type\") = \"Expenditures\"\n      Or [Account].[Accounts].CurrentMember.Properties(\"Account Type\") = \"Liabilities\"\n    Then ([Measures].[Amount], [Scenario].[Scenario].[Budget]) - ([Measures].[Amount], [Scenario].[Scenario].[Actual])\n    Else ([Measures].[Amount], [Scenario].[Scenario].[Actual]) - ([Measures].[Amount], [Scenario].[Scenario].[Budget])\nEnd",
+  "why": "Only measures carry formulas in Tabular; a calculated member on another dimension becomes a calculation item. The expression hardcodes [Amount], so the item does too (like MD).",
+  "semantics": "Calculation groups need explicit measures and make measures variant in Power BI; the Scenario rows stay plain rows next to the calculation item column.",
+  "sources": [
+   "https://learn.microsoft.com/analysis-services/tabular-models/calculation-groups"
+  ],
+  "member": "[Scenario].[Scenario].[Budget Variance]",
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "calculation item",
+   "dax": "VAR Value1 =\n    CALCULATE([Amount], REMOVEFILTERS('Scenario'), 'Scenario'[Scenario] = \"Budget\")\nVAR Value2 =\n    CALCULATE([Amount], REMOVEFILTERS('Scenario'), 'Scenario'[Scenario] = \"Actual\")\nRETURN\n    SWITCH(TRUE(),\n        ISBLANK(Value1), BLANK(),\n        SELECTEDVALUE('Account'[Account Type]) = \"Expenditures\" || SELECTEDVALUE('Account'[Account Type]) = \"Liabilities\", Value1 - Value2,\n        Value2 - Value1)",
+   "reason": null
+  }
+ },
+ {
+  "id": "CI02",
+  "category": "calculation item on the current measure",
+  "mode": "calc_item",
+  "mdx": "[Measures].CurrentMember * 1.1",
+  "why": "[Measures].CurrentMember inside a calculated member on a dimension = SELECTEDMEASURE() in the item.",
+  "semantics": "Equal.",
+  "sources": [
+   "https://learn.microsoft.com/analysis-services/tabular-models/calculation-groups"
+  ],
+  "member": "[Scenario].[Scenario].[Budget Plus 10]",
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "calculation item",
+   "dax": "SELECTEDMEASURE() * 1.1",
+   "reason": null
+  }
+ },
+ {
+  "id": "NS01",
+  "category": "dynamic TopCount",
+  "mode": "script",
+  "mdx": "CREATE DYNAMIC SET CURRENTCUBE.[Top 50 Customers] AS TopCount([Customer].[Customer].[Customer].Members, 50, [Measures].[Internet Sales Amount])",
+  "why": "Tabular has no named sets. A dynamic set is evaluated per query, so it becomes a flag measure used as a visual filter: rank within ALLSELECTED (the query context) <= N.",
+  "semantics": "TopCount returns exactly N; TOPN and RANKX keep ties (more than N rows possible). Blank ranks as 0.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/topcount-mdx",
+   "https://learn.microsoft.com/dax/rankx-function-dax",
+   "https://learn.microsoft.com/sql/mdx/mdx-data-definition-create-set",
+   "https://learn.microsoft.com/analysis-services/comparing-tabular-and-multidimensional-solutions-ssas"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "flag measure",
+   "dax": "IF(ISINSCOPE('Customer'[Customer]) && NOT ISEMPTY(FILTER(TOPN(50, ALLSELECTED('Customer'[CustomerKey], 'Customer'[Customer], 'Customer'[Customer Sort]), [Internet Sales Amount], DESC), 'Customer'[Customer] = SELECTEDVALUE('Customer'[Customer]))), 1)",
+   "reason": null
+  }
+ },
+ {
+  "id": "NS02",
+  "category": "static TopCount",
+  "mode": "script",
+  "mdx": "CREATE SET CURRENTCUBE.[Top 25 Products] AS TopCount([Product].[Product].[Product].Members, 25, [Measures].[Sales Amount])",
+  "why": "A static set is evaluated once when the CREATE SET runs; a calculated table is evaluated at refresh.",
+  "semantics": "Refresh time vs script execution time; TOPN ties return more than N rows.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/mdx-data-definition-create-set",
+   "https://learn.microsoft.com/dax/topn-function-dax"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "calculated table",
+   "dax": "TOPN(25, ALL('Product'[ProductKey], 'Product'[Product]), [Sales Amount], DESC)",
+   "reason": null
+  }
+ },
+ {
+  "id": "NS03",
+  "category": "dynamic Filter",
+  "mode": "script",
+  "mdx": "CREATE DYNAMIC SET CURRENTCUBE.[Negative Margin Products] AS Filter([Product].[Subcategory].[Subcategory], [Measures].[Gross Profit Margin] < 0)",
+  "why": "Filter over members with a measure condition, evaluated per query -> flag measure.",
+  "semantics": "Same caveat as NS01 about query context.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/mdx-data-definition-create-set",
+   "https://learn.microsoft.com/analysis-services/comparing-tabular-and-multidimensional-solutions-ssas"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "flag measure",
+   "dax": "IF(ISINSCOPE('Product'[Subcategory]) && [Gross Profit Margin] < 0, 1)",
+   "reason": null
+  }
+ },
+ {
+  "id": "NS04",
+  "category": "Exists on a non-key attribute",
+  "mode": "script",
+  "mdx": "CREATE SET CURRENTCUBE.[New Product Models FY 2011] AS Exists([Product].[Model Name].[Model Name].Members, [Product].[Start Date].&[2011-07-01T00:00:00])",
+  "why": "Exists without a measure group works on dimension rows: a model is in the set if any product row of the model has that start date. Static, row-based -> boolean calculated column.",
+  "semantics": "Equal by rows; the MD set also has an order, a flag column has none.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/exists-mdx"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "calculated column (flag)",
+   "dax": "'Product'[Model Name] IN SELECTCOLUMNS(FILTER(ALL('Product'), 'Product'[Start Date Key] = DATE(2011, 7, 1)), \"@k\", 'Product'[Model Name])",
+   "reason": null
+  }
+ },
+ {
+  "id": "NS05",
+  "category": "Exists with Filter on the key attribute",
+  "mode": "script",
+  "mdx": "CREATE SET CURRENTCUBE.[High Discount Promotions] AS Exists([Promotion].[Promotion].[Promotion].Members, Filter([Promotion].[Discount Percent].[Discount Percent].Members, [Promotion].[Discount Percent].CurrentMember.MemberValue >= .30))",
+  "why": "On the key attribute the set is the row condition itself; MemberValue = the attribute's value column (key column when there is none).",
+  "semantics": "Equal.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/exists-mdx"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "calculated column (flag)",
+   "dax": "'Promotion'[Discount Percent ValueColumn] >= .30",
+   "reason": null
+  }
+ },
+ {
+  "id": "NS06",
+  "category": "member list",
+  "mode": "script",
+  "mdx": "CREATE SET CURRENTCUBE.[Main Categories] AS {[Product].[Category].&[1], [Product].[Category].&[3]}",
+  "why": "Explicit members of one attribute -> flag column with IN on the key column.",
+  "semantics": "The order of the set is lost.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/mdx-data-definition-create-set"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "calculated column (flag)",
+   "dax": "'Product'[Category Key] IN {1, 3}",
+   "reason": null
+  }
+ },
+ {
+  "id": "NS07",
+  "category": "parent-child member list",
+  "mode": "script",
+  "mdx": "CREATE SET CURRENTCUBE.[Summary P&L] AS {[Account].[Accounts].[Account Level 01].&[47], [Account].[Accounts].[Account Level 02].&[48], [Account].[Accounts].[Account Level 03].&[58]}",
+  "why": "Members on different levels of a parent-child hierarchy cannot be a flag on rows (non-leaf members are subtrees) -> calculated table with keys and sort order (report layout).",
+  "semantics": "Each key means the member's subtree when used for measures (PATHCONTAINS).",
+  "sources": [
+   "https://learn.microsoft.com/dax/datatable-function-dax",
+   "https://learn.microsoft.com/dax/pathcontains-function-dax"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "calculated table",
+   "dax": "DATATABLE(\"AccountKey\", INTEGER, \"Sort Order\", INTEGER, {{47, 1}, {48, 2}, {58, 3}})",
+   "reason": null
+  }
+ },
+ {
+  "id": "NS09",
+  "category": "single-member set",
+  "mode": "script",
+  "mdx": "CREATE DYNAMIC SET CURRENTCUBE.[Core Products] AS [Product].[Category].&[1]",
+  "why": "A member used as a set expression is a one-member set; a fixed member list does not depend on the query, so it is a flag column even when declared DYNAMIC.",
+  "semantics": "Equal.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/mdx-data-definition-create-set"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "calculated column (flag)",
+   "dax": "'Product'[Category Key] IN {1}",
+   "reason": null
+  }
+ },
+ {
+  "id": "NS08",
+  "category": "DrillDownMember",
+  "mode": "script",
+  "mdx": "CREATE SET CURRENTCUBE.[Core Product Group] AS DrillDownMember([Product].[Product Categories].[Category].Members, [Product].[Product Categories].[Category].[Bikes])",
+  "why": "A layout set (expand one branch) has no model object; belongs to the report.",
+  "semantics": "-",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/drilldownmember-mdx"
+  ],
+  "expected": {
+   "class": "C",
+   "status": "manual",
+   "target": "none",
+   "dax": null,
+   "reason": "set expression DRILLDOWNMEMBER"
+  }
+ },
+ {
+  "id": "SC01",
+  "category": "SCOPE FORMAT_STRING on parent-child members",
+  "mode": "script",
+  "mdx": "Scope ([Measures].[Amount], {[Account].[Accounts].[Account Level 02].&[96], [Account].[Accounts].[Account Level 02].&[97]});\n    Format_String(This) = \"#,#\";\nEnd Scope",
+  "why": "A format string assigned to a subcube -> dynamic format string of the measure: the cell is in the subcube when every visible account row belongs to one of the scoped subtrees.",
+  "semantics": "Tabular format strings follow .NET/VBA style like MDX; only the format changes, values stay.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/mdx-scripting-scope",
+   "https://learn.microsoft.com/dotnet/api/microsoft.analysisservices.tabular.formatstringdefinition"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "format string expression (Amount)",
+   "dax": "IF(ISEMPTY(FILTER(VALUES('Account'[Accounts Path]), NOT (PATHCONTAINS('Account'[Accounts Path], 96) || PATHCONTAINS('Account'[Accounts Path], 97)))), \"#,#\", \"\\$#,0.00;(\\$#,0.00);\\$#,0.00\")",
+   "reason": null
+  }
+ },
+ {
+  "id": "SC02",
+  "category": "SCOPE LANGUAGE",
+  "mode": "script",
+  "mdx": "Scope ([Destination Currency].[Destination Currency Code].Members);\n    Language(This) = [Destination Currency].[Destination Currency].Properties(\"Locale\");\nEnd Scope",
+  "why": "Cell LANGUAGE (locale-driven currency symbol) has no Tabular equivalent -> dropped with a note.",
+  "semantics": "Currency symbols must come from a format string per currency (dynamic format string).",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/mdx-scripting-scope"
+  ],
+  "expected": {
+   "class": "C",
+   "status": "dropped",
+   "target": "none",
+   "dax": null,
+   "reason": "Cell LANGUAGE (locale for currency formatting) has no Tabular equivalent."
+  }
+ },
+ {
+  "id": "SC03",
+  "category": "SCOPE allocation with FREEZE",
+  "mode": "script",
+  "mdx": "Scope ([Date].[Fiscal Year].&[2013], [Date].[Fiscal].[Fiscal Quarter].Members, [Measures].[Sales Amount Quota]);\n    This = ParallelPeriod([Date].[Fiscal].[Fiscal Year], 1, [Date].[Fiscal].CurrentMember) * 1.35;\n    Scope ([Date].[Fiscal].[Month].Members);\n        This = [Date].[Fiscal].CurrentMember.Parent / 3;\n    End Scope;\n    Freeze ([Date].[Fiscal].[Fiscal Quarter].Members, [Measures].[Sales Amount Quota]);\nEnd Scope",
+  "why": "Assignments evaluated in passes (FREEZE pins a pass) have no DAX equivalent: each measure is evaluated independently. Class C, ETL or a single closed-form measure.",
+  "semantics": "-",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/mdx-scripting-scope",
+   "https://learn.microsoft.com/sql/mdx/mdx-scripting-freeze"
+  ],
+  "expected": {
+   "class": "C",
+   "status": "manual",
+   "target": "measure",
+   "dax": null,
+   "reason": "[Sales Amount Quota]: reads the assigned measure through member navigation (Parent, ParallelPeriod, ...): MD evaluates those cells in the same pass, recursively"
+  }
+ },
+ {
+  "id": "SC04",
+  "category": "SCOPE on whole measure",
+  "mode": "script",
+  "mdx": "Scope ([Measures].[Internet Freight Cost]);\n    This = [Measures].[Internet Sales Amount] * 0.025;\nEnd Scope",
+  "why": "A THIS assignment over a whole measure replaces its expression -> measure redefinition.",
+  "semantics": "Equal for the measure value; other calculated members that referenced the stored value now see the new one in both engines.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/mdx-scripting-scope"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure steps / calculation items (Internet Freight Cost)",
+   "dax": "-- measure [Internet Freight Cost] (statement #1)\n[Internet Sales Amount] * 0.025",
+   "reason": null
+  }
+ },
+ {
+  "id": "SC05",
+  "category": "SCOPE on a subcube with value assignment",
+  "mode": "script",
+  "mdx": "Scope ([Measures].[Sales Amount Quota], [Date].[Fiscal Year].&[2011]);\n    This = 0;\nEnd Scope",
+  "why": "Leaf-level assignments roll up in MD; a DAX measure must iterate the scoped grain. Class C with the pattern in the note.",
+  "semantics": "-",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/mdx-scripting-scope"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure steps / calculation items (Sales Amount Quota)",
+   "dax": "-- measure [Sales Amount Quota] (statement #1)\nIF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Fiscal Year Key]), 'Date'[Fiscal Year Key]))),\n    [Sales Amount Quota Base],\n    SUMX(SUMMARIZE('Date', 'Date'[Fiscal Year Key], 'Date'[Fiscal Year]),\n        CALCULATE(\n            IF(SELECTEDVALUE('Date'[Fiscal Year Key]) IN {2011},\n                    0,\n                    [Sales Amount Quota Base]))))",
+   "reason": null
+  }
+ },
+ {
+  "id": "SC06",
+  "category": "conditional FORMAT_STRING",
+  "mode": "script",
+  "mdx": "Create Member CurrentCube.[Scenario].[Scenario].[Budget Variance] As Null;\nIf IsEmpty(([Measures].[Amount], [Scenario].[Scenario].[Budget]))\nThen Format_String([Scenario].[Scenario].[Budget Variance]) = \"#;;;Not Budgeted\"\nEnd If",
+  "why": "IF ... THEN FORMAT_STRING(member) = ... -> format string expression of the calculation item, falling back to the measure's own format string.",
+  "semantics": "The 4th (null) section of the MDX format string: rendering for BLANK in Tabular clients is not verified.",
+  "sources": [
+   "https://learn.microsoft.com/dotnet/api/microsoft.analysisservices.tabular.formatstringdefinition",
+   "https://learn.microsoft.com/analysis-services/tabular-models/calculation-groups"
+  ],
+  "pick": 1,
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "format string expression",
+   "dax": "IF(ISBLANK(CALCULATE([Amount], REMOVEFILTERS('Scenario'), 'Scenario'[Scenario] = \"Budget\")), \"#;;;Not Budgeted\", SELECTEDMEASUREFORMATSTRING())",
+   "reason": null
+  }
+ },
+ {
+  "id": "SC07",
+  "category": "text assigned to a cell",
+  "mode": "script",
+  "mdx": "([Account].[Accounts].&[95], [Measures].[Amount]) = \"NA\"",
+  "why": "A numeric measure cannot return text for some cells without becoming a variant; class C with options.",
+  "semantics": "-",
+  "sources": [
+   "https://learn.microsoft.com/analysis-services/comparing-tabular-and-multidimensional-solutions-ssas"
+  ],
+  "expected": {
+   "class": "C",
+   "status": "manual",
+   "target": "measure",
+   "dax": null,
+   "reason": "text assigned to a numeric cell"
+  }
+ },
+ {
+  "id": "SC10",
+  "category": "SCOPE fallback cascade over versions, measure-group wide",
+  "mode": "script",
+  "fixture": "scope-demo",
+  "mdx": "SCOPE([Version].[Version].&[1], MeasureGroupMeasures(\"Sales\"));\n    SCOPE([Date].[Month].[Month].Members);\n        THIS = CoalesceEmpty([Version].[Version].&[1], [Version].[Version].&[2], [Version].[Version].&[3]);\n    END SCOPE;\nEND SCOPE;",
+  "pick": 0,
+  "why": "Every measure of the group gets a step: at the month granularity COALESCE of the version tuples (the cell's own version = the previous step; other versions = the previous step, because no later assignment changes them), months aggregated with SUMX above the granularity, days keep the previous step.",
+  "semantics": "Validated on the synthetic cube (docs/validation-scope-demo.md). A date filter that covers only part of a month (one day, a date range) is treated as below the granularity, like MD day cells.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/mdx-scripting-scope",
+   "https://learn.microsoft.com/dax/sumx-function-dax"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure steps / calculation items (Cost Amount, Quantity, Sales Amount)",
+   "dax": "-- measure [Sales Amount] (statement #2)\nIF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Month Key]), 'Date'[Month Key]))) || NOT (IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {1}),\n    [Sales Amount Base],\n    SUMX(SUMMARIZE('Date', 'Date'[Month Key], 'Date'[Month]),\n        CALCULATE(\n            COALESCE(CALCULATE([Sales Amount Base], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 1), CALCULATE([Sales Amount Base], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 2), CALCULATE([Sales Amount Base], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 3)))))\n\n-- measure [Quantity] (statement #2)\nIF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Month Key]), 'Date'[Month Key]))) || NOT (IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {1}),\n    [Quantity Base],\n    SUMX(SUMMARIZE('Date', 'Date'[Month Key], 'Date'[Month]),\n        CALCULATE(\n            COALESCE(CALCULATE([Quantity Base], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 1), CALCULATE([Quantity Base], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 2), CALCULATE([Quantity Base], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 3)))))\n\n-- measure [Cost Amount] (statement #2)\nIF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Month Key]), 'Date'[Month Key]))) || NOT (IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {1}),\n    [Cost Amount Base],\n    SUMX(SUMMARIZE('Date', 'Date'[Month Key], 'Date'[Month]),\n        CALCULATE(\n            COALESCE(CALCULATE([Cost Amount Base], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 1), CALCULATE([Cost Amount Base], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 2), CALCULATE([Cost Amount Base], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 3)))))",
+   "reason": null
+  }
+ },
+ {
+  "id": "SC11",
+  "category": "SCOPE leaf-grain calculation (quantity x unit cost per month and product)",
+  "mode": "script",
+  "fixture": "scope-demo",
+  "mdx": "SCOPE([Measures].[Cost Amount], [Version].[Version].&[1]);\n    SCOPE([Date].[Month].[Month].Members, [Product].[Product].[Product].Members);\n        THIS = [Measures].[Quantity] * [Measures].[Unit Cost];\n    END SCOPE;\nEND SCOPE;",
+  "pick": 0,
+  "why": "MD assigns the expression at month x product and aggregates those cells above; DAX iterates the month x product members in the filter context (SUMX over SUMMARIZE of key and caption columns) and evaluates the expression per member after context transition.",
+  "semantics": "Validated (docs/validation-scope-demo.md); other measures in the expression are their final (script) values, as in MD.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/mdx-scripting-scope",
+   "https://learn.microsoft.com/dax/sumx-function-dax"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure steps / calculation items (Cost Amount)",
+   "dax": "-- measure [Cost Amount] (statement #2)\nIF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Month Key]), 'Date'[Month Key]))) || NOT (IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {1}),\n    [Cost Amount Base],\n    SUMX(CROSSJOIN(SUMMARIZE('Date', 'Date'[Month Key], 'Date'[Month]), SUMMARIZE('Product', 'Product'[ProductKey], 'Product'[Product])),\n        CALCULATE(\n            [Quantity] * [Unit Cost])))",
+   "reason": null
+  }
+ },
+ {
+  "id": "SC12",
+  "category": "SCOPE null-out of one member",
+  "mode": "script",
+  "fixture": "scope-demo",
+  "mdx": "SCOPE([Measures].[Quantity], [Version].[Version].&[1], [Store].[Store].&[-1]);\n    THIS = NULL;\nEND SCOPE;",
+  "pick": 0,
+  "why": "THIS = NULL on a store member at the store granularity: SUMX over stores returns BLANK for that store, so regions and the total exclude it.",
+  "semantics": "Validated (docs/validation-scope-demo.md).",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/mdx-scripting-scope"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure steps / calculation items (Quantity)",
+   "dax": "-- measure [Quantity] (statement #1)\nIF(IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {1},\n    CALCULATE([Quantity Base], KEEPFILTERS(NOT 'Store'[StoreKey] IN {-1})),\n    [Quantity Base])",
+   "reason": null
+  }
+ },
+ {
+  "id": "SC13",
+  "category": "SCOPE grand total override with Sum(Except(...))",
+  "mode": "script",
+  "fixture": "scope-demo",
+  "mdx": "SCOPE([Measures].[Sales Amount], [Version].[Version].&[3], [Store].[Geography].[All]);\n    THIS = Sum(Except([Store].[Store].[Store].Members, {[Store].[Store].&[-1]}), [Measures].[Sales Amount]);\nEND SCOPE;",
+  "pick": 0,
+  "why": "The All member of the hierarchy is a cell condition (no level of the hierarchy current); Sum over the store members except one = the measure with the store attribute (and related attributes) overwritten and NOT key IN {...}.",
+  "semantics": "Validated (docs/validation-scope-demo.md). Equal for Sum/Count measures; other aggregates are refused.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/mdx-scripting-scope"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure steps / calculation items (Sales Amount)",
+   "dax": "-- measure [Sales Amount] (statement #1)\nIF(IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {3} && NOT (ISINSCOPE('Store'[Region]) || ((ISFILTERED('Store'[Region]) || ISFILTERED('Store'[Region Key])) && HASONEVALUE('Store'[Region]))) && NOT (ISINSCOPE('Store'[Store]) || ((ISFILTERED('Store'[Store]) || ISFILTERED('Store'[StoreKey])) && HASONEVALUE('Store'[Store]))),\n    CALCULATE([Sales Amount Base], REMOVEFILTERS('Store'), NOT 'Store'[StoreKey] IN {-1}),\n    [Sales Amount Base])",
+   "reason": null
+  }
+ },
+ {
+  "id": "SC14",
+  "category": "SCOPE detail suppression with FREEZE",
+  "mode": "script",
+  "fixture": "scope-demo",
+  "mdx": "SCOPE([Measures].[Cost Amount], [Version].[Version].&[1], [Store].[Store].[Store].Members);\n    FREEZE(([Measures].[Cost Amount], [Version].[Version].&[1], [Store].[Store].[All],\n            [Period View].[Period View].&[1]));\n    THIS = NULL;\nEND SCOPE;",
+  "pick": 0,
+  "why": "FREEZE keeps its cells at the step before it: the step returns the earlier step where the frozen subcube applies (version 1, store attribute not current) and BLANK at store level.",
+  "semantics": "Validated (docs/validation-scope-demo.md). The FREEZE must name the default member of a utility dimension and come before its assignments (otherwise refused, SC20/SC21).",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/mdx-scripting-freeze",
+   "https://learn.microsoft.com/sql/mdx/mdx-scripting-scope"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure steps / calculation items (Cost Amount)",
+   "dax": "-- measure [Cost Amount] (statement #2)\nIF(IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {1} && NOT (ISINSCOPE('Store'[Store]) || ((ISFILTERED('Store'[Store]) || ISFILTERED('Store'[StoreKey])) && HASONEVALUE('Store'[Store]))),\n    [Cost Amount Base],\n    IF(NOT (IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {1}),\n        [Cost Amount Base],\n        SUMX(SUMMARIZE('Store', 'Store'[StoreKey], 'Store'[Store]),\n            CALCULATE(\n                BLANK()))))",
+   "reason": null
+  }
+ },
+ {
+  "id": "SC15",
+  "category": "SCOPE alias of another version, nested scope on a year",
+  "mode": "script",
+  "fixture": "scope-demo",
+  "mdx": "SCOPE([Version].[Version].&[2], MeasureGroupMeasures(\"Sales\"));\n    SCOPE([Date].[Month].[Month].Members);\n        SCOPE([Date].[Year].&[2024]);\n            THIS = [Version].[Version].&[3];\n        END SCOPE;\n    END SCOPE;\nEND SCOPE;",
+  "pick": 0,
+  "why": "A nested SCOPE on the year resets the outer month level (MD attribute overwrite, measured on the cube): only the year cell is assigned; months keep their values, the total aggregates years.",
+  "semantics": "Validated (docs/validation-scope-demo.md). This is MD's behaviour, often not what the script author meant - the validation shows it per level.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/mdx-scripting-scope"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure steps / calculation items (Cost Amount, Quantity, Sales Amount)",
+   "dax": "-- measure [Sales Amount] (statement #3)\nIF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Year Key]), 'Date'[Year Key]))) || NOT (IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {2}),\n    [Sales Amount Base],\n    SUMX(SUMMARIZE('Date', 'Date'[Year Key], 'Date'[Year]),\n        CALCULATE(\n            IF(SELECTEDVALUE('Date'[Year Key]) IN {2024},\n                    CALCULATE([Sales Amount Base], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 3),\n                    [Sales Amount Base]))))\n\n-- measure [Quantity] (statement #3)\nIF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Year Key]), 'Date'[Year Key]))) || NOT (IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {2}),\n    [Quantity Base],\n    SUMX(SUMMARIZE('Date', 'Date'[Year Key], 'Date'[Year]),\n        CALCULATE(\n            IF(SELECTEDVALUE('Date'[Year Key]) IN {2024},\n                    CALCULATE([Quantity Base], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 3),\n                    [Quantity Base]))))\n\n-- measure [Cost Amount] (statement #3)\nIF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Year Key]), 'Date'[Year Key]))) || NOT (IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {2}),\n    [Cost Amount Base],\n    SUMX(SUMMARIZE('Date', 'Date'[Year Key], 'Date'[Year]),\n        CALCULATE(\n            IF(SELECTEDVALUE('Date'[Year Key]) IN {2024},\n                    CALCULATE([Cost Amount Base], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 3),\n                    [Cost Amount Base]))))",
+   "reason": null
+  }
+ },
+ {
+  "id": "SC16",
+  "category": "SCOPE condition on a related attribute",
+  "mode": "script",
+  "fixture": "scope-demo",
+  "mdx": "SCOPE([Version].[Version].&[2], [Measures].[Quantity]);\n    SCOPE([Product].[Product].[Product].Members);\n        THIS = IIF([Product].[Category].CurrentMember.Name = \"Garden\", [Measures].[Quantity], NULL);\n    END SCOPE;\nEND SCOPE;",
+  "pick": 0,
+  "why": "At product granularity the category of the product is current (SELECTEDVALUE after context transition); categories and the total aggregate the product cells.",
+  "semantics": "Validated (docs/validation-scope-demo.md).",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/mdx-scripting-scope"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure steps / calculation items (Quantity)",
+   "dax": "-- measure [Quantity] (statement #2)\nIF(NOT (IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {2}),\n    [Quantity Base],\n    SUMX(SUMMARIZE('Product', 'Product'[ProductKey], 'Product'[Product]),\n        CALCULATE(\n            IF(SELECTEDVALUE('Product'[Category]) = \"Garden\", [Quantity Base], BLANK()))))",
+   "reason": null
+  }
+ },
+ {
+  "id": "SC17",
+  "category": "Utility (time) dimension member -> calculation item",
+  "mode": "script",
+  "fixture": "scope-demo",
+  "mdx": "SCOPE([Period View].[Period View].&[2]);\n    SCOPE([Date].[Month].[Month].Members);\n        THIS = ([Period View].[Period View].&[1], ParallelPeriod([Date].[Calendar].[Year], 1,\n                [Date].[Calendar].CurrentMember));\n    END SCOPE;\nEND SCOPE;\nSCOPE([Period View].[Period View].&[3]);\n    THIS = Aggregate(PeriodsToDate([Date].[Calendar].[Year], [Date].[Calendar].CurrentMember),\n                     [Period View].[Period View].&[1]);\nEND SCOPE;\nSCOPE([Period View].[Period View].&[4]);\n    SCOPE([Date].[Month].[Month].Members);\n        THIS = ([Period View].[Period View].&[3], ParallelPeriod([Date].[Calendar].[Year], 1,\n                [Date].[Calendar].CurrentMember));\n    END SCOPE;\nEND SCOPE;\nSCOPE([Period View].[Period View].&[5]);\n    THIS = IIF(IsEmpty([Period View].[Period View].&[1]) OR IsEmpty([Period View].[Period View].&[2]), NULL,\n               [Period View].[Period View].&[1] - [Period View].[Period View].&[2]);\nEND SCOPE;\nSCOPE([Period View].[Period View].&[6]);\n    THIS = IIF(IsEmpty([Period View].[Period View].&[2]), NULL,\n               ([Period View].[Period View].&[1] - [Period View].[Period View].&[2]) / [Period View].[Period View].&[2]);\n    FORMAT_STRING(THIS) = \"0.0%\";\nEND SCOPE;",
+  "pick": 0,
+  "why": "The dimension has data only on its default member (check_sql.py), so it becomes a calculation group with the same table and column name; each member is an item: Current = SELECTEDMEASURE(), Prior Year = month-grain ParallelPeriod aggregated above the month, YTD = DATESYTD, variances reference other items.",
+  "semantics": "Validated (docs/validation-scope-demo.md). MDX PeriodsToDate at the All member is empty while DATESYTD returns the last year; a period-to-date that ends at a month or year end equals the whole period in DAX (see the validation).",
+  "sources": [
+   "https://learn.microsoft.com/analysis-services/tabular-models/calculation-groups",
+   "https://learn.microsoft.com/sql/mdx/mdx-scripting-scope"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure steps / calculation items (calculation item (Period View))",
+   "dax": "-- calculation item Period View[Prior Year]\nSWITCH(TRUE(),\n    ISSELECTEDMEASURE([Unit Cost]), IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Month Key]), 'Date'[Month Key]))),\n        IF(ISSELECTEDMEASURE([Unit Cost]), SELECTEDMEASURE()),\n        MAXX(SUMMARIZE('Date', 'Date'[Month Key], 'Date'[Month]),\n            CALCULATE(\n                VAR AtYear =\n                    (ISINSCOPE('Date'[Year]) || ((ISFILTERED('Date'[Year]) || ISFILTERED('Date'[Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Year])) && HASONEVALUE('Date'[Year])))\n                VAR AtQuarter =\n                    (ISINSCOPE('Date'[Quarter]) || ((ISFILTERED('Date'[Quarter]) || ISFILTERED('Date'[Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Quarter])) && HASONEVALUE('Date'[Quarter])))\n                VAR AtMonth =\n                    (ISINSCOPE('Date'[Month]) || ((ISFILTERED('Date'[Month]) || ISFILTERED('Date'[Month Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month])) && HASONEVALUE('Date'[Month])))\n                VAR AtDate =\n                    (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))\n                RETURN\n                    IF((AtYear || AtQuarter || AtMonth || AtDate), IF(ISEMPTY(DATEADD('Date'[Date ValueColumn], -1, YEAR)), BLANK(), CALCULATE(SELECTEDMEASURE(), 'Period View'[Period View] = \"Current\", DATEADD('Date'[Date ValueColumn], -1, YEAR))))))),\n    IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Month Key]), 'Date'[Month Key]))),\n        IF(ISSELECTEDMEASURE([Unit Cost]), SELECTEDMEASURE()),\n        SUMX(SUMMARIZE('Date', 'Date'[Month Key], 'Date'[Month]),\n            CALCULATE(\n                VAR AtYear =\n                    (ISINSCOPE('Date'[Year]) || ((ISFILTERED('Date'[Year]) || ISFILTERED('Date'[Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Year])) && HASONEVALUE('Date'[Year])))\n                VAR AtQuarter =\n                    (ISINSCOPE('Date'[Quarter]) || ((ISFILTERED('Date'[Quarter]) || ISFILTERED('Date'[Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Quarter])) && HASONEVALUE('Date'[Quarter])))\n                VAR AtMonth =\n                    (ISINSCOPE('Date'[Month]) || ((ISFILTERED('Date'[Month]) || ISFILTERED('Date'[Month Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month])) && HASONEVALUE('Date'[Month])))\n                VAR AtDate =\n                    (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))\n                RETURN\n                    IF((AtYear || AtQuarter || AtMonth || AtDate), IF(ISEMPTY(DATEADD('Date'[Date ValueColumn], -1, YEAR)), BLANK(), CALCULATE(SELECTEDMEASURE(), 'Period View'[Period View] = \"Current\", DATEADD('Date'[Date ValueColumn], -1, YEAR))))))))",
+   "reason": null
+  }
+ },
+ {
+  "id": "SC18",
+  "category": "SCOPE null-out of a subtree (Descendants)",
+  "mode": "script",
+  "fixture": "scope-demo",
+  "mdx": "SCOPE([Measures].[Quantity], [Version].[Version].&[3], Descendants([Product].[Products].[Category].&[3]));\n    THIS = NULL;\nEND SCOPE;",
+  "pick": 0,
+  "why": "THIS = NULL on Descendants(member) for a Sum measure = the previous step with KEEPFILTERS(NOT <member column> IN {...}).",
+  "semantics": "Validated (docs/validation-scope-demo.md). Refused for non-additive measures and when combined with other member restrictions.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/mdx-scripting-scope",
+   "https://learn.microsoft.com/dax/keepfilters-function-dax"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure steps / calculation items (Quantity)",
+   "dax": "-- measure [Quantity] (statement #1)\nIF(IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {3}, CALCULATE([Quantity Base], KEEPFILTERS(NOT 'Product'[Category Key] IN {3})), [Quantity Base])",
+   "reason": null
+  }
+ },
+ {
+  "id": "SC19",
+  "category": "SCOPE reading cells that a later assignment changes",
+  "mode": "script",
+  "fixture": "scope-demo",
+  "mdx": "SCOPE([Version].[Version].&[1], [Measures].[Quantity]);\n    THIS = [Version].[Version].&[2];\nEND SCOPE;\nSCOPE([Version].[Version].&[2], [Measures].[Quantity]);\n    THIS = 0;\nEND SCOPE;",
+  "pick": 0,
+  "why": "MD resolves the read of version 2 at the final script state (after the second block); a DAX step can only read the earlier step of the same measure, so the converter refuses instead of returning other numbers.",
+  "semantics": "Refused (script order dependency). Reorder the script so reads come after the writes, or rewrite by hand.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/mdx-scripting-scope"
+  ],
+  "expected": {
+   "class": "C",
+   "status": "manual",
+   "target": "measure",
+   "dax": null,
+   "reason": "[Quantity]: reads cells of the same measure that a later assignment (statement #4) may change (script order dependency)"
+  }
+ },
+ {
+  "id": "SC20",
+  "category": "FREEZE on every member of a utility dimension",
+  "mode": "script",
+  "fixture": "scope-demo",
+  "mdx": "SCOPE([Measures].[Cost Amount], [Store].[Store].[Store].Members);\n    FREEZE(([Measures].[Cost Amount], [Store].[Store].[All]));\n    THIS = NULL;\nEND SCOPE;\nSCOPE([Period View].[Period View].&[2]);\n    THIS = ([Period View].[Period View].&[1], ParallelPeriod([Date].[Calendar].[Year], 1, [Date].[Calendar].CurrentMember));\nEND SCOPE;",
+  "pick": 0,
+  "why": "Measured on MD: a FREEZE that does not name the default member of the utility dimension also pins the time-calculation cells of the frozen subcube (pass order); calculation items cannot reproduce that.",
+  "semantics": "Refused with the reason; naming the default member in the FREEZE makes it convertible (SC14).",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/mdx-scripting-freeze"
+  ],
+  "expected": {
+   "class": "C",
+   "status": "manual",
+   "target": "measure",
+   "dax": null,
+   "reason": "FREEZE on cells of every member of [Period View]: MD also pins the values of the frozen cells in its other members (time calculations) by script pass order; restrict the FREEZE to the default member &[1] or rewrite by hand; [Cost Amount]: a SCOPE that may assign it is not convertible (see its reason)"
+  }
+ },
+ {
+  "id": "SC21",
+  "category": "Assignment after the utility-dimension assignments",
+  "mode": "script",
+  "fixture": "scope-demo",
+  "mdx": "SCOPE([Period View].[Period View].&[2]);\n    THIS = ([Period View].[Period View].&[1], ParallelPeriod([Date].[Calendar].[Year], 1, [Date].[Calendar].CurrentMember));\nEND SCOPE;\nSCOPE([Measures].[Quantity], [Store].[Store].&[-1]);\n    THIS = NULL;\nEND SCOPE;",
+  "pick": 1,
+  "why": "Measured on MD: a later assignment that does not name the default member of the utility dimension also overwrites the time calculations of the measure (pass order); DAX applies calculation items on top of the measure.",
+  "semantics": "Refused; move the assignment before the utility assignments.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/mdx-scripting-scope"
+  ],
+  "expected": {
+   "class": "C",
+   "status": "manual",
+   "target": "measure",
+   "dax": null,
+   "reason": "[Quantity]: assignment after the [Period View] assignments: in MD it also overwrites the time calculations of the measure (pass order); move it before them"
+  }
+ },
+ {
+  "id": "SC22",
+  "category": "SCOPE with a member range",
+  "mode": "script",
+  "fixture": "scope-demo",
+  "mdx": "SCOPE([Measures].[Quantity], [Date].[Year].&[2025] : NULL);\n    THIS = 0;\nEND SCOPE;",
+  "pick": 0,
+  "why": "Member ranges are not mapped yet (open-ended ranges depend on member order and future members).",
+  "semantics": "Refused with the reason (the Adventure Works quota allocation uses this form).",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/mdx-scripting-scope"
+  ],
+  "expected": {
+   "class": "C",
+   "status": "manual",
+   "target": "measure",
+   "dax": null,
+   "reason": "member range (A : B) in a SCOPE (in SCOPE([Measures].[Quantity], [Date].[Year].&[2025] : NULL))"
+  }
+ },
+ {
+  "id": "KP01",
+  "category": "KPI with measure value and goal",
+  "mode": "kpi",
+  "mdx": "",
+  "why": "KPI value measure gets a TOM KPI; the goal expression becomes a hidden helper measure referenced by targetExpression and by KPIGoal() in the status.",
+  "semantics": "Graphic names are carried over unverified; parent KPI / weight / current time member are dropped.",
+  "sources": [
+   "https://learn.microsoft.com/dotnet/api/microsoft.analysisservices.tabular.kpi",
+   "https://learn.microsoft.com/analysis-services/comparing-tabular-and-multidimensional-solutions-ssas"
+  ],
+  "kpi": {
+   "name": "Channel Revenue",
+   "value": "[Measures].[Reseller Sales Amount]",
+   "goal": "[Measures].[Sales Amount Quota]",
+   "status": "Case When KpiValue(\"Channel Revenue\") / KpiGoal(\"Channel Revenue\") > 1 Then 1 When KpiValue(\"Channel Revenue\") / KpiGoal(\"Channel Revenue\") >= .85 Then 0 Else -1 End",
+   "status_graphic": "Cylinder"
+  },
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "kpi",
+   "dax": "SWITCH(TRUE(),\n    CONVERT([Reseller Sales Amount], DOUBLE) / [Channel Revenue Goal] > 1, 1,\n    CONVERT([Reseller Sales Amount], DOUBLE) / [Channel Revenue Goal] >= .85, 0,\n    -1)",
+   "reason": null
+  }
+ },
+ {
+  "id": "KP02",
+  "category": "KPI with tuple value",
+  "mode": "kpi",
+  "mdx": "",
+  "why": "A value that is an expression gets its own measure (KPI name).",
+  "semantics": "Same as CM07 for the parent-child member.",
+  "sources": [
+   "https://learn.microsoft.com/dotnet/api/microsoft.analysisservices.tabular.kpi",
+   "https://learn.microsoft.com/dax/pathcontains-function-dax"
+  ],
+  "kpi": {
+   "name": "Net Income",
+   "value": "// Account 47 = Net Income\n([Account].[Accounts].&[47], [Scenario].[Scenario].&[1], [Measures].[Amount])",
+   "goal": "([Account].[Accounts].&[47], [Scenario].[Scenario].&[2], [Measures].[Amount])",
+   "status": "Case When KpiValue(\"Net Income\") / KpiGoal(\"Net Income\") >= .95 Then 1 Else -1 End"
+  },
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "kpi",
+   "dax": "SWITCH(TRUE(),\n    CONVERT([Net Income], DOUBLE) / [Net Income Goal] >= .95, 1,\n    -1)",
+   "reason": null
+  }
+ },
+ {
+  "id": "KP03",
+  "category": "KPI goal depending on the current measure",
+  "mode": "kpi",
+  "mdx": "",
+  "why": "IsEmpty(ParallelPeriod(...)) without a measure depends on the measure of the cell; a KPI goal measure has none -> refused (class C).",
+  "semantics": "-",
+  "sources": [
+   "https://learn.microsoft.com/dotnet/api/microsoft.analysisservices.tabular.kpi"
+  ],
+  "kpi": {
+   "name": "Revenue",
+   "value": "[Measures].[Sales Amount]",
+   "goal": "Case When IsEmpty(ParallelPeriod([Date].[Fiscal].[Fiscal Year], 1, [Date].[Fiscal].CurrentMember)) Then [Measures].[Sales Amount] Else 1.15 * ([Measures].[Sales Amount], ParallelPeriod([Date].[Fiscal].[Fiscal Year], 1, [Date].[Fiscal].CurrentMember)) End",
+   "status": "Case When KpiValue(\"Revenue\") / KpiGoal(\"Revenue\") > 1 Then 1 Else -1 End"
+  },
+  "expected": {
+   "class": "C",
+   "status": "manual",
+   "target": "kpi",
+   "dax": null,
+   "reason": "goal or status not translatable"
+  }
+ },
+ {
+  "id": "BM01",
+  "category": "bare Measures name",
+  "mode": "member",
+  "mdx": "Measures.[Internet Sales Amount] - Measures.[Internet Total Product Cost]",
+  "why": "Measures.[X] without brackets around Measures is the same member as [Measures].[X].",
+  "semantics": "Identical to CM01; only the spelling of the path differs.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/prevmember-mdx",
+   "https://learn.microsoft.com/sql/mdx/parallelperiod-mdx"
+  ],
+  "expected": {
+   "class": "A",
+   "status": "converted",
+   "target": "measure",
+   "dax": "[Internet Sales Amount] - [Internet Total Product Cost]",
+   "reason": null
+  }
+ },
+ {
+  "id": "BM02",
+  "category": "bare Measures name",
+  "mode": "member",
+  "mdx": "(Measures.[Internet Sales Amount], [Date].[Calendar].CurrentMember.PrevMember)",
+  "why": "Bare Measures inside a tuple with time navigation.",
+  "semantics": "Same as the bracketed tuple.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/prevmember-mdx",
+   "https://learn.microsoft.com/sql/mdx/parallelperiod-mdx"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure",
+   "dax": "VAR AtDate =\n    (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))\nVAR AtMonthName =\n    (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name])))\nVAR AtCalendarQuarter =\n    (ISINSCOPE('Date'[Calendar Quarter]) || ((ISFILTERED('Date'[Calendar Quarter]) || ISFILTERED('Date'[Calendar Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Quarter])) && HASONEVALUE('Date'[Calendar Quarter])))\nVAR AtCalendarSemester =\n    (ISINSCOPE('Date'[Calendar Semester]) || ((ISFILTERED('Date'[Calendar Semester]) || ISFILTERED('Date'[Calendar Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Semester])) && HASONEVALUE('Date'[Calendar Semester])))\nVAR AtCalendarYear =\n    (ISINSCOPE('Date'[Calendar Year]) || ((ISFILTERED('Date'[Calendar Year]) || ISFILTERED('Date'[Calendar Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Year])) && HASONEVALUE('Date'[Calendar Year])))\nRETURN\n    SWITCH(TRUE(),\n        AtDate, CALCULATE([Internet Sales Amount], DATEADD('Date'[Date ValueColumn], -1, DAY)),\n        AtMonthName, CALCULATE([Internet Sales Amount], DATEADD('Date'[Date ValueColumn], -1, MONTH)),\n        AtCalendarQuarter, CALCULATE([Internet Sales Amount], DATEADD('Date'[Date ValueColumn], -1, QUARTER)),\n        AtCalendarSemester, CALCULATE([Internet Sales Amount], DATEADD('Date'[Date ValueColumn], -6, MONTH)),\n        AtCalendarYear, CALCULATE([Internet Sales Amount], DATEADD('Date'[Date ValueColumn], -1, YEAR)),\n        BLANK())",
+   "reason": null
+  }
+ },
+ {
+  "id": "BM03",
+  "category": "bare Measures name",
+  "mode": "member",
+  "mdx": "(Measures.[Internet Sales Amount], Date.[Calendar].[Calendar Year].&[2013])",
+  "why": "A bare dimension name (Date.[Calendar]) starts a member path like [Date].[Calendar].",
+  "semantics": "Same as the bracketed member.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/prevmember-mdx",
+   "https://learn.microsoft.com/sql/mdx/parallelperiod-mdx"
+  ],
+  "expected": {
+   "class": "A",
+   "status": "converted",
+   "target": "measure",
+   "dax": "CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Year Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Semester Sort], 'Date'[Calendar Week], 'Date'[Calendar Week Key], 'Date'[Calendar Week Sort], 'Date'[Date], 'Date'[Date Sort], 'Date'[DateKey], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort]), 'Date'[Calendar Year Key] = 2013)",
+   "reason": null
+  }
+ },
+ {
+  "id": "BM04",
+  "category": "bare Measures name",
+  "mode": "member",
+  "mdx": "Measures.NoSuchMeasure * 2",
+  "why": "Counterexample: a bare name after Measures that is no measure stays a placeholder (no guessing).",
+  "semantics": "-",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/prevmember-mdx",
+   "https://learn.microsoft.com/sql/mdx/parallelperiod-mdx"
+  ],
+  "expected": {
+   "class": "C",
+   "status": "manual",
+   "target": "measure",
+   "dax": null,
+   "reason": "unknown measure [NoSuchMeasure]"
+  }
+ },
+ {
+  "id": "BM05",
+  "category": "bare Measures name",
+  "mode": "member",
+  "mdx": "(Measures.[Internet Sales Amount], Nodim.[Calendar].CurrentMember)",
+  "why": "Counterexample: a bare name that is no dimension stays a placeholder.",
+  "semantics": "-",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/prevmember-mdx",
+   "https://learn.microsoft.com/sql/mdx/parallelperiod-mdx"
+  ],
+  "expected": {
+   "class": "C",
+   "status": "manual",
+   "target": "measure",
+   "dax": null,
+   "reason": "unknown dimension [Nodim]"
+  }
+ },
+ {
+  "id": "YP01",
+  "category": "YTD(ParallelPeriod)",
+  "mode": "member",
+  "mdx": "Sum(YTD(ParallelPeriod([Date].[Calendar].[Calendar Year], 1, [Date].[Calendar].CurrentMember)), [Measures].[Internet Sales Amount])",
+  "why": "Year-to-date of the same period one year back = DATESYTD over the dates shifted one year back.",
+  "semantics": "Equal for complete calendar periods (same limit as DATEADD for ParallelPeriod); the ISINSCOPE gate keeps the empty result above the year level.",
+  "sources": [
+   "https://learn.microsoft.com/dax/datesytd-function-dax",
+   "https://learn.microsoft.com/dax/dateadd-function-dax",
+   "https://learn.microsoft.com/sql/mdx/ytd-mdx"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure",
+   "dax": "VAR AtCalendarYear =\n    (ISINSCOPE('Date'[Calendar Year]) || ((ISFILTERED('Date'[Calendar Year]) || ISFILTERED('Date'[Calendar Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Year])) && HASONEVALUE('Date'[Calendar Year])))\nVAR AtCalendarSemester =\n    (ISINSCOPE('Date'[Calendar Semester]) || ((ISFILTERED('Date'[Calendar Semester]) || ISFILTERED('Date'[Calendar Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Semester])) && HASONEVALUE('Date'[Calendar Semester])))\nVAR AtCalendarQuarter =\n    (ISINSCOPE('Date'[Calendar Quarter]) || ((ISFILTERED('Date'[Calendar Quarter]) || ISFILTERED('Date'[Calendar Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Quarter])) && HASONEVALUE('Date'[Calendar Quarter])))\nVAR AtMonthName =\n    (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name])))\nVAR AtDate =\n    (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))\nRETURN\n    IF((((ISINSCOPE('Date'[Calendar Year]) || ((ISFILTERED('Date'[Calendar Year]) || ISFILTERED('Date'[Calendar Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Year])) && HASONEVALUE('Date'[Calendar Year]))) || (ISINSCOPE('Date'[Calendar Semester]) || ((ISFILTERED('Date'[Calendar Semester]) || ISFILTERED('Date'[Calendar Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Semester])) && HASONEVALUE('Date'[Calendar Semester]))) || (ISINSCOPE('Date'[Calendar Quarter]) || ((ISFILTERED('Date'[Calendar Quarter]) || ISFILTERED('Date'[Calendar Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Quarter])) && HASONEVALUE('Date'[Calendar Quarter]))) || (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name]))) || (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))) && ((ISINSCOPE('Date'[Calendar Year]) || ((ISFILTERED('Date'[Calendar Year]) || ISFILTERED('Date'[Calendar Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Year])) && HASONEVALUE('Date'[Calendar Year]))) || (ISINSCOPE('Date'[Calendar Semester]) || ((ISFILTERED('Date'[Calendar Semester]) || ISFILTERED('Date'[Calendar Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Semester])) && HASONEVALUE('Date'[Calendar Semester]))) || (ISINSCOPE('Date'[Calendar Quarter]) || ((ISFILTERED('Date'[Calendar Quarter]) || ISFILTERED('Date'[Calendar Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Quarter])) && HASONEVALUE('Date'[Calendar Quarter]))) || (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name]))) || (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date]))))), CALCULATE([Internet Sales Amount], DATESYTD(DATEADD('Date'[Date ValueColumn], -1, YEAR))))",
+   "reason": null
+  }
+ },
+ {
+  "id": "YP02",
+  "category": "YTD(ParallelPeriod)",
+  "mode": "member",
+  "mdx": "Sum(YTD(ParallelPeriod([Date].[Fiscal].[Fiscal Year], 1, [Date].[Fiscal].CurrentMember)), [Measures].[Internet Sales Amount])",
+  "why": "Counterexample: MDX Ytd works on a Years level; the fiscal hierarchy has FiscalYears only, so the period start is not defined.",
+  "semantics": "-",
+  "sources": [
+   "https://learn.microsoft.com/dax/datesytd-function-dax",
+   "https://learn.microsoft.com/dax/dateadd-function-dax",
+   "https://learn.microsoft.com/sql/mdx/ytd-mdx"
+  ],
+  "expected": {
+   "class": "C",
+   "status": "manual",
+   "target": "measure",
+   "dax": null,
+   "reason": "YTD() on a hierarchy without a level of type Years (MDX Ytd needs it; the model has none, so the period start is not defined)"
+  }
+ },
+ {
+  "id": "YP03",
+  "category": "YTD(ParallelPeriod)",
+  "mode": "member",
+  "mdx": "Sum(YTD(ParallelPeriod([Date].[Calendar].[Calendar Year])), [Measures].[Internet Sales Amount])",
+  "why": "Counterexample: ParallelPeriod without the member argument (default member) is not assumed to be CurrentMember.",
+  "semantics": "-",
+  "sources": [
+   "https://learn.microsoft.com/dax/datesytd-function-dax",
+   "https://learn.microsoft.com/dax/dateadd-function-dax",
+   "https://learn.microsoft.com/sql/mdx/ytd-mdx"
+  ],
+  "expected": {
+   "class": "C",
+   "status": "manual",
+   "target": "measure",
+   "dax": null,
+   "reason": "ParallelPeriod without all three arguments inside YTD()"
+  }
+ },
+ {
+  "id": "YP04",
+  "category": "YTD(ParallelPeriod)",
+  "mode": "member",
+  "mdx": "Sum(YTD(ParallelPeriod([Date].[Calendar].[Calendar Year], 1, [Date].[Calendar].CurrentMember)), [Measures].[Internet Sales Amount])",
+  "spec_patch": {
+   "time_shift": "positional"
+  },
+  "why": "Counterexample: with --time-shift positional there is no date function to shift.",
+  "semantics": "-",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/prevmember-mdx",
+   "https://learn.microsoft.com/sql/mdx/parallelperiod-mdx"
+  ],
+  "expected": {
+   "class": "C",
+   "status": "manual",
+   "target": "measure",
+   "dax": null,
+   "reason": "YTD() of a ParallelPeriod with --time-shift positional"
+  }
+ },
+ {
+  "id": "RL01",
+  "category": "time on a role of the shared date table",
+  "mode": "member",
+  "mdx": "Sum(YTD([Date].[Calendar].CurrentMember), [Measures].[Internet Sales Amount])",
+  "spec_patch": {
+   "date": null,
+   "date_roles": {
+    "Date": {
+     "table": "Date",
+     "column": "Date ValueColumn",
+     "fiscal_year_end": null,
+     "id": "Date"
+    }
+   }
+  },
+  "why": "No cube dimension carries the name of the Time dimension (WWI, Packt): the date table is shared by roles. A role is navigated when the measure's fact table reaches the date table through that role's active relationship.",
+  "semantics": "The filter on the shared date table acts through the active relationship = the role. Filters on other roles of the same table are independent in MDX but share the columns in the model.",
+  "sources": [
+   "https://learn.microsoft.com/dax/datesytd-function-dax",
+   "https://learn.microsoft.com/dax/dateadd-function-dax",
+   "https://learn.microsoft.com/sql/mdx/ytd-mdx"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure",
+   "dax": "VAR AtCalendarYear =\n    (ISINSCOPE('Date'[Calendar Year]) || ((ISFILTERED('Date'[Calendar Year]) || ISFILTERED('Date'[Calendar Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Year])) && HASONEVALUE('Date'[Calendar Year])))\nVAR AtCalendarSemester =\n    (ISINSCOPE('Date'[Calendar Semester]) || ((ISFILTERED('Date'[Calendar Semester]) || ISFILTERED('Date'[Calendar Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Semester])) && HASONEVALUE('Date'[Calendar Semester])))\nVAR AtCalendarQuarter =\n    (ISINSCOPE('Date'[Calendar Quarter]) || ((ISFILTERED('Date'[Calendar Quarter]) || ISFILTERED('Date'[Calendar Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Quarter])) && HASONEVALUE('Date'[Calendar Quarter])))\nVAR AtMonthName =\n    (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name])))\nVAR AtDate =\n    (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))\nRETURN\n    IF(((ISINSCOPE('Date'[Calendar Year]) || ((ISFILTERED('Date'[Calendar Year]) || ISFILTERED('Date'[Calendar Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Year])) && HASONEVALUE('Date'[Calendar Year]))) || (ISINSCOPE('Date'[Calendar Semester]) || ((ISFILTERED('Date'[Calendar Semester]) || ISFILTERED('Date'[Calendar Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Semester])) && HASONEVALUE('Date'[Calendar Semester]))) || (ISINSCOPE('Date'[Calendar Quarter]) || ((ISFILTERED('Date'[Calendar Quarter]) || ISFILTERED('Date'[Calendar Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Quarter])) && HASONEVALUE('Date'[Calendar Quarter]))) || (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name]))) || (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))), CALCULATE([Internet Sales Amount], DATESYTD('Date'[Date ValueColumn])))",
+   "reason": null
+  }
+ },
+ {
+  "id": "RL02",
+  "category": "time on a role of the shared date table",
+  "mode": "member",
+  "mdx": "Sum(YTD([Date].[Calendar].CurrentMember), [Measures].[Internet Sales Amount])",
+  "spec_patch": {
+   "date": null,
+   "date_roles": {
+    "Date": {
+     "table": "Date",
+     "column": "Date ValueColumn",
+     "fiscal_year_end": null,
+     "id": "Date"
+    }
+   },
+   "active_rel": [
+    "internet sales|ship date"
+   ]
+  },
+  "why": "Counterexample: the fact table reaches the date table through another role, so a date filter would act through the wrong date.",
+  "semantics": "-",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/prevmember-mdx",
+   "https://learn.microsoft.com/sql/mdx/parallelperiod-mdx"
+  ],
+  "expected": {
+   "class": "C",
+   "status": "manual",
+   "target": "measure",
+   "dax": null,
+   "reason": "measure [Internet Sales Amount] does not reach the shared table through the active relationship of [Date] (fact table Internet Sales); a filter would act through another role or not at all"
+  }
+ },
+ {
+  "id": "RL03",
+  "category": "time on a role of the shared date table",
+  "mode": "member",
+  "mdx": "([Measures].[Calc Test], [Date].[Calendar].CurrentMember.PrevMember)",
+  "spec_patch": {
+   "date": null,
+   "date_roles": {
+    "Date": {
+     "table": "Date",
+     "column": "Date ValueColumn",
+     "fiscal_year_end": null,
+     "id": "Date"
+    }
+   },
+   "measures": {
+    "Calc Test": {
+     "name": "Calc Test",
+     "aggregate": null,
+     "table": "Internet Sales"
+    }
+   }
+  },
+  "why": "Counterexample: time navigation over a calculated measure on a role: its relationship to the date table is not known.",
+  "semantics": "-",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/prevmember-mdx",
+   "https://learn.microsoft.com/sql/mdx/parallelperiod-mdx"
+  ],
+  "expected": {
+   "class": "C",
+   "status": "manual",
+   "target": "measure",
+   "dax": null,
+   "reason": "[Date] is a role of a shared date table and the expression uses the calculated measure or KPI [Calc Test] (its relationship to the table is not known)"
+  }
+ },
+ {
+  "id": "RL04",
+  "category": "time on a role of the shared date table",
+  "mode": "member",
+  "mdx": "Sum(YTD([Date].[Calendar].CurrentMember), [Measures].[Internet Sales Amount])",
+  "spec_patch": {
+   "date": null,
+   "date_roles": {
+    "Date": {
+     "table": "Date",
+     "column": null,
+     "fiscal_year_end": null,
+     "id": "Date"
+    }
+   }
+  },
+  "why": "Counterexample: a role of a dimension that is not of type Time has no date column and no level types (WWI): YTD/ParallelPeriod boundaries cannot be derived.",
+  "semantics": "-",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/prevmember-mdx",
+   "https://learn.microsoft.com/sql/mdx/parallelperiod-mdx"
+  ],
+  "expected": {
+   "class": "C",
+   "status": "manual",
+   "target": "measure",
+   "dax": null,
+   "reason": "time navigation on [Date]: the dimension is not of type Time, so the model has no date column (and its levels carry no time type: Years, Quarters, ...); the period boundaries of YTD/ParallelPeriod cannot be derived"
+  }
+ },
+ {
+  "id": "SN01",
+  "category": "StrToMember(Format(Now()))",
+  "mode": "member",
+  "mdx": "([Measures].[Internet Sales Amount], StrToMember(\"[Date].[Calendar].[Calendar Year].&[\" + Format(Now(), \"yyyy\") + \"]\")) * 1.10",
+  "why": "The year member selected by the current date = key equal to YEAR(TODAY()). Both are evaluated when the query runs.",
+  "semantics": "MDX errors when no member has the key (e.g. data ends before the current year), DAX returns BLANK; TODAY() is the server clock (SSAS) or UTC (Power BI service).",
+  "sources": [
+   "https://learn.microsoft.com/dax/today-function-dax",
+   "https://learn.microsoft.com/dax/year-function-dax",
+   "https://learn.microsoft.com/sql/mdx/strtomember-mdx",
+   "https://learn.microsoft.com/sql/mdx/now-mdx"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure",
+   "dax": "CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Year Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Semester Sort], 'Date'[Calendar Week], 'Date'[Calendar Week Key], 'Date'[Calendar Week Sort], 'Date'[Date], 'Date'[Date Sort], 'Date'[DateKey], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort]), 'Date'[Calendar Year Key] = YEAR(TODAY())) * 1.10",
+   "reason": null
+  }
+ },
+ {
+  "id": "SN02",
+  "category": "StrToMember(Format(Now()))",
+  "mode": "member",
+  "mdx": "([Measures].[Internet Sales Amount], StrToMember(\"[Date].[Calendar].[Calendar Year].&[\" + Format(DateAdd(\"yyyy\", -1, Now()), \"yyyy\") + \"]\"))",
+  "why": "Last year's member: DateAdd with yyyy shifts by years = EDATE(-12 months).",
+  "semantics": "As SN01.",
+  "sources": [
+   "https://learn.microsoft.com/dax/today-function-dax",
+   "https://learn.microsoft.com/dax/year-function-dax",
+   "https://learn.microsoft.com/sql/mdx/strtomember-mdx",
+   "https://learn.microsoft.com/sql/mdx/now-mdx"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure",
+   "dax": "CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Year Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Semester Sort], 'Date'[Calendar Week], 'Date'[Calendar Week Key], 'Date'[Calendar Week Sort], 'Date'[Date], 'Date'[Date Sort], 'Date'[DateKey], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort]), 'Date'[Calendar Year Key] = YEAR(EDATE(TODAY(), -12)))",
+   "reason": null
+  }
+ },
+ {
+  "id": "SN03",
+  "category": "StrToMember(Format(Now()))",
+  "mode": "member",
+  "mdx": "([Measures].[Internet Sales Amount], StrToMember(\"[Date].[Calendar].[Calendar Year].&[\" + Format(DateAdd(\"y\", -1, Now()), \"yyyy\") + \"]\"))",
+  "why": "VBA interval \"y\" is the day of the year: DateAdd(\"y\", -1, Now()) is yesterday. Converted as written (and flagged), not as the likely intended \"a year back\".",
+  "semantics": "As SN01; the year differs from the current one only on 1 January.",
+  "sources": [
+   "https://learn.microsoft.com/dax/today-function-dax",
+   "https://learn.microsoft.com/dax/year-function-dax",
+   "https://learn.microsoft.com/sql/mdx/strtomember-mdx",
+   "https://learn.microsoft.com/sql/mdx/now-mdx"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure",
+   "dax": "CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Year Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Semester Sort], 'Date'[Calendar Week], 'Date'[Calendar Week Key], 'Date'[Calendar Week Sort], 'Date'[Date], 'Date'[Date Sort], 'Date'[DateKey], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort]), 'Date'[Calendar Year Key] = YEAR((TODAY() - 1)))",
+   "reason": null
+  }
+ },
+ {
+  "id": "SN04",
+  "category": "StrToMember(Format(Now()))",
+  "mode": "member",
+  "mdx": "([Measures].[Internet Sales Amount], StrToMember(\"[Date].[Calendar].[Calendar Year].&[\" + Format(Now(), \"yy\") + \"]\"))",
+  "why": "Counterexample: a two-digit year format does not produce the member key.",
+  "semantics": "-",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/prevmember-mdx",
+   "https://learn.microsoft.com/sql/mdx/parallelperiod-mdx"
+  ],
+  "expected": {
+   "class": "C",
+   "status": "manual",
+   "target": "measure",
+   "dax": null,
+   "reason": "StrToMember over a string that is not <member prefix> + Format(date, \"yyyy\") + ]"
+  }
+ },
+ {
+  "id": "SN05",
+  "category": "StrToMember(Format(Now()))",
+  "mode": "member",
+  "mdx": "([Measures].[Internet Sales Amount], StrToMember(\"[Date].[Calendar].[Calendar Semester].&[\" + Format(Now(), \"yyyy\") + \"]\"))",
+  "why": "Counterexample: the attribute key is not numeric, so the key cannot equal YEAR().",
+  "semantics": "-",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/prevmember-mdx",
+   "https://learn.microsoft.com/sql/mdx/parallelperiod-mdx"
+  ],
+  "expected": {
+   "class": "C",
+   "status": "manual",
+   "target": "measure",
+   "dax": null,
+   "reason": "StrToMember(Format(Now())) needs a member given by a numeric key (.&[yyyy])"
+  }
+ },
+ {
+  "id": "SN06",
+  "category": "StrToMember(Format(Now()))",
+  "mode": "member",
+  "mdx": "([Measures].[Internet Sales Amount], StrToMember(\"[Date].[Calendar].[Calendar Year].&[\" + Format(Now(), \"yyyy\") + \"]\", CONSTRAINED))",
+  "why": "Counterexample: StrToMember with a flag argument is not assumed to behave the same.",
+  "semantics": "-",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/prevmember-mdx",
+   "https://learn.microsoft.com/sql/mdx/parallelperiod-mdx"
+  ],
+  "expected": {
+   "class": "C",
+   "status": "manual",
+   "target": "measure",
+   "dax": null,
+   "reason": "StrToMember with a flag argument"
+  }
+ },
+ {
+  "id": "SN07",
+  "category": "StrToMember(Format(Now()))",
+  "mode": "member",
+  "mdx": "([Measures].[Internet Sales Amount], StrToMember(\"[Date].[Calendar].[Calendar Year].&[\" + Format(Now(), \"yyyy\") + \"0]\"))",
+  "why": "Counterexample: a suffix other than the closing bracket changes the key; not matched.",
+  "semantics": "-",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/prevmember-mdx",
+   "https://learn.microsoft.com/sql/mdx/parallelperiod-mdx"
+  ],
+  "expected": {
+   "class": "C",
+   "status": "manual",
+   "target": "measure",
+   "dax": null,
+   "reason": "StrToMember over a string that is not <member prefix> + Format(date, \"yyyy\") + ]"
+  }
+ },
+ {
+  "id": "YP05",
+  "category": "YTD(ParallelPeriod)",
+  "mode": "member",
+  "mdx": "Sum(QTD(ParallelPeriod([Date].[Calendar].[Calendar Year], 1, [Date].[Calendar].CurrentMember)), [Measures].[Internet Sales Amount])",
+  "why": "QTD of the parallel member: the gate keeps only the quarter level and below, because QTD of a member above the quarter level (year, semester) is empty in MDX.",
+  "semantics": "As YP01; above the period level the result is empty (gate).",
+  "sources": [
+   "https://learn.microsoft.com/dax/datesytd-function-dax",
+   "https://learn.microsoft.com/dax/dateadd-function-dax",
+   "https://learn.microsoft.com/sql/mdx/ytd-mdx",
+   "https://learn.microsoft.com/sql/mdx/parallelperiod-mdx"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure",
+   "dax": "VAR AtCalendarYear =\n    (ISINSCOPE('Date'[Calendar Year]) || ((ISFILTERED('Date'[Calendar Year]) || ISFILTERED('Date'[Calendar Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Year])) && HASONEVALUE('Date'[Calendar Year])))\nVAR AtCalendarSemester =\n    (ISINSCOPE('Date'[Calendar Semester]) || ((ISFILTERED('Date'[Calendar Semester]) || ISFILTERED('Date'[Calendar Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Semester])) && HASONEVALUE('Date'[Calendar Semester])))\nVAR AtCalendarQuarter =\n    (ISINSCOPE('Date'[Calendar Quarter]) || ((ISFILTERED('Date'[Calendar Quarter]) || ISFILTERED('Date'[Calendar Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Quarter])) && HASONEVALUE('Date'[Calendar Quarter])))\nVAR AtMonthName =\n    (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name])))\nVAR AtDate =\n    (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))\nRETURN\n    IF((((ISINSCOPE('Date'[Calendar Year]) || ((ISFILTERED('Date'[Calendar Year]) || ISFILTERED('Date'[Calendar Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Year])) && HASONEVALUE('Date'[Calendar Year]))) || (ISINSCOPE('Date'[Calendar Semester]) || ((ISFILTERED('Date'[Calendar Semester]) || ISFILTERED('Date'[Calendar Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Semester])) && HASONEVALUE('Date'[Calendar Semester]))) || (ISINSCOPE('Date'[Calendar Quarter]) || ((ISFILTERED('Date'[Calendar Quarter]) || ISFILTERED('Date'[Calendar Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Quarter])) && HASONEVALUE('Date'[Calendar Quarter]))) || (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name]))) || (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))) && ((ISINSCOPE('Date'[Calendar Quarter]) || ((ISFILTERED('Date'[Calendar Quarter]) || ISFILTERED('Date'[Calendar Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Quarter])) && HASONEVALUE('Date'[Calendar Quarter]))) || (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name]))) || (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date]))))), CALCULATE([Internet Sales Amount], DATESQTD(DATEADD('Date'[Date ValueColumn], -1, YEAR))))",
+   "reason": null
+  }
+ },
+ {
+  "id": "YP06",
+  "category": "YTD(ParallelPeriod)",
+  "mode": "member",
+  "mdx": "Sum(MTD(ParallelPeriod([Date].[Calendar].[Calendar Year], 1, [Date].[Calendar].CurrentMember)), [Measures].[Internet Sales Amount])",
+  "why": "MTD of the parallel member: the gate keeps only the month level and below.",
+  "semantics": "As YP01; above the period level the result is empty (gate).",
+  "sources": [
+   "https://learn.microsoft.com/dax/datesytd-function-dax",
+   "https://learn.microsoft.com/dax/dateadd-function-dax",
+   "https://learn.microsoft.com/sql/mdx/ytd-mdx",
+   "https://learn.microsoft.com/sql/mdx/parallelperiod-mdx"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure",
+   "dax": "VAR AtCalendarYear =\n    (ISINSCOPE('Date'[Calendar Year]) || ((ISFILTERED('Date'[Calendar Year]) || ISFILTERED('Date'[Calendar Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Year])) && HASONEVALUE('Date'[Calendar Year])))\nVAR AtCalendarSemester =\n    (ISINSCOPE('Date'[Calendar Semester]) || ((ISFILTERED('Date'[Calendar Semester]) || ISFILTERED('Date'[Calendar Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Semester])) && HASONEVALUE('Date'[Calendar Semester])))\nVAR AtCalendarQuarter =\n    (ISINSCOPE('Date'[Calendar Quarter]) || ((ISFILTERED('Date'[Calendar Quarter]) || ISFILTERED('Date'[Calendar Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Quarter])) && HASONEVALUE('Date'[Calendar Quarter])))\nVAR AtMonthName =\n    (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name])))\nVAR AtDate =\n    (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))\nRETURN\n    IF((((ISINSCOPE('Date'[Calendar Year]) || ((ISFILTERED('Date'[Calendar Year]) || ISFILTERED('Date'[Calendar Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Year])) && HASONEVALUE('Date'[Calendar Year]))) || (ISINSCOPE('Date'[Calendar Semester]) || ((ISFILTERED('Date'[Calendar Semester]) || ISFILTERED('Date'[Calendar Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Semester])) && HASONEVALUE('Date'[Calendar Semester]))) || (ISINSCOPE('Date'[Calendar Quarter]) || ((ISFILTERED('Date'[Calendar Quarter]) || ISFILTERED('Date'[Calendar Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Quarter])) && HASONEVALUE('Date'[Calendar Quarter]))) || (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name]))) || (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))) && ((ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name]))) || (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date]))))), CALCULATE([Internet Sales Amount], DATESMTD(DATEADD('Date'[Date ValueColumn], -1, YEAR))))",
+   "reason": null
+  }
+ },
+ {
+  "id": "RL05",
+  "category": "time on a role of the shared date table",
+  "mode": "member",
+  "mdx": "(Measures.[Calc Test], ParallelPeriod([Date].[Calendar].[Calendar Year], 1, [Date].[Calendar].CurrentMember))",
+  "spec_patch": {
+   "date": null,
+   "date_roles": {
+    "Date": {
+     "table": "Date",
+     "column": "Date ValueColumn",
+     "fiscal_year_end": null,
+     "id": "Date"
+    }
+   },
+   "measures": {
+    "Calc Test": {
+     "name": "Calc Test",
+     "aggregate": null,
+     "table": "Internet Sales"
+    }
+   }
+  },
+  "why": "Counterexample in the real spec shape (calculated measure with a host table and no group): the facts behind a calculated measure are not known, so it is refused on a role.",
+  "semantics": "-",
+  "sources": [
+   "https://learn.microsoft.com/dax/datesytd-function-dax",
+   "https://learn.microsoft.com/dax/dateadd-function-dax",
+   "https://learn.microsoft.com/sql/mdx/ytd-mdx",
+   "https://learn.microsoft.com/sql/mdx/parallelperiod-mdx"
+  ],
+  "expected": {
+   "class": "C",
+   "status": "manual",
+   "target": "measure",
+   "dax": null,
+   "reason": "[Date] is a role of a shared date table and the expression uses the calculated measure or KPI [Calc Test] (its relationship to the table is not known)"
+  }
+ },
+ {
+  "id": "RL06",
+  "category": "time on a role of the shared date table",
+  "mode": "member",
+  "mdx": "IIF([Date].[Calendar].CurrentMember.Level.Ordinal = 1, 1, 0)",
+  "spec_patch": {
+   "date": null,
+   "date_roles": {
+    "Date": {
+     "table": "Date",
+     "column": "Date ValueColumn",
+     "fiscal_year_end": null,
+     "id": "Date"
+    }
+   }
+  },
+  "why": "Counterexample: an expression on a role of the shared date table without any measure has no fact table whose active relationship could be checked.",
+  "semantics": "-",
+  "sources": [
+   "https://learn.microsoft.com/dax/datesytd-function-dax",
+   "https://learn.microsoft.com/dax/dateadd-function-dax",
+   "https://learn.microsoft.com/sql/mdx/ytd-mdx",
+   "https://learn.microsoft.com/sql/mdx/parallelperiod-mdx"
+  ],
+  "expected": {
+   "class": "C",
+   "status": "manual",
+   "target": "measure",
+   "dax": null,
+   "reason": "[Date] is a role of a shared date table and the expression names no stored measure whose relationship to the table could be checked"
+  }
+ },
+ {
+  "id": "RL07",
+  "category": "time on a role of the shared date table",
+  "mode": "member",
+  "mdx": "(KPIValue(\"K\"), [Date].[Calendar].[Calendar Year].&[2013])",
+  "spec_patch": {
+   "date": null,
+   "date_roles": {
+    "Date": {
+     "table": "Date",
+     "column": "Date ValueColumn",
+     "fiscal_year_end": null,
+     "id": "Date"
+    }
+   },
+   "kpis": {
+    "K": {
+     "name": "K",
+     "value": "[Internet Sales Amount]",
+     "goal": "[Internet Order Quantity]"
+    }
+   }
+  },
+  "why": "Counterexample: a KPI value hides its measure, so the role cannot be checked.",
+  "semantics": "-",
+  "sources": [
+   "https://learn.microsoft.com/dax/datesytd-function-dax",
+   "https://learn.microsoft.com/dax/dateadd-function-dax",
+   "https://learn.microsoft.com/sql/mdx/ytd-mdx",
+   "https://learn.microsoft.com/sql/mdx/parallelperiod-mdx"
+  ],
+  "expected": {
+   "class": "C",
+   "status": "manual",
+   "target": "measure",
+   "dax": null,
+   "reason": "[Date] is a role of a shared date table and the expression uses the calculated measure or KPI [KPI K] (its relationship to the table is not known)"
+  }
+ },
+ {
+  "id": "RL08",
+  "category": "time on a role of the shared date table",
+  "mode": "script",
+  "mdx": "CREATE SET CURRENTCUBE.[Top 5 Months] AS TopCount([Date].[Calendar].[Month].Members, 5, [Measures].[Internet Sales Amount])",
+  "spec_patch": {
+   "date": null,
+   "date_roles": {
+    "Date": {
+     "table": "Date",
+     "column": "Date ValueColumn",
+     "fiscal_year_end": null,
+     "id": "Date"
+    }
+   },
+   "active_rel": [
+    "internet sales|ship date"
+   ]
+  },
+  "why": "Counterexample: a named set over a role whose relationship from the measure's fact table is not the active one.",
+  "semantics": "-",
+  "sources": [
+   "https://learn.microsoft.com/dax/datesytd-function-dax",
+   "https://learn.microsoft.com/dax/dateadd-function-dax",
+   "https://learn.microsoft.com/sql/mdx/ytd-mdx",
+   "https://learn.microsoft.com/sql/mdx/parallelperiod-mdx"
+  ],
+  "expected": {
+   "class": "C",
+   "status": "manual",
+   "target": "none",
+   "dax": null,
+   "reason": "measure [Internet Sales Amount] does not reach the shared table through the active relationship of [Date] (fact table Internet Sales); a filter would act through another role or not at all"
+  }
+ },
+ {
+  "id": "RL09",
+  "category": "time on a role of the shared date table",
+  "mode": "script",
+  "mdx": "CREATE SET CURRENTCUBE.[Top 5 Months] AS TopCount([Date].[Calendar].[Month].Members, 5, [Measures].[Internet Sales Amount])",
+  "spec_patch": {
+   "date": null,
+   "date_roles": {
+    "Date": {
+     "table": "Date",
+     "column": "Date ValueColumn",
+     "fiscal_year_end": null,
+     "id": "Date"
+    }
+   }
+  },
+  "why": "The same set over the active role converts, with the role note.",
+  "semantics": "As the named set TopCount case.",
+  "sources": [
+   "https://learn.microsoft.com/dax/datesytd-function-dax",
+   "https://learn.microsoft.com/dax/dateadd-function-dax",
+   "https://learn.microsoft.com/sql/mdx/ytd-mdx",
+   "https://learn.microsoft.com/sql/mdx/parallelperiod-mdx"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "calculated table",
+   "dax": "TOPN(5, ALL('Date'[Month Name Key], 'Date'[Month Name]), [Internet Sales Amount], DESC)",
+   "reason": null
+  }
+ },
+ {
+  "id": "RL10",
+  "category": "time on a role of the shared date table",
+  "mode": "member",
+  "mdx": "([Measures].[Internet Sales Amount], Root([Ship Date]))",
+  "why": "Root of a dimension whose table other cube dimensions share clears the whole table: not exact (class B with a note), not converted.",
+  "semantics": "MDX resets only the coordinates of this dimension.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/root-mdx",
+   "https://learn.microsoft.com/dax/removefilters-function-dax"
+  ],
+  "expected": {
+   "class": "C",
+   "status": "manual",
+   "target": "measure",
+   "dax": null,
+   "reason": "measure [Internet Sales Amount] does not reach the shared table through the active relationship of [Ship Date] (fact table Internet Sales); a filter would act through another role or not at all"
+  }
+ },
+ {
+  "id": "RL11",
+  "category": "time on a role of the shared date table",
+  "mode": "member",
+  "mdx": "([Measures].[Internet Sales Amount], [Date].[Calendar].CurrentMember.PrevMember)",
+  "spec_patch": {
+   "active_rel": [
+    "internet sales|ship date"
+   ]
+  },
+  "why": "Counterexample: the marked date dimension, but the fact table reaches the date table only through another role: a date filter would silently act through that role.",
+  "semantics": "-",
+  "sources": [
+   "https://learn.microsoft.com/dax/datesytd-function-dax",
+   "https://learn.microsoft.com/dax/dateadd-function-dax",
+   "https://learn.microsoft.com/sql/mdx/ytd-mdx",
+   "https://learn.microsoft.com/sql/mdx/parallelperiod-mdx"
+  ],
+  "expected": {
+   "class": "C",
+   "status": "manual",
+   "target": "measure",
+   "dax": null,
+   "reason": "measure [Internet Sales Amount] does not reach the shared table through the active relationship of [Date] (fact table Internet Sales); a filter would act through another role or not at all"
+  }
+ },
+ {
+  "id": "PG01",
+  "category": "YTD",
+  "mode": "member",
+  "mdx": "Aggregate(QTD([Date].[Calendar].CurrentMember), [Measures].[Internet Sales Amount])",
+  "why": "Quarter-to-date is empty above the quarter level, so the gate starts at the quarter.",
+  "semantics": "Measured on Packt Sales for YTD; QTD, MTD and PeriodsToDate share the code path, not measured.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/periodstodate-mdx"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure",
+   "dax": "VAR AtCalendarQuarter =\n    (ISINSCOPE('Date'[Calendar Quarter]) || ((ISFILTERED('Date'[Calendar Quarter]) || ISFILTERED('Date'[Calendar Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Quarter])) && HASONEVALUE('Date'[Calendar Quarter])))\nVAR AtMonthName =\n    (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name])))\nVAR AtDate =\n    (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))\nRETURN\n    IF(((ISINSCOPE('Date'[Calendar Quarter]) || ((ISFILTERED('Date'[Calendar Quarter]) || ISFILTERED('Date'[Calendar Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Quarter])) && HASONEVALUE('Date'[Calendar Quarter]))) || (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name]))) || (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))), CALCULATE([Internet Sales Amount], DATESQTD('Date'[Date ValueColumn])))",
+   "reason": null
+  }
+ },
+ {
+  "id": "PG02",
+  "category": "YTD",
+  "mode": "member",
+  "mdx": "Aggregate(MTD([Date].[Calendar].CurrentMember), [Measures].[Internet Sales Amount])",
+  "why": "Month-to-date is empty above the month level, so the gate starts at the month.",
+  "semantics": "Measured on Packt Sales for YTD; QTD, MTD and PeriodsToDate share the code path, not measured.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/periodstodate-mdx"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure",
+   "dax": "VAR AtMonthName =\n    (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name])))\nVAR AtDate =\n    (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))\nRETURN\n    IF(((ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name]))) || (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))), CALCULATE([Internet Sales Amount], DATESMTD('Date'[Date ValueColumn])))",
+   "reason": null
+  }
+ },
+ {
+  "id": "PG03",
+  "category": "YTD",
+  "mode": "member",
+  "mdx": "Aggregate(YTD(), [Measures].[Internet Sales Amount])",
+  "why": "YTD without a member uses the first hierarchy with a Years level; same gate as with CurrentMember.",
+  "semantics": "Measured on Packt Sales for YTD; QTD, MTD and PeriodsToDate share the code path, not measured.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/periodstodate-mdx"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure",
+   "dax": "VAR AtCalendarYear =\n    (ISINSCOPE('Date'[Calendar Year]) || ((ISFILTERED('Date'[Calendar Year]) || ISFILTERED('Date'[Calendar Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Year])) && HASONEVALUE('Date'[Calendar Year])))\nVAR AtCalendarSemester =\n    (ISINSCOPE('Date'[Calendar Semester]) || ((ISFILTERED('Date'[Calendar Semester]) || ISFILTERED('Date'[Calendar Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Semester])) && HASONEVALUE('Date'[Calendar Semester])))\nVAR AtCalendarQuarter =\n    (ISINSCOPE('Date'[Calendar Quarter]) || ((ISFILTERED('Date'[Calendar Quarter]) || ISFILTERED('Date'[Calendar Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Quarter])) && HASONEVALUE('Date'[Calendar Quarter])))\nVAR AtMonthName =\n    (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name])))\nVAR AtDate =\n    (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))\nRETURN\n    IF(((ISINSCOPE('Date'[Calendar Year]) || ((ISFILTERED('Date'[Calendar Year]) || ISFILTERED('Date'[Calendar Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Year])) && HASONEVALUE('Date'[Calendar Year]))) || (ISINSCOPE('Date'[Calendar Semester]) || ((ISFILTERED('Date'[Calendar Semester]) || ISFILTERED('Date'[Calendar Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Semester])) && HASONEVALUE('Date'[Calendar Semester]))) || (ISINSCOPE('Date'[Calendar Quarter]) || ((ISFILTERED('Date'[Calendar Quarter]) || ISFILTERED('Date'[Calendar Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Quarter])) && HASONEVALUE('Date'[Calendar Quarter]))) || (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name]))) || (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))), CALCULATE([Internet Sales Amount], DATESYTD('Date'[Date ValueColumn])))",
+   "reason": null
+  }
+ },
+ {
+  "id": "PG04",
+  "category": "YTD",
+  "mode": "member",
+  "mdx": "Aggregate(PeriodsToDate([Date].[Calendar].[Calendar Year], [Date].[Calendar].CurrentMember), [Measures].[Internet Sales Amount])",
+  "why": "PeriodsToDate has the gate from its own level down.",
+  "semantics": "Measured on Packt Sales for YTD; QTD, MTD and PeriodsToDate share the code path, not measured.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/periodstodate-mdx"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure",
+   "dax": "VAR AtCalendarYear =\n    (ISINSCOPE('Date'[Calendar Year]) || ((ISFILTERED('Date'[Calendar Year]) || ISFILTERED('Date'[Calendar Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Year])) && HASONEVALUE('Date'[Calendar Year])))\nVAR AtCalendarSemester =\n    (ISINSCOPE('Date'[Calendar Semester]) || ((ISFILTERED('Date'[Calendar Semester]) || ISFILTERED('Date'[Calendar Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Semester])) && HASONEVALUE('Date'[Calendar Semester])))\nVAR AtCalendarQuarter =\n    (ISINSCOPE('Date'[Calendar Quarter]) || ((ISFILTERED('Date'[Calendar Quarter]) || ISFILTERED('Date'[Calendar Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Quarter])) && HASONEVALUE('Date'[Calendar Quarter])))\nVAR AtMonthName =\n    (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name])))\nVAR AtDate =\n    (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))\nRETURN\n    IF(((ISINSCOPE('Date'[Calendar Year]) || ((ISFILTERED('Date'[Calendar Year]) || ISFILTERED('Date'[Calendar Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Year])) && HASONEVALUE('Date'[Calendar Year]))) || (ISINSCOPE('Date'[Calendar Semester]) || ((ISFILTERED('Date'[Calendar Semester]) || ISFILTERED('Date'[Calendar Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Semester])) && HASONEVALUE('Date'[Calendar Semester]))) || (ISINSCOPE('Date'[Calendar Quarter]) || ((ISFILTERED('Date'[Calendar Quarter]) || ISFILTERED('Date'[Calendar Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Quarter])) && HASONEVALUE('Date'[Calendar Quarter]))) || (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name]))) || (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))), CALCULATE([Internet Sales Amount], DATESYTD('Date'[Date ValueColumn])))",
+   "reason": null
+  }
+ },
+ {
+  "id": "PG05",
+  "category": "YTD",
+  "mode": "member",
+  "mdx": "Aggregate(PeriodsToDate([Date].[Calendar].[Calendar Year]), [Measures].[Internet Sales Amount])",
+  "why": "PeriodsToDate without a member: same gate.",
+  "semantics": "Measured on Packt Sales for YTD; QTD, MTD and PeriodsToDate share the code path, not measured.",
+  "sources": [
+   "https://learn.microsoft.com/sql/mdx/periodstodate-mdx"
+  ],
+  "expected": {
+   "class": "B",
+   "status": "pattern",
+   "target": "measure",
+   "dax": "VAR AtCalendarYear =\n    (ISINSCOPE('Date'[Calendar Year]) || ((ISFILTERED('Date'[Calendar Year]) || ISFILTERED('Date'[Calendar Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Year])) && HASONEVALUE('Date'[Calendar Year])))\nVAR AtCalendarSemester =\n    (ISINSCOPE('Date'[Calendar Semester]) || ((ISFILTERED('Date'[Calendar Semester]) || ISFILTERED('Date'[Calendar Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Semester])) && HASONEVALUE('Date'[Calendar Semester])))\nVAR AtCalendarQuarter =\n    (ISINSCOPE('Date'[Calendar Quarter]) || ((ISFILTERED('Date'[Calendar Quarter]) || ISFILTERED('Date'[Calendar Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Quarter])) && HASONEVALUE('Date'[Calendar Quarter])))\nVAR AtMonthName =\n    (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name])))\nVAR AtDate =\n    (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))\nRETURN\n    IF(((ISINSCOPE('Date'[Calendar Year]) || ((ISFILTERED('Date'[Calendar Year]) || ISFILTERED('Date'[Calendar Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Year])) && HASONEVALUE('Date'[Calendar Year]))) || (ISINSCOPE('Date'[Calendar Semester]) || ((ISFILTERED('Date'[Calendar Semester]) || ISFILTERED('Date'[Calendar Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Semester])) && HASONEVALUE('Date'[Calendar Semester]))) || (ISINSCOPE('Date'[Calendar Quarter]) || ((ISFILTERED('Date'[Calendar Quarter]) || ISFILTERED('Date'[Calendar Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Quarter])) && HASONEVALUE('Date'[Calendar Quarter]))) || (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name]))) || (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))), CALCULATE([Internet Sales Amount], DATESYTD('Date'[Date ValueColumn])))",
+   "reason": null
+  }
+ }
+]

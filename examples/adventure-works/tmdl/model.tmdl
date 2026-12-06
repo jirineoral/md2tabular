@@ -1,0 +1,38 @@
+model Model
+	culture: en-US
+	discourageImplicitMeasures
+
+annotation MD2TAB_Source = AWDW2019Multidimensional-EE
+
+ref table Date
+ref table Customer
+ref table Reseller
+ref table Geography
+ref table Employee
+ref table Promotion
+ref table Product
+ref table 'Sales Territory'
+ref table 'Sales Reason'
+ref table 'Source Currency'
+ref table 'Destination Currency'
+ref table 'Sales Channel'
+ref table Organization
+ref table Department
+ref table Account
+ref table Scenario
+ref table 'Reseller Sales'
+ref table 'Internet Sales'
+ref table 'Sales Summary'
+ref table 'Exchange Rates'
+ref table 'Sales Reasons'
+ref table 'Sales Orders'
+ref table 'Sales Targets'
+ref table 'Financial Reporting'
+ref table 'Scenario Calculations'
+ref table 'Summary P&L'
+
+ref perspective 'Direct Sales'
+ref perspective 'Channel Sales'
+ref perspective 'Sales Summary'
+ref perspective Finance
+ref perspective 'Sales Targets'

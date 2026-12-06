@@ -1,0 +1,358 @@
+table Reseller
+
+	column Reseller
+		dataType: string
+		sourceColumn: Reseller
+		sortByColumn: 'Reseller Sort'
+		summarizeBy: none
+
+	column ResellerKey
+		dataType: int64
+		isHidden
+		sourceColumn: ResellerKey
+		summarizeBy: none
+
+	column 'Reseller Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Reseller Sort
+		summarizeBy: none
+
+	column 'Product Line'
+		dataType: string
+		sourceColumn: Product Line
+		summarizeBy: none
+
+	column Phone
+		dataType: string
+		isHidden
+		sourceColumn: Phone
+		summarizeBy: none
+		annotation MD_AttributeHierarchyEnabled = false
+
+	column 'Last Order Year'
+		dataType: string
+		isHidden
+		sourceColumn: Last Order Year
+		sortByColumn: 'Last Order Year Sort'
+		summarizeBy: none
+		annotation MD_AttributeHierarchyEnabled = false
+
+	column 'Last Order Year Key'
+		dataType: int64
+		isHidden
+		sourceColumn: Last Order Year Key
+		summarizeBy: none
+
+	column 'Last Order Year Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Last Order Year Sort
+		summarizeBy: none
+
+	column 'Business Type'
+		dataType: string
+		sourceColumn: Business Type
+		summarizeBy: none
+
+	column 'First Order Year'
+		dataType: string
+		isHidden
+		sourceColumn: First Order Year
+		sortByColumn: 'First Order Year Sort'
+		summarizeBy: none
+		annotation MD_AttributeHierarchyEnabled = false
+
+	column 'First Order Year Key'
+		dataType: int64
+		isHidden
+		sourceColumn: First Order Year Key
+		summarizeBy: none
+
+	column 'First Order Year Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: First Order Year Sort
+		summarizeBy: none
+
+	column 'First Order Year ValueColumn'
+		dataType: int64
+		isHidden
+		sourceColumn: First Order Year ValueColumn
+		summarizeBy: none
+
+	column 'Number of Employees'
+		dataType: int64
+		sourceColumn: Number of Employees
+		summarizeBy: none
+
+	column 'Year Opened'
+		dataType: int64
+		isHidden
+		sourceColumn: Year Opened
+		summarizeBy: none
+		annotation MD_AttributeHierarchyEnabled = false
+
+	column 'Annual Sales'
+		dataType: decimal
+		displayFolder: Sales Data
+		sourceColumn: Annual Sales
+		summarizeBy: none
+
+	column 'Annual Revenue'
+		dataType: decimal
+		displayFolder: Sales Data
+		sourceColumn: Annual Revenue
+		summarizeBy: none
+
+	column 'Bank Name'
+		dataType: string
+		displayFolder: Order Data
+		sourceColumn: Bank Name
+		summarizeBy: none
+
+	column 'Min Payment Amount'
+		dataType: string
+		isHidden
+		sourceColumn: Min Payment Amount
+		sortByColumn: 'Min Payment Amount Sort'
+		summarizeBy: none
+		annotation MD_AttributeHierarchyEnabled = false
+
+	column 'Min Payment Amount Key'
+		dataType: decimal
+		isHidden
+		sourceColumn: Min Payment Amount Key
+		summarizeBy: none
+
+	column 'Min Payment Amount Sort'
+		dataType: decimal
+		isHidden
+		sourceColumn: Min Payment Amount Sort
+		summarizeBy: none
+
+	column 'Min Payment Amount ValueColumn'
+		dataType: decimal
+		isHidden
+		sourceColumn: Min Payment Amount ValueColumn
+		summarizeBy: none
+
+	column 'Min Payment Type'
+		dataType: string
+		isHidden
+		sourceColumn: Min Payment Type
+		sortByColumn: 'Min Payment Type Sort'
+		summarizeBy: none
+		annotation MD_AttributeHierarchyEnabled = false
+
+	column 'Min Payment Type Key'
+		dataType: int64
+		isHidden
+		sourceColumn: Min Payment Type Key
+		summarizeBy: none
+
+	column 'Min Payment Type Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Min Payment Type Sort
+		summarizeBy: none
+
+	column 'Order Frequency'
+		dataType: string
+		displayFolder: Order Data
+		sourceColumn: Order Frequency
+		sortByColumn: 'Order Frequency Sort'
+		summarizeBy: none
+
+	column 'Order Frequency Key'
+		dataType: string
+		isHidden
+		sourceColumn: Order Frequency Key
+		summarizeBy: none
+
+	column 'Order Frequency Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Order Frequency Sort
+		summarizeBy: none
+
+	column 'Order Month'
+		dataType: string
+		displayFolder: Order Data
+		sourceColumn: Order Month
+		sortByColumn: 'Order Month Sort'
+		summarizeBy: none
+
+	column 'Order Month Key'
+		dataType: int64
+		isHidden
+		sourceColumn: Order Month Key
+		summarizeBy: none
+
+	column 'Order Month Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Order Month Sort
+		summarizeBy: none
+
+	column 'Order Month ValueColumn'
+		dataType: int64
+		isHidden
+		sourceColumn: Order Month ValueColumn
+		summarizeBy: none
+
+	column 'Geography Key'
+		dataType: int64
+		isHidden
+		sourceColumn: Geography Key
+		summarizeBy: none
+
+	column Address
+		dataType: string
+		isHidden
+		sourceColumn: Address
+		summarizeBy: none
+		annotation MD_AttributeHierarchyEnabled = false
+
+	hierarchy 'Reseller Type'
+
+		level 'Business Type'
+			column: 'Business Type'
+
+		level Reseller
+			column: Reseller
+
+	hierarchy 'Reseller Bank'
+		displayFolder: Order Data
+
+		level 'Bank Name'
+			column: 'Bank Name'
+
+		level Reseller
+			column: Reseller
+
+	hierarchy 'Reseller Order Frequency'
+		displayFolder: Order Data
+
+		level 'Order Frequency'
+			column: 'Order Frequency'
+
+		level Reseller
+			column: Reseller
+
+	hierarchy 'Reseller Order Month'
+		displayFolder: Order Data
+
+		level 'Order Month'
+			column: 'Order Month'
+
+		level Reseller
+			column: Reseller
+
+	partition Reseller = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    q.*,
+				    MIN(q.[ResellerKey]) OVER (PARTITION BY q.[Reseller]) AS [Reseller Sort],
+				    MIN(q.[Last Order Year Key]) OVER (PARTITION BY q.[Last Order Year]) AS [Last Order Year Sort],
+				    MIN(q.[First Order Year Key]) OVER (PARTITION BY q.[First Order Year]) AS [First Order Year Sort],
+				    MIN(q.[Min Payment Amount Key]) OVER (PARTITION BY q.[Min Payment Amount]) AS [Min Payment Amount Sort],
+				    MIN(q.[Min Payment Type Key]) OVER (PARTITION BY q.[Min Payment Type]) AS [Min Payment Type Sort],
+				    MIN(q.[Order Frequency Key Rank]) OVER (PARTITION BY q.[Order Frequency]) AS [Order Frequency Sort],
+				    MIN(q.[Order Month Key]) OVER (PARTITION BY q.[Order Month]) AS [Order Month Sort]
+				FROM (
+				    SELECT DISTINCT
+				        t0.[ResellerName] AS [Reseller],
+				        t0.[ResellerKey] AS [ResellerKey],
+				        t0.[ProductLine] AS [Product Line],
+				        t0.[Phone] AS [Phone],
+				        t0.[LastOrderYearDesc] AS [Last Order Year],
+				        t0.[LastOrderYear] AS [Last Order Year Key],
+				        t0.[BusinessType] AS [Business Type],
+				        t0.[FirstOrderYearDesc] AS [First Order Year],
+				        t0.[FirstOrderYear] AS [First Order Year Key],
+				        t0.[FirstOrderYear] AS [First Order Year ValueColumn],
+				        t0.[NumberEmployees] AS [Number of Employees],
+				        t0.[YearOpened] AS [Year Opened],
+				        t0.[AnnualSales] AS [Annual Sales],
+				        t0.[AnnualRevenue] AS [Annual Revenue],
+				        t0.[BankName] AS [Bank Name],
+				        t0.[MinPaymentAmountDesc] AS [Min Payment Amount],
+				        t0.[MinPaymentAmount] AS [Min Payment Amount Key],
+				        t0.[MinPaymentAmount] AS [Min Payment Amount ValueColumn],
+				        t0.[MinPaymentTypeDesc] AS [Min Payment Type],
+				        t0.[MinPaymentType] AS [Min Payment Type Key],
+				        t0.[OrderFrequencyDesc] AS [Order Frequency],
+				        t0.[OrderFrequency] AS [Order Frequency Key],
+				        DENSE_RANK() OVER (ORDER BY t0.[OrderFrequency]) AS [Order Frequency Key Rank],
+				        t0.[OrderMonthDesc] AS [Order Month],
+				        t0.[OrderMonth] AS [Order Month Key],
+				        t0.[OrderMonth] AS [Order Month ValueColumn],
+				        t0.[GeographyKey] AS [Geography Key],
+				        t0.[AddressLine1] AS [Address]
+				    FROM (SELECT src.*,
+				            (CASE
+				        WHEN OrderFrequency = 'A' THEN
+				            'Annual'
+				        WHEN OrderFrequency = 'S' THEN
+				            'Bi-Annual'
+				        ELSE
+				            'Quarterly'
+				    END) AS [OrderFrequencyDesc],
+				            (CASE
+				        WHEN OrderMonth = '1' THEN
+				            'January'
+				        WHEN OrderMonth = '2' THEN
+				            'February'
+				        WHEN OrderMonth = '3' THEN
+				            'March'
+				        WHEN OrderMonth = '4' THEN
+				            'April'
+				        WHEN OrderMonth = '5' THEN
+				            'May'
+				        WHEN OrderMonth = '6' THEN
+				            'June'
+				        WHEN OrderMonth = '7' THEN
+				            'July'
+				        WHEN OrderMonth = '8' THEN
+				            'August'
+				        WHEN OrderMonth = '9' THEN
+				            'September'
+				        WHEN OrderMonth = '10' THEN
+				            'October'
+				        WHEN OrderMonth = '11' THEN
+				            'November'
+				        WHEN OrderMonth = '12' THEN
+				            'December'
+				    ELSE 'Never Ordered'
+				    END) AS [OrderMonthDesc],
+				            (CASE
+				        WHEN NOT FirstOrderYear IS NULL THEN
+				     CONVERT(varchar,FirstOrderYear)
+				        ELSE 'Never Ordered'
+				    END) AS [FirstOrderYearDesc],
+				            (CASE
+				        WHEN NOT LastOrderYear IS NULL THEN
+				     CONVERT(varchar,LastOrderYear)
+				        ELSE 'Never Ordered'
+				    END) AS [LastOrderYearDesc],
+				            (CASE
+				        WHEN MinPaymentType = '1' THEN
+				     CONVERT(varchar, 'No Minimum')
+				        WHEN MinPaymentType = '2' THEN
+				     CONVERT(varchar, 'Percent')
+				        WHEN MinPaymentType = '3' THEN
+				     CONVERT(varchar, 'Amount')
+				        ELSE 'Unspecifed'
+				    END) AS [MinPaymentTypeDesc],
+				            (CASE
+				        WHEN NOT MinPaymentAmount IS NULL
+				            THEN CONVERT(varchar, MinPaymentAmount)
+				        ELSE 'Not Applicable'
+				    END) AS [MinPaymentAmountDesc]
+				        FROM [dbo].[DimReseller] AS src) AS t0
+				) AS q
+				```
+			dataSource: SqlServer

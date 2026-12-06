@@ -1,0 +1,60 @@
+table 'Destination Currency'
+
+	column 'Destination Currency'
+		dataType: string
+		sourceColumn: Destination Currency
+		summarizeBy: none
+
+	column 'Destination Currency Code'
+		dataType: string
+		sourceColumn: Destination Currency Code
+		sortByColumn: 'Destination Currency Code Sort'
+		summarizeBy: none
+
+	column CurrencyKey
+		dataType: int64
+		isHidden
+		sourceColumn: CurrencyKey
+		summarizeBy: none
+
+	column 'Destination Currency Code Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Destination Currency Code Sort
+		summarizeBy: none
+
+	column Locale
+		dataType: string
+		isHidden
+		sourceColumn: Locale
+		summarizeBy: none
+		annotation MD_AttributeHierarchyEnabled = false
+
+	partition 'Destination Currency' = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    q.*,
+				    MIN(q.[CurrencyKey]) OVER (PARTITION BY q.[Destination Currency Code]) AS [Destination Currency Code Sort]
+				FROM (
+				    SELECT DISTINCT
+				        t0.[CurrencyName] AS [Destination Currency],
+				        t0.[CurrencyAlternateKey] AS [Destination Currency Code],
+				        t0.[CurrencyKey] AS [CurrencyKey],
+				        t0.[LCID] AS [Locale]
+				    FROM (
+				    SELECT     CurrencyKey, CurrencyAlternateKey, CurrencyName,
+				                          CASE WHEN CurrencyAlternateKey = 'ARS' THEN '11274' WHEN CurrencyAlternateKey = 'AUD' THEN '3081' WHEN CurrencyAlternateKey = 'DEM' THEN
+				                           '1031' WHEN CurrencyAlternateKey = 'GBP' THEN '2057' WHEN CurrencyAlternateKey = 'MXN' THEN '2058' WHEN CurrencyAlternateKey = 'CAD' THEN
+				                           '4105' WHEN CurrencyAlternateKey = 'SAR' THEN '1025' WHEN CurrencyAlternateKey = 'EUR' THEN '2067' WHEN CurrencyAlternateKey = 'FRF' THEN
+				                           '1036' WHEN CurrencyAlternateKey = 'BRL' THEN '1046' WHEN CurrencyAlternateKey = 'JPY' THEN '1041' WHEN CurrencyAlternateKey = 'CNY' THEN
+				                           '2052' WHEN CurrencyAlternateKey = 'VEB' THEN '16394' WHEN CurrencyAlternateKey = 'USD' THEN '1033' END AS LCID
+				    FROM         dbo.DimCurrency
+				    WHERE     (CurrencyKey IN
+				                              (SELECT DISTINCT CurrencyKey
+				                                FROM          dbo.FactCurrencyRate))
+				    ) AS t0
+				) AS q
+				```
+			dataSource: SqlServer

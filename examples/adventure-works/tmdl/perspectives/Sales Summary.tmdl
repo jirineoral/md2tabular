@@ -1,0 +1,108 @@
+perspective 'Sales Summary'
+
+	perspectiveTable Product
+
+		perspectiveColumn Color
+		perspectiveColumn 'Size Range'
+		perspectiveColumn 'Days to Manufacture'
+		perspectiveColumn 'Start Date'
+		perspectiveColumn 'End Date'
+		perspectiveColumn 'Large Photo'
+		perspectiveColumn Category
+		perspectiveColumn 'Dealer Price'
+		perspectiveColumn Subcategory
+		perspectiveColumn 'Standard Cost'
+		perspectiveColumn 'Reorder Point'
+		perspectiveColumn 'List Price'
+		perspectiveColumn 'Model Name'
+		perspectiveColumn Status
+		perspectiveColumn Product
+		perspectiveColumn 'Safety Stock Level'
+		perspectiveColumn Size
+		perspectiveColumn Weight
+		perspectiveColumn Class
+		perspectiveColumn Style
+		perspectiveColumn 'Product Line'
+		perspectiveHierarchy 'Stock Level'
+		perspectiveHierarchy 'Product Model Lines'
+		perspectiveHierarchy 'Product Categories'
+
+	perspectiveTable 'Sales Territory'
+
+		perspectiveColumn 'Sales Territory Country'
+		perspectiveColumn 'Sales Territory Group'
+		perspectiveColumn 'Sales Territory Region'
+		perspectiveHierarchy 'Sales Territory'
+
+	perspectiveTable 'Sales Channel'
+
+		perspectiveColumn 'Sales Channel'
+
+	perspectiveTable Promotion
+
+		perspectiveColumn 'Discount Percent'
+		perspectiveColumn 'Promotion Type'
+		perspectiveColumn 'End Date'
+		perspectiveColumn 'Start Date'
+		perspectiveColumn Promotion
+		perspectiveColumn 'Promotion Category'
+		perspectiveColumn 'Max Quantity'
+		perspectiveColumn 'Min Quantity'
+		perspectiveHierarchy Promotions
+
+	perspectiveTable 'Source Currency'
+
+		perspectiveColumn 'Source Currency'
+		perspectiveColumn 'Source Currency Code'
+
+	perspectiveTable Date
+
+		perspectiveColumn 'Fiscal Year'
+		perspectiveColumn 'Fiscal Quarter of Year'
+		perspectiveColumn 'Month of Year'
+		perspectiveColumn 'Calendar Week of Year'
+		perspectiveColumn 'Day of Week'
+		perspectiveColumn 'Day Name'
+		perspectiveColumn 'Calendar Quarter of Year'
+		perspectiveColumn 'Day of Month'
+		perspectiveColumn 'Day of Year'
+		perspectiveColumn 'Fiscal Semester of Year'
+		perspectiveColumn 'Calendar Semester of Year'
+		perspectiveColumn Date
+		perspectiveColumn 'Calendar Year'
+		perspectiveColumn 'Fiscal Week of Year'
+		perspectiveHierarchy Fiscal
+		perspectiveHierarchy Calendar
+		perspectiveHierarchy 'Calendar Weeks'
+		perspectiveHierarchy 'Fiscal Weeks'
+
+	perspectiveTable 'Destination Currency'
+
+		perspectiveColumn 'Destination Currency'
+		perspectiveColumn 'Destination Currency Code'
+
+	perspectiveTable 'Sales Summary'
+
+		perspectiveMeasure 'Standard Product Cost'
+		perspectiveMeasure 'Sales Amount'
+		perspectiveMeasure 'Tax Amount'
+		perspectiveMeasure 'Order Quantity'
+		perspectiveMeasure 'Extended Amount'
+		perspectiveMeasure 'Total Product Cost'
+		perspectiveMeasure 'Freight Cost'
+		perspectiveMeasure 'Gross Profit Margin'
+		perspectiveMeasure 'Average Unit Price'
+		perspectiveMeasure 'Ratio to All Products'
+		perspectiveMeasure 'Average Sales Amount'
+		perspectiveMeasure 'Expense to Revenue Ratio'
+		perspectiveMeasure 'Ratio to Parent Product'
+		perspectiveMeasure 'Gross Profit'
+
+	perspectiveTable 'Exchange Rates'
+
+		perspectiveMeasure 'End of Day Rate'
+		perspectiveMeasure 'Average Rate'
+
+	perspectiveTable 'Sales Orders'
+
+		perspectiveMeasure 'Order Count'

@@ -1,0 +1,447 @@
+table 'Internet Sales'
+
+	measure 'Internet Sales Amount' = SUM('Internet Sales'[SalesAmount])
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		annotation MD_MeasureGroup = Internet Sales
+		annotation MD_AggregateFunction = Sum
+
+	measure 'Internet Order Quantity' = SUM('Internet Sales'[OrderQuantity])
+		formatString: #,#
+		annotation MD_MeasureGroup = Internet Sales
+		annotation MD_AggregateFunction = Sum
+
+	measure 'Internet Extended Amount' = SUM('Internet Sales'[ExtendedAmount])
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		annotation MD_MeasureGroup = Internet Sales
+		annotation MD_AggregateFunction = Sum
+
+	measure 'Internet Tax Amount' = SUM('Internet Sales'[TaxAmt])
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		annotation MD_MeasureGroup = Internet Sales
+		annotation MD_AggregateFunction = Sum
+
+	measure 'Internet Freight Cost' = SUM('Internet Sales'[Freight])
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		annotation MD_MeasureGroup = Internet Sales
+		annotation MD_AggregateFunction = Sum
+
+	measure 'Internet Unit Price' = SUM('Internet Sales'[UnitPrice])
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		isHidden
+		annotation MD_MeasureGroup = Internet Sales
+		annotation MD_AggregateFunction = Sum
+
+	measure 'Internet Total Product Cost' = SUM('Internet Sales'[TotalProductCost])
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		annotation MD_MeasureGroup = Internet Sales
+		annotation MD_AggregateFunction = Sum
+
+	measure 'Internet Standard Product Cost' = SUM('Internet Sales'[ProductStandardCost])
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		annotation MD_MeasureGroup = Internet Sales
+		annotation MD_AggregateFunction = Sum
+
+	measure 'Internet Transaction Count' = COUNTROWS('Internet Sales')
+		formatString: #,#
+		isHidden
+		annotation MD_MeasureGroup = Internet Sales
+		annotation MD_AggregateFunction = Count
+
+	measure 'Internet Order Count' = DISTINCTCOUNTNOBLANK('Internet Sales'[SalesOrderNumber])
+		formatString: #,#
+		annotation MD_MeasureGroup = Internet Orders
+		annotation MD_AggregateFunction = DistinctCount
+
+	measure 'Customer Count' = DISTINCTCOUNTNOBLANK('Internet Sales'[CustomerKey])
+		formatString: #,#
+		annotation MD_MeasureGroup = Internet Customers
+		annotation MD_AggregateFunction = DistinctCount
+
+	measure 'Internet Gross Profit' = [Internet Sales Amount] - [Internet Total Product Cost]
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		annotation MD_MDX = [Measures].[Internet Sales Amount] - [Measures].[Internet Total Product Cost]
+		annotation MD2TAB_Status = converted
+		annotation MD_NonEmptyBehavior = { [Internet Sales Amount], [Internet Total Product Cost] }
+
+	measure 'Internet Gross Profit Margin' = CONVERT(([Internet Sales Amount] - [Internet Total Product Cost]), DOUBLE) / [Internet Sales Amount]
+		formatString: 0.00%
+		annotation MD_MDX = ( [Measures].[Internet Sales Amount] - [Measures].[Internet Total Product Cost] ) / [Measures].[Internet Sales Amount]
+		annotation MD2TAB_Status = converted
+		annotation MD_NonEmptyBehavior = { [Internet Sales Amount], [Internet Total Product Cost] }
+
+	measure 'Internet Average Unit Price' = CONVERT([Internet Unit Price], DOUBLE) / [Internet Transaction Count]
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		annotation MD_MDX = [Measures].[Internet Unit Price] / [Measures].[Internet Transaction Count]
+		annotation MD2TAB_Status = converted
+		annotation MD_NonEmptyBehavior = [Internet Unit Price]
+
+	measure 'Internet Average Sales Amount' = CONVERT([Internet Sales Amount], DOUBLE) / [Internet Order Count]
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		annotation MD_MDX = [Measures].[Internet Sales Amount] / [Measures].[Internet Order Count]
+		annotation MD2TAB_Status = converted
+
+	measure 'Internet Ratio to All Products' = CONVERT([Internet Sales Amount], DOUBLE) / CALCULATE([Internet Sales Amount], REMOVEFILTERS('Product'))
+		formatString: 0.00%
+		annotation MD_MDX = [Measures].[Internet Sales Amount] / ( Root( [Product] ), [Measures].[Internet Sales Amount] )
+		annotation MD2TAB_Status = converted
+		annotation MD_NonEmptyBehavior = [Internet Sales Amount]
+
+	measure 'Internet Ratio to Parent Product' = ```
+		VAR AtProduct =
+		    (ISINSCOPE('Product'[Product]) || ((ISFILTERED('Product'[Product]) || ISFILTERED('Product'[ProductKey])) && HASONEVALUE('Product'[Product])))
+		VAR AtSubcategory =
+		    (ISINSCOPE('Product'[Subcategory]) || ((ISFILTERED('Product'[Subcategory]) || ISFILTERED('Product'[Subcategory Key])) && HASONEVALUE('Product'[Subcategory])))
+		VAR AtCategory =
+		    (ISINSCOPE('Product'[Category]) || ((ISFILTERED('Product'[Category]) || ISFILTERED('Product'[Category Key])) && HASONEVALUE('Product'[Category])))
+		VAR Value1 =
+		    SWITCH(TRUE(),
+		        AtProduct, CALCULATE([Internet Sales Amount], REMOVEFILTERS('Product'[Product], 'Product'[ProductKey], 'Product'[Product Sort]), VALUES('Product'[Subcategory])),
+		        AtSubcategory, CALCULATE([Internet Sales Amount], REMOVEFILTERS('Product'[Subcategory], 'Product'[Subcategory Key], 'Product'[Subcategory Sort], 'Product'[Product], 'Product'[ProductKey], 'Product'[Product Sort]), VALUES('Product'[Category])),
+		        AtCategory, CALCULATE([Internet Sales Amount], REMOVEFILTERS('Product'[Category], 'Product'[Category Key], 'Product'[Category Sort], 'Product'[Product], 'Product'[ProductKey], 'Product'[Product Sort], 'Product'[Subcategory], 'Product'[Subcategory Key], 'Product'[Subcategory Sort])),
+		        BLANK())
+		RETURN
+		    SWITCH(TRUE(),
+		        NOT (AtProduct || AtSubcategory || AtCategory), 1,
+		        CONVERT([Internet Sales Amount], DOUBLE) / Value1)
+		```
+		formatString: 0.00%
+		annotation MD_MDX = Case When [Product].[Product Categories].CurrentMember.Level.Ordinal = 0 Then 1 Else [Measures].[Internet Sales Amount] / ( [Product].[Product Categories].CurrentMember.Parent, [Measures].[Internet Sales Amount] ) End
+		annotation MD2TAB_Status = pattern
+		annotation MD2TAB_Patterns = CurrentMember -> ISINSCOPE or single-value filter ladder; .Parent -> REMOVEFILTERS of the current level and below + VALUES of the parent level
+
+	measure 'Growth in Customer Base' = ```
+		VAR AtDate =
+		    (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))
+		VAR AtMonthName =
+		    (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name])))
+		VAR AtFiscalQuarter =
+		    (ISINSCOPE('Date'[Fiscal Quarter]) || ((ISFILTERED('Date'[Fiscal Quarter]) || ISFILTERED('Date'[Fiscal Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Quarter])) && HASONEVALUE('Date'[Fiscal Quarter])))
+		VAR AtFiscalSemester =
+		    (ISINSCOPE('Date'[Fiscal Semester]) || ((ISFILTERED('Date'[Fiscal Semester]) || ISFILTERED('Date'[Fiscal Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Semester])) && HASONEVALUE('Date'[Fiscal Semester])))
+		VAR AtFiscalYear =
+		    (ISINSCOPE('Date'[Fiscal Year]) || ((ISFILTERED('Date'[Fiscal Year]) || ISFILTERED('Date'[Fiscal Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Year])) && HASONEVALUE('Date'[Fiscal Year])))
+		VAR Value1 =
+		    SWITCH(TRUE(),
+		        AtDate, CALCULATE([Customer Count], DATEADD('Date'[Date ValueColumn], -1, DAY)),
+		        AtMonthName, CALCULATE([Customer Count], DATEADD('Date'[Date ValueColumn], -1, MONTH)),
+		        AtFiscalQuarter, CALCULATE([Customer Count], DATEADD('Date'[Date ValueColumn], -1, QUARTER)),
+		        AtFiscalSemester, CALCULATE([Customer Count], DATEADD('Date'[Date ValueColumn], -6, MONTH)),
+		        AtFiscalYear, CALCULATE([Customer Count], DATEADD('Date'[Date ValueColumn], -1, YEAR)),
+		        BLANK())
+		RETURN
+		    SWITCH(TRUE(),
+		        NOT (AtDate || AtMonthName || AtFiscalQuarter || AtFiscalSemester || AtFiscalYear), BLANK(),
+		        ISBLANK(Value1), BLANK(),
+		        CONVERT(([Customer Count] - Value1), DOUBLE) / Value1)
+		```
+		formatString: 0.00%
+		annotation MD_MDX = Case When [Date].[Fiscal].CurrentMember.Level.Ordinal = 0 Then "NA" When IsEmpty ( ( [Date].[Fiscal].CurrentMember.PrevMember, [Measures].[Customer Count] ) ) Then Null Else ( ( [Date].[Fiscal].CurrentMember, [Measures].[Customer Count] ) - ( [Date].[Fiscal].PrevMember, [Measures].[Customer Count] ) ) / ( [Date].[Fiscal].PrevMember,[Measures].[Customer Count] ) End
+		annotation MD2TAB_Status = pattern
+		annotation MD2TAB_Patterns = text label next to numbers -> BLANK(); CurrentMember -> ISINSCOPE or single-value filter ladder; PrevMember/Lag on time -> DATEADD per level
+
+		kpi
+			targetExpression = [Growth in Customer Base Goal]
+			statusExpression = ```
+				SWITCH(TRUE(),
+				    [Growth in Customer Base] >= [Growth in Customer Base Goal], 1,
+				    [Growth in Customer Base] >= [Growth in Customer Base Goal] * .90 && [Growth in Customer Base] < [Growth in Customer Base Goal], 0,
+				    -1)
+				```
+			statusGraphic: Road Signs
+
+	measure 'Growth in Customer Base Goal' = ```
+		VAR AtDate =
+		    (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))
+		VAR AtMonthName =
+		    (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name])))
+		VAR AtFiscalQuarter =
+		    (ISINSCOPE('Date'[Fiscal Quarter]) || ((ISFILTERED('Date'[Fiscal Quarter]) || ISFILTERED('Date'[Fiscal Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Quarter])) && HASONEVALUE('Date'[Fiscal Quarter])))
+		VAR AtFiscalSemester =
+		    (ISINSCOPE('Date'[Fiscal Semester]) || ((ISFILTERED('Date'[Fiscal Semester]) || ISFILTERED('Date'[Fiscal Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Semester])) && HASONEVALUE('Date'[Fiscal Semester])))
+		VAR AtFiscalYear =
+		    (ISINSCOPE('Date'[Fiscal Year]) || ((ISFILTERED('Date'[Fiscal Year]) || ISFILTERED('Date'[Fiscal Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Year])) && HASONEVALUE('Date'[Fiscal Year])))
+		RETURN
+		    SWITCH(TRUE(),
+		        AtFiscalYear && NOT (AtFiscalSemester || AtFiscalQuarter || AtMonthName || AtDate), .30,
+		        AtFiscalSemester && NOT (AtFiscalQuarter || AtMonthName || AtDate), .15,
+		        AtFiscalQuarter && NOT (AtMonthName || AtDate), .075,
+		        AtMonthName && NOT (AtDate), .025,
+		        BLANK())
+		```
+		isHidden
+		annotation MD2TAB_Status = pattern
+
+	column PromotionKey
+		dataType: int64
+		isHidden
+		sourceColumn: PromotionKey
+		summarizeBy: none
+
+	column SalesTerritoryKey
+		dataType: int64
+		isHidden
+		sourceColumn: SalesTerritoryKey
+		summarizeBy: none
+
+	column 'Internet Sales Order'
+		dataType: string
+		isHidden
+		displayFolder: Internet Sales Order Details
+		sourceColumn: Internet Sales Order
+		summarizeBy: none
+
+	column 'Sales Order Number'
+		dataType: string
+		displayFolder: Internet Sales Order Details
+		sourceColumn: Sales Order Number
+		summarizeBy: none
+
+	column 'Sales Order Line'
+		dataType: int64
+		displayFolder: Internet Sales Order Details
+		sourceColumn: Sales Order Line
+		summarizeBy: none
+
+	column ProductKey
+		dataType: int64
+		isHidden
+		sourceColumn: ProductKey
+		summarizeBy: none
+
+	column CustomerKey
+		dataType: int64
+		isHidden
+		sourceColumn: CustomerKey
+		summarizeBy: none
+
+	column CurrencyKey
+		dataType: int64
+		isHidden
+		sourceColumn: CurrencyKey
+		summarizeBy: none
+
+	column OrderDateKey
+		dataType: int64
+		isHidden
+		sourceColumn: OrderDateKey
+		summarizeBy: none
+
+	column ShipDateKey
+		dataType: int64
+		isHidden
+		sourceColumn: ShipDateKey
+		summarizeBy: none
+
+	column 'Internet Sales Order Details Key'
+		dataType: string
+		isHidden
+		sourceColumn: Internet Sales Order Details Key
+		summarizeBy: none
+
+	column DueDateKey
+		dataType: int64
+		isHidden
+		sourceColumn: DueDateKey
+		summarizeBy: none
+
+	column SalesAmount
+		dataType: decimal
+		isHidden
+		sourceColumn: SalesAmount
+		summarizeBy: none
+
+	column OrderQuantity
+		dataType: int64
+		isHidden
+		sourceColumn: OrderQuantity
+		summarizeBy: none
+
+	column ExtendedAmount
+		dataType: decimal
+		isHidden
+		sourceColumn: ExtendedAmount
+		summarizeBy: none
+
+	column TaxAmt
+		dataType: decimal
+		isHidden
+		sourceColumn: TaxAmt
+		summarizeBy: none
+
+	column Freight
+		dataType: decimal
+		isHidden
+		sourceColumn: Freight
+		summarizeBy: none
+
+	column UnitPrice
+		dataType: decimal
+		isHidden
+		sourceColumn: UnitPrice
+		summarizeBy: none
+
+	column TotalProductCost
+		dataType: decimal
+		isHidden
+		sourceColumn: TotalProductCost
+		summarizeBy: none
+
+	column ProductStandardCost
+		dataType: decimal
+		isHidden
+		sourceColumn: ProductStandardCost
+		summarizeBy: none
+
+	column SalesOrderNumber
+		dataType: string
+		isHidden
+		sourceColumn: SalesOrderNumber
+		summarizeBy: none
+
+	partition Internet_Sales_2011 = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    t0.[PromotionKey] AS [PromotionKey],
+				    t0.[SalesTerritoryKey] AS [SalesTerritoryKey],
+				    t0.[SalesOrderDesc] AS [Internet Sales Order],
+				    t0.[SalesOrderNumber] AS [Sales Order Number],
+				    t0.[SalesOrderLineNumber] AS [Sales Order Line],
+				    t0.[ProductKey] AS [ProductKey],
+				    t0.[CustomerKey] AS [CustomerKey],
+				    t0.[CurrencyKey] AS [CurrencyKey],
+				    t0.[OrderDateKey] AS [OrderDateKey],
+				    t0.[ShipDateKey] AS [ShipDateKey],
+				    CONCAT(t0.[SalesOrderNumber], '|', t0.[SalesOrderLineNumber]) AS [Internet Sales Order Details Key],
+				    t0.[DueDateKey] AS [DueDateKey],
+				    t0.[SalesAmount] AS [SalesAmount],
+				    t0.[OrderQuantity] AS [OrderQuantity],
+				    t0.[ExtendedAmount] AS [ExtendedAmount],
+				    t0.[TaxAmt] AS [TaxAmt],
+				    t0.[Freight] AS [Freight],
+				    t0.[UnitPrice] AS [UnitPrice],
+				    t0.[TotalProductCost] AS [TotalProductCost],
+				    t0.[ProductStandardCost] AS [ProductStandardCost],
+				    t0.[SalesOrderNumber] AS [SalesOrderNumber]
+				FROM (SELECT src.*,
+				        (CONVERT ( CHAR ( 10 ), SalesOrderNumber )  + 'Line '  +
+				CONVERT ( CHAR ( 4 ), SalesOrderLineNumber )) AS [SalesOrderDesc]
+				    FROM (
+				SELECT [dbo].[FactInternetSales].[ProductKey],[dbo].[FactInternetSales].[OrderDateKey],[dbo].[FactInternetSales].[DueDateKey],[dbo].[FactInternetSales].[ShipDateKey], [dbo].[FactInternetSales].[CustomerKey], [dbo].[FactInternetSales].[PromotionKey],[dbo].[FactInternetSales].[CurrencyKey],[dbo].[FactInternetSales].[SalesTerritoryKey],[dbo].[FactInternetSales].[SalesOrderNumber],[dbo].[FactInternetSales].[SalesOrderLineNumber],[dbo].[FactInternetSales].[RevisionNumber],[dbo].[FactInternetSales].[OrderQuantity],[dbo].[FactInternetSales].[UnitPrice],[dbo].[FactInternetSales].[ExtendedAmount],[dbo].[FactInternetSales].[UnitPriceDiscountPct],[dbo].[FactInternetSales].[DiscountAmount],[dbo].[FactInternetSales].[ProductStandardCost],[dbo].[FactInternetSales].[TotalProductCost],[dbo].[FactInternetSales].[SalesAmount],[dbo].[FactInternetSales].[TaxAmt],[dbo].[FactInternetSales].[Freight],[dbo].[FactInternetSales].[CarrierTrackingNumber],[dbo].[FactInternetSales].[CustomerPONumber]
+						FROM [dbo].[FactInternetSales]
+				                                WHERE OrderDateKey <= '20111231'
+				) AS src) AS t0
+				```
+			dataSource: SqlServer
+
+	partition Internet_Sales_2012 = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    t0.[PromotionKey] AS [PromotionKey],
+				    t0.[SalesTerritoryKey] AS [SalesTerritoryKey],
+				    t0.[SalesOrderDesc] AS [Internet Sales Order],
+				    t0.[SalesOrderNumber] AS [Sales Order Number],
+				    t0.[SalesOrderLineNumber] AS [Sales Order Line],
+				    t0.[ProductKey] AS [ProductKey],
+				    t0.[CustomerKey] AS [CustomerKey],
+				    t0.[CurrencyKey] AS [CurrencyKey],
+				    t0.[OrderDateKey] AS [OrderDateKey],
+				    t0.[ShipDateKey] AS [ShipDateKey],
+				    CONCAT(t0.[SalesOrderNumber], '|', t0.[SalesOrderLineNumber]) AS [Internet Sales Order Details Key],
+				    t0.[DueDateKey] AS [DueDateKey],
+				    t0.[SalesAmount] AS [SalesAmount],
+				    t0.[OrderQuantity] AS [OrderQuantity],
+				    t0.[ExtendedAmount] AS [ExtendedAmount],
+				    t0.[TaxAmt] AS [TaxAmt],
+				    t0.[Freight] AS [Freight],
+				    t0.[UnitPrice] AS [UnitPrice],
+				    t0.[TotalProductCost] AS [TotalProductCost],
+				    t0.[ProductStandardCost] AS [ProductStandardCost],
+				    t0.[SalesOrderNumber] AS [SalesOrderNumber]
+				FROM (SELECT src.*,
+				        (CONVERT ( CHAR ( 10 ), SalesOrderNumber )  + 'Line '  +
+				CONVERT ( CHAR ( 4 ), SalesOrderLineNumber )) AS [SalesOrderDesc]
+				    FROM (
+				SELECT [dbo].[FactInternetSales].[ProductKey],[dbo].[FactInternetSales].[OrderDateKey],[dbo].[FactInternetSales].[DueDateKey],[dbo].[FactInternetSales].[ShipDateKey], [dbo].[FactInternetSales].[CustomerKey], [dbo].[FactInternetSales].[PromotionKey],[dbo].[FactInternetSales].[CurrencyKey],[dbo].[FactInternetSales].[SalesTerritoryKey],[dbo].[FactInternetSales].[SalesOrderNumber],[dbo].[FactInternetSales].[SalesOrderLineNumber],[dbo].[FactInternetSales].[RevisionNumber],[dbo].[FactInternetSales].[OrderQuantity],[dbo].[FactInternetSales].[UnitPrice],[dbo].[FactInternetSales].[ExtendedAmount],[dbo].[FactInternetSales].[UnitPriceDiscountPct],[dbo].[FactInternetSales].[DiscountAmount],[dbo].[FactInternetSales].[ProductStandardCost],[dbo].[FactInternetSales].[TotalProductCost],[dbo].[FactInternetSales].[SalesAmount],[dbo].[FactInternetSales].[TaxAmt],[dbo].[FactInternetSales].[Freight],[dbo].[FactInternetSales].[CarrierTrackingNumber],[dbo].[FactInternetSales].[CustomerPONumber]
+					FROM [dbo].[FactInternetSales]
+				              	WHERE OrderDateKey >= '20120101' AND OrderDateKey <= '20121231'
+				) AS src) AS t0
+				```
+			dataSource: SqlServer
+
+	partition Internet_Sales_2013 = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    t0.[PromotionKey] AS [PromotionKey],
+				    t0.[SalesTerritoryKey] AS [SalesTerritoryKey],
+				    t0.[SalesOrderDesc] AS [Internet Sales Order],
+				    t0.[SalesOrderNumber] AS [Sales Order Number],
+				    t0.[SalesOrderLineNumber] AS [Sales Order Line],
+				    t0.[ProductKey] AS [ProductKey],
+				    t0.[CustomerKey] AS [CustomerKey],
+				    t0.[CurrencyKey] AS [CurrencyKey],
+				    t0.[OrderDateKey] AS [OrderDateKey],
+				    t0.[ShipDateKey] AS [ShipDateKey],
+				    CONCAT(t0.[SalesOrderNumber], '|', t0.[SalesOrderLineNumber]) AS [Internet Sales Order Details Key],
+				    t0.[DueDateKey] AS [DueDateKey],
+				    t0.[SalesAmount] AS [SalesAmount],
+				    t0.[OrderQuantity] AS [OrderQuantity],
+				    t0.[ExtendedAmount] AS [ExtendedAmount],
+				    t0.[TaxAmt] AS [TaxAmt],
+				    t0.[Freight] AS [Freight],
+				    t0.[UnitPrice] AS [UnitPrice],
+				    t0.[TotalProductCost] AS [TotalProductCost],
+				    t0.[ProductStandardCost] AS [ProductStandardCost],
+				    t0.[SalesOrderNumber] AS [SalesOrderNumber]
+				FROM (SELECT src.*,
+				        (CONVERT ( CHAR ( 10 ), SalesOrderNumber )  + 'Line '  +
+				CONVERT ( CHAR ( 4 ), SalesOrderLineNumber )) AS [SalesOrderDesc]
+				    FROM (
+				SELECT [dbo].[FactInternetSales].[ProductKey],[dbo].[FactInternetSales].[OrderDateKey],[dbo].[FactInternetSales].[DueDateKey],[dbo].[FactInternetSales].[ShipDateKey], [dbo].[FactInternetSales].[CustomerKey], [dbo].[FactInternetSales].[PromotionKey],[dbo].[FactInternetSales].[CurrencyKey],[dbo].[FactInternetSales].[SalesTerritoryKey],[dbo].[FactInternetSales].[SalesOrderNumber],[dbo].[FactInternetSales].[SalesOrderLineNumber],[dbo].[FactInternetSales].[RevisionNumber],[dbo].[FactInternetSales].[OrderQuantity],[dbo].[FactInternetSales].[UnitPrice],[dbo].[FactInternetSales].[ExtendedAmount],[dbo].[FactInternetSales].[UnitPriceDiscountPct],[dbo].[FactInternetSales].[DiscountAmount],[dbo].[FactInternetSales].[ProductStandardCost],[dbo].[FactInternetSales].[TotalProductCost],[dbo].[FactInternetSales].[SalesAmount],[dbo].[FactInternetSales].[TaxAmt],[dbo].[FactInternetSales].[Freight],[dbo].[FactInternetSales].[CarrierTrackingNumber],[dbo].[FactInternetSales].[CustomerPONumber]
+					FROM [dbo].[FactInternetSales]
+				            	WHERE OrderDateKey >= '20130101' AND OrderDateKey <= '20131231'
+				) AS src) AS t0
+				```
+			dataSource: SqlServer
+
+	partition Internet_Sales_2014 = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    t0.[PromotionKey] AS [PromotionKey],
+				    t0.[SalesTerritoryKey] AS [SalesTerritoryKey],
+				    t0.[SalesOrderDesc] AS [Internet Sales Order],
+				    t0.[SalesOrderNumber] AS [Sales Order Number],
+				    t0.[SalesOrderLineNumber] AS [Sales Order Line],
+				    t0.[ProductKey] AS [ProductKey],
+				    t0.[CustomerKey] AS [CustomerKey],
+				    t0.[CurrencyKey] AS [CurrencyKey],
+				    t0.[OrderDateKey] AS [OrderDateKey],
+				    t0.[ShipDateKey] AS [ShipDateKey],
+				    CONCAT(t0.[SalesOrderNumber], '|', t0.[SalesOrderLineNumber]) AS [Internet Sales Order Details Key],
+				    t0.[DueDateKey] AS [DueDateKey],
+				    t0.[SalesAmount] AS [SalesAmount],
+				    t0.[OrderQuantity] AS [OrderQuantity],
+				    t0.[ExtendedAmount] AS [ExtendedAmount],
+				    t0.[TaxAmt] AS [TaxAmt],
+				    t0.[Freight] AS [Freight],
+				    t0.[UnitPrice] AS [UnitPrice],
+				    t0.[TotalProductCost] AS [TotalProductCost],
+				    t0.[ProductStandardCost] AS [ProductStandardCost],
+				    t0.[SalesOrderNumber] AS [SalesOrderNumber]
+				FROM (SELECT src.*,
+				        (CONVERT ( CHAR ( 10 ), SalesOrderNumber )  + 'Line '  +
+				CONVERT ( CHAR ( 4 ), SalesOrderLineNumber )) AS [SalesOrderDesc]
+				    FROM (
+				SELECT [dbo].[FactInternetSales].[ProductKey],[dbo].[FactInternetSales].[OrderDateKey],[dbo].[FactInternetSales].[DueDateKey],[dbo].[FactInternetSales].[ShipDateKey], [dbo].[FactInternetSales].[CustomerKey], [dbo].[FactInternetSales].[PromotionKey],[dbo].[FactInternetSales].[CurrencyKey],[dbo].[FactInternetSales].[SalesTerritoryKey],[dbo].[FactInternetSales].[SalesOrderNumber],[dbo].[FactInternetSales].[SalesOrderLineNumber],[dbo].[FactInternetSales].[RevisionNumber],[dbo].[FactInternetSales].[OrderQuantity],[dbo].[FactInternetSales].[UnitPrice],[dbo].[FactInternetSales].[ExtendedAmount],[dbo].[FactInternetSales].[UnitPriceDiscountPct],[dbo].[FactInternetSales].[DiscountAmount],[dbo].[FactInternetSales].[ProductStandardCost],[dbo].[FactInternetSales].[TotalProductCost],[dbo].[FactInternetSales].[SalesAmount],[dbo].[FactInternetSales].[TaxAmt],[dbo].[FactInternetSales].[Freight],[dbo].[FactInternetSales].[CarrierTrackingNumber],[dbo].[FactInternetSales].[CustomerPONumber]
+					FROM [dbo].[FactInternetSales]
+				             	WHERE OrderDateKey >= '20140101' AND OrderDateKey <= '20141231'
+				) AS src) AS t0
+				```
+			dataSource: SqlServer

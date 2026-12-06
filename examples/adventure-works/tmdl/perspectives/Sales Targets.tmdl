@@ -1,0 +1,61 @@
+perspective 'Sales Targets'
+
+	perspectiveTable 'Sales Territory'
+
+		perspectiveColumn 'Sales Territory Country'
+		perspectiveColumn 'Sales Territory Group'
+		perspectiveColumn 'Sales Territory Region'
+		perspectiveHierarchy 'Sales Territory'
+
+	perspectiveTable Product
+
+		perspectiveColumn Category
+		perspectiveColumn Subcategory
+		perspectiveHierarchy 'Product Categories'
+
+	perspectiveTable Date
+
+		perspectiveColumn 'Fiscal Year'
+		perspectiveColumn 'Fiscal Quarter of Year'
+		perspectiveColumn 'Month of Year'
+		perspectiveColumn 'Calendar Week of Year'
+		perspectiveColumn 'Calendar Quarter of Year'
+		perspectiveColumn 'Fiscal Semester of Year'
+		perspectiveColumn 'Calendar Semester of Year'
+		perspectiveColumn 'Calendar Year'
+		perspectiveColumn 'Fiscal Week of Year'
+		perspectiveHierarchy Fiscal
+		perspectiveHierarchy Calendar
+		perspectiveHierarchy 'Calendar Weeks'
+		perspectiveHierarchy 'Fiscal Weeks'
+
+	perspectiveTable Employee
+
+		perspectiveColumn 'Pay Frequency'
+		perspectiveColumn Phone
+		perspectiveColumn 'Hire Year'
+		perspectiveColumn 'Sales Person Flag'
+		perspectiveColumn 'Hire Date'
+		perspectiveColumn 'Vacation Hours'
+		perspectiveColumn 'Salaried Flag'
+		perspectiveColumn 'Marital Status'
+		perspectiveColumn 'Sales Territory Key'
+		perspectiveColumn Employee
+		perspectiveColumn 'Department Name'
+		perspectiveColumn 'Sick Leave Hours'
+		perspectiveColumn Status
+		perspectiveColumn 'Start Date'
+		perspectiveColumn 'End Date'
+		perspectiveColumn 'Base Rate'
+		perspectiveColumn Title
+		perspectiveColumn Gender
+		perspectiveHierarchy 'Employee Department'
+
+	perspectiveTable 'Sales Targets'
+
+		perspectiveMeasure 'Sales Amount Quota'
+
+	perspectiveTable 'Reseller Sales'
+
+		perspectiveMeasure 'Reseller Sales Amount'
+		perspectiveMeasure 'Reseller Order Count'

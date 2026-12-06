@@ -1,0 +1,41 @@
+perspective Finance
+
+	perspectiveTable Date
+
+		perspectiveColumn 'Fiscal Year'
+		perspectiveColumn 'Fiscal Quarter of Year'
+		perspectiveColumn 'Month of Year'
+		perspectiveColumn 'Calendar Week of Year'
+		perspectiveColumn 'Calendar Quarter of Year'
+		perspectiveColumn 'Fiscal Semester of Year'
+		perspectiveColumn 'Calendar Semester of Year'
+		perspectiveColumn 'Calendar Year'
+		perspectiveColumn 'Fiscal Week of Year'
+		perspectiveHierarchy Fiscal
+		perspectiveHierarchy Calendar
+		perspectiveHierarchy 'Calendar Weeks'
+		perspectiveHierarchy 'Fiscal Weeks'
+
+	perspectiveTable Account
+
+		perspectiveColumn 'Account Type'
+		perspectiveColumn Account
+		perspectiveColumn 'Account Number'
+
+	perspectiveTable Scenario
+
+		perspectiveColumn Scenario
+
+	perspectiveTable 'Destination Currency'
+
+		perspectiveColumn 'Destination Currency'
+		perspectiveColumn 'Destination Currency Code'
+
+	perspectiveTable 'Financial Reporting'
+
+		perspectiveMeasure Amount
+
+	perspectiveTable 'Exchange Rates'
+
+		perspectiveMeasure 'End of Day Rate'
+		perspectiveMeasure 'Average Rate'

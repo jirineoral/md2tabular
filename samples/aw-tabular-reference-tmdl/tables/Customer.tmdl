@@ -1,0 +1,1185 @@
+table Customer
+
+	column 'Customer Id'
+		dataType: int64
+		sourceProviderType: Integer
+		sourceColumn: CustomerKey
+
+	column 'Geography Id'
+		dataType: int64
+		sourceProviderType: Integer
+		sourceColumn: GeographyKey
+
+	column 'Customer Alternate Id'
+		dataType: string
+		sourceProviderType: WChar
+		sourceColumn: CustomerAlternateKey
+
+	column Title
+		dataType: string
+		sourceProviderType: WChar
+		sourceColumn: Title
+
+	column 'First Name'
+		dataType: string
+		sourceProviderType: WChar
+		sourceColumn: FirstName
+
+	column 'Middle Name'
+		dataType: string
+		sourceProviderType: WChar
+		sourceColumn: MiddleName
+
+	column 'Last Name'
+		dataType: string
+		sourceProviderType: WChar
+		sourceColumn: LastName
+
+	column 'Name Style'
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		sourceProviderType: Boolean
+		sourceColumn: NameStyle
+
+	column 'Birth Date'
+		dataType: dateTime
+		formatString: General Date
+		sourceProviderType: DBDate
+		sourceColumn: BirthDate
+
+	column 'Marital Status'
+		dataType: string
+		sourceProviderType: WChar
+		sourceColumn: MaritalStatus
+
+	column Suffix
+		dataType: string
+		sourceProviderType: WChar
+		sourceColumn: Suffix
+
+	column Gender
+		dataType: string
+		sourceProviderType: WChar
+		sourceColumn: Gender
+
+	column 'Email Address'
+		dataType: string
+		sourceProviderType: WChar
+		sourceColumn: EmailAddress
+
+	column 'Yearly Income'
+		dataType: decimal
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		sourceProviderType: Currency
+		sourceColumn: YearlyIncome
+
+		annotation Format = <Format Format="Currency" Accuracy="2" ThousandSeparator="True"><Currency LCID="1033" DisplayName="$ English (United States)" Symbol="$" PositivePattern="0" NegativePattern="0" /></Format>
+
+	column 'Total Children'
+		dataType: int64
+		sourceProviderType: UnsignedTinyInt
+		sourceColumn: TotalChildren
+
+	column 'Number of Children At Home'
+		dataType: int64
+		sourceProviderType: UnsignedTinyInt
+		sourceColumn: NumberChildrenAtHome
+
+	column Education
+		dataType: string
+		sourceProviderType: WChar
+		sourceColumn: EnglishEducation
+
+	column Occupation
+		dataType: string
+		sourceProviderType: WChar
+		sourceColumn: EnglishOccupation
+
+	column 'Owns House'
+		dataType: string
+		sourceProviderType: WChar
+		sourceColumn: HouseOwnerFlag
+
+	column 'Number of Cars Owned'
+		dataType: int64
+		sourceProviderType: UnsignedTinyInt
+		sourceColumn: NumberCarsOwned
+
+	column 'Address Line 1'
+		dataType: string
+		sourceProviderType: WChar
+		sourceColumn: AddressLine1
+
+	column 'Address Line 2'
+		dataType: string
+		sourceProviderType: WChar
+		sourceColumn: AddressLine2
+
+	column 'Phone Number'
+		dataType: string
+		sourceProviderType: WChar
+		sourceColumn: Phone
+
+	column 'Date of First Purchase'
+		dataType: dateTime
+		formatString: General Date
+		sourceProviderType: DBDate
+		sourceColumn: DateFirstPurchase
+
+	column 'Commute Distance'
+		dataType: string
+		sourceProviderType: WChar
+		sourceColumn: CommuteDistance
+
+	partition Customer = query
+		dataView: full
+		source
+			query = ```
+				 SELECT [dbo].[DimCustomer].[CustomerKey],[dbo].[DimCustomer].[GeographyKey],[dbo].[DimCustomer].[CustomerAlternateKey],[dbo].[DimCustomer].[Title],[dbo].[DimCustomer].[FirstName],[dbo].[DimCustomer].[MiddleName],[dbo].[DimCustomer].[LastName],[dbo].[DimCustomer].[NameStyle],[dbo].[DimCustomer].[BirthDate],[dbo].[DimCustomer].[MaritalStatus],[dbo].[DimCustomer].[Suffix],[dbo].[DimCustomer].[Gender],[dbo].[DimCustomer].[EmailAddress],[dbo].[DimCustomer].[YearlyIncome],[dbo].[DimCustomer].[TotalChildren],[dbo].[DimCustomer].[NumberChildrenAtHome],[dbo].[DimCustomer].[EnglishEducation],[dbo].[DimCustomer].[EnglishOccupation],[dbo].[DimCustomer].[HouseOwnerFlag],[dbo].[DimCustomer].[NumberCarsOwned],[dbo].[DimCustomer].[AddressLine1],[dbo].[DimCustomer].[AddressLine2],[dbo].[DimCustomer].[Phone],[dbo].[DimCustomer].[DateFirstPurchase],[dbo].[DimCustomer].[CommuteDistance] FROM [dbo].[DimCustomer] 
+				```
+			dataSource: 'Adventure Works DB from SQL'
+
+		annotation TableWidgetSerialization =
+				<?xml version="1.0" encoding="UTF-16"?><Gemini xmlns="TableWidgetSerialization"><AnnotationContent><![CDATA[<?xml version="1.0"?>
+				<TableWidgetGridSerialization xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+				  <ColumnSuggestedType />
+				  <ColumnFormat />
+				  <ColumnAccuracy />
+				  <ColumnCurrencySymbol />
+				  <ColumnPositivePattern />
+				  <ColumnNegativePattern />
+				  <ColumnWidths>
+				    <item>
+				      <key>
+				        <string>CustomerKey</string>
+				      </key>
+				      <value>
+				        <int>94</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>GeographyKey</string>
+				      </key>
+				      <value>
+				        <int>101</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>CustomerAlternateKey</string>
+				      </key>
+				      <value>
+				        <int>139</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>Title</string>
+				      </key>
+				      <value>
+				        <int>50</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>FirstName</string>
+				      </key>
+				      <value>
+				        <int>78</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>MiddleName</string>
+				      </key>
+				      <value>
+				        <int>87</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>LastName</string>
+				      </key>
+				      <value>
+				        <int>77</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>NameStyle</string>
+				      </key>
+				      <value>
+				        <int>81</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>BirthDate</string>
+				      </key>
+				      <value>
+				        <int>75</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>MaritalStatus</string>
+				      </key>
+				      <value>
+				        <int>93</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>Suffix</string>
+				      </key>
+				      <value>
+				        <int>58</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>Gender</string>
+				      </key>
+				      <value>
+				        <int>65</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>EmailAddress</string>
+				      </key>
+				      <value>
+				        <int>93</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>YearlyIncome</string>
+				      </key>
+				      <value>
+				        <int>95</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>TotalChildren</string>
+				      </key>
+				      <value>
+				        <int>93</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>NumberChildrenAtHome</string>
+				      </key>
+				      <value>
+				        <int>144</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>EnglishEducation</string>
+				      </key>
+				      <value>
+				        <int>110</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>SpanishEducation</string>
+				      </key>
+				      <value>
+				        <int>114</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>FrenchEducation</string>
+				      </key>
+				      <value>
+				        <int>110</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>EnglishOccupation</string>
+				      </key>
+				      <value>
+				        <int>117</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>SpanishOccupation</string>
+				      </key>
+				      <value>
+				        <int>121</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>FrenchOccupation</string>
+				      </key>
+				      <value>
+				        <int>117</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>HouseOwnerFlag</string>
+				      </key>
+				      <value>
+				        <int>112</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>NumberCarsOwned</string>
+				      </key>
+				      <value>
+				        <int>123</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>AddressLine1</string>
+				      </key>
+				      <value>
+				        <int>94</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>AddressLine2</string>
+				      </key>
+				      <value>
+				        <int>94</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>Phone</string>
+				      </key>
+				      <value>
+				        <int>60</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>DateFirstPurchase</string>
+				      </key>
+				      <value>
+				        <int>118</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>CommuteDistance</string>
+				      </key>
+				      <value>
+				        <int>116</int>
+				      </value>
+				    </item>
+				  </ColumnWidths>
+				  <ColumnDisplayIndex>
+				    <item>
+				      <key>
+				        <string>CustomerKey</string>
+				      </key>
+				      <value>
+				        <int>0</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>GeographyKey</string>
+				      </key>
+				      <value>
+				        <int>1</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>CustomerAlternateKey</string>
+				      </key>
+				      <value>
+				        <int>2</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>Title</string>
+				      </key>
+				      <value>
+				        <int>3</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>FirstName</string>
+				      </key>
+				      <value>
+				        <int>4</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>MiddleName</string>
+				      </key>
+				      <value>
+				        <int>5</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>LastName</string>
+				      </key>
+				      <value>
+				        <int>6</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>NameStyle</string>
+				      </key>
+				      <value>
+				        <int>7</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>BirthDate</string>
+				      </key>
+				      <value>
+				        <int>8</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>MaritalStatus</string>
+				      </key>
+				      <value>
+				        <int>9</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>Suffix</string>
+				      </key>
+				      <value>
+				        <int>10</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>Gender</string>
+				      </key>
+				      <value>
+				        <int>11</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>EmailAddress</string>
+				      </key>
+				      <value>
+				        <int>12</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>YearlyIncome</string>
+				      </key>
+				      <value>
+				        <int>13</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>TotalChildren</string>
+				      </key>
+				      <value>
+				        <int>14</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>NumberChildrenAtHome</string>
+				      </key>
+				      <value>
+				        <int>15</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>EnglishEducation</string>
+				      </key>
+				      <value>
+				        <int>16</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>SpanishEducation</string>
+				      </key>
+				      <value>
+				        <int>17</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>FrenchEducation</string>
+				      </key>
+				      <value>
+				        <int>18</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>EnglishOccupation</string>
+				      </key>
+				      <value>
+				        <int>19</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>SpanishOccupation</string>
+				      </key>
+				      <value>
+				        <int>20</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>FrenchOccupation</string>
+				      </key>
+				      <value>
+				        <int>21</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>HouseOwnerFlag</string>
+				      </key>
+				      <value>
+				        <int>22</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>NumberCarsOwned</string>
+				      </key>
+				      <value>
+				        <int>23</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>AddressLine1</string>
+				      </key>
+				      <value>
+				        <int>24</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>AddressLine2</string>
+				      </key>
+				      <value>
+				        <int>25</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>Phone</string>
+				      </key>
+				      <value>
+				        <int>26</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>DateFirstPurchase</string>
+				      </key>
+				      <value>
+				        <int>27</int>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>CommuteDistance</string>
+				      </key>
+				      <value>
+				        <int>28</int>
+				      </value>
+				    </item>
+				  </ColumnDisplayIndex>
+				  <ColumnFrozen />
+				  <ColumnChecked>
+				    <item>
+				      <key>
+				        <string>SpanishOccupation</string>
+				      </key>
+				      <value>
+				        <boolean>false</boolean>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>SpanishEducation</string>
+				      </key>
+				      <value>
+				        <boolean>false</boolean>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>FrenchEducation</string>
+				      </key>
+				      <value>
+				        <boolean>false</boolean>
+				      </value>
+				    </item>
+				    <item>
+				      <key>
+				        <string>FrenchOccupation</string>
+				      </key>
+				      <value>
+				        <boolean>false</boolean>
+				      </value>
+				    </item>
+				  </ColumnChecked>
+				  <ColumnFilter />
+				  <SelectionFilter />
+				  <FilterParameters />
+				  <IsSortDescending>false</IsSortDescending>
+				</TableWidgetGridSerialization>]]></AnnotationContent></Gemini>
+
+	annotation _TM_ExtProp_QueryDefinition = ```
+			 SELECT [dbo].[DimCustomer].[CustomerKey],[dbo].[DimCustomer].[GeographyKey],[dbo].[DimCustomer].[CustomerAlternateKey],[dbo].[DimCustomer].[Title],[dbo].[DimCustomer].[FirstName],[dbo].[DimCustomer].[MiddleName],[dbo].[DimCustomer].[LastName],[dbo].[DimCustomer].[NameStyle],[dbo].[DimCustomer].[BirthDate],[dbo].[DimCustomer].[MaritalStatus],[dbo].[DimCustomer].[Suffix],[dbo].[DimCustomer].[Gender],[dbo].[DimCustomer].[EmailAddress],[dbo].[DimCustomer].[YearlyIncome],[dbo].[DimCustomer].[TotalChildren],[dbo].[DimCustomer].[NumberChildrenAtHome],[dbo].[DimCustomer].[EnglishEducation],[dbo].[DimCustomer].[EnglishOccupation],[dbo].[DimCustomer].[HouseOwnerFlag],[dbo].[DimCustomer].[NumberCarsOwned],[dbo].[DimCustomer].[AddressLine1],[dbo].[DimCustomer].[AddressLine2],[dbo].[DimCustomer].[Phone],[dbo].[DimCustomer].[DateFirstPurchase],[dbo].[DimCustomer].[CommuteDistance] FROM [dbo].[DimCustomer] 
+			```
+
+	annotation _TM_ExtProp_DbTableName = DimCustomer
+
+	annotation _TM_ExtProp_DbSchemaName = dbo
+
+	annotation TableWidgetSerialization =
+			<?xml version="1.0" encoding="UTF-16"?><Gemini xmlns="TableWidgetSerialization"><AnnotationContent><![CDATA[<?xml version="1.0"?>
+			<TableWidgetGridSerialization xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+			  <ColumnSuggestedType />
+			  <ColumnFormat />
+			  <ColumnAccuracy />
+			  <ColumnCurrencySymbol />
+			  <ColumnPositivePattern />
+			  <ColumnNegativePattern />
+			  <ColumnWidths>
+			    <item>
+			      <key>
+			        <string>CustomerKey</string>
+			      </key>
+			      <value>
+			        <int>94</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>GeographyKey</string>
+			      </key>
+			      <value>
+			        <int>101</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>CustomerAlternateKey</string>
+			      </key>
+			      <value>
+			        <int>139</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>Title</string>
+			      </key>
+			      <value>
+			        <int>50</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>FirstName</string>
+			      </key>
+			      <value>
+			        <int>78</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>MiddleName</string>
+			      </key>
+			      <value>
+			        <int>87</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>LastName</string>
+			      </key>
+			      <value>
+			        <int>77</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>NameStyle</string>
+			      </key>
+			      <value>
+			        <int>81</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>BirthDate</string>
+			      </key>
+			      <value>
+			        <int>75</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>MaritalStatus</string>
+			      </key>
+			      <value>
+			        <int>93</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>Suffix</string>
+			      </key>
+			      <value>
+			        <int>58</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>Gender</string>
+			      </key>
+			      <value>
+			        <int>65</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>EmailAddress</string>
+			      </key>
+			      <value>
+			        <int>93</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>YearlyIncome</string>
+			      </key>
+			      <value>
+			        <int>95</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>TotalChildren</string>
+			      </key>
+			      <value>
+			        <int>93</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>NumberChildrenAtHome</string>
+			      </key>
+			      <value>
+			        <int>144</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>EnglishEducation</string>
+			      </key>
+			      <value>
+			        <int>110</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>SpanishEducation</string>
+			      </key>
+			      <value>
+			        <int>114</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>FrenchEducation</string>
+			      </key>
+			      <value>
+			        <int>110</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>EnglishOccupation</string>
+			      </key>
+			      <value>
+			        <int>117</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>SpanishOccupation</string>
+			      </key>
+			      <value>
+			        <int>121</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>FrenchOccupation</string>
+			      </key>
+			      <value>
+			        <int>117</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>HouseOwnerFlag</string>
+			      </key>
+			      <value>
+			        <int>112</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>NumberCarsOwned</string>
+			      </key>
+			      <value>
+			        <int>123</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>AddressLine1</string>
+			      </key>
+			      <value>
+			        <int>94</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>AddressLine2</string>
+			      </key>
+			      <value>
+			        <int>94</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>Phone</string>
+			      </key>
+			      <value>
+			        <int>60</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>DateFirstPurchase</string>
+			      </key>
+			      <value>
+			        <int>118</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>CommuteDistance</string>
+			      </key>
+			      <value>
+			        <int>116</int>
+			      </value>
+			    </item>
+			  </ColumnWidths>
+			  <ColumnDisplayIndex>
+			    <item>
+			      <key>
+			        <string>CustomerKey</string>
+			      </key>
+			      <value>
+			        <int>0</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>GeographyKey</string>
+			      </key>
+			      <value>
+			        <int>1</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>CustomerAlternateKey</string>
+			      </key>
+			      <value>
+			        <int>2</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>Title</string>
+			      </key>
+			      <value>
+			        <int>3</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>FirstName</string>
+			      </key>
+			      <value>
+			        <int>4</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>MiddleName</string>
+			      </key>
+			      <value>
+			        <int>5</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>LastName</string>
+			      </key>
+			      <value>
+			        <int>6</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>NameStyle</string>
+			      </key>
+			      <value>
+			        <int>7</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>BirthDate</string>
+			      </key>
+			      <value>
+			        <int>8</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>MaritalStatus</string>
+			      </key>
+			      <value>
+			        <int>9</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>Suffix</string>
+			      </key>
+			      <value>
+			        <int>10</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>Gender</string>
+			      </key>
+			      <value>
+			        <int>11</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>EmailAddress</string>
+			      </key>
+			      <value>
+			        <int>12</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>YearlyIncome</string>
+			      </key>
+			      <value>
+			        <int>13</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>TotalChildren</string>
+			      </key>
+			      <value>
+			        <int>14</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>NumberChildrenAtHome</string>
+			      </key>
+			      <value>
+			        <int>15</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>EnglishEducation</string>
+			      </key>
+			      <value>
+			        <int>16</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>SpanishEducation</string>
+			      </key>
+			      <value>
+			        <int>17</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>FrenchEducation</string>
+			      </key>
+			      <value>
+			        <int>18</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>EnglishOccupation</string>
+			      </key>
+			      <value>
+			        <int>19</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>SpanishOccupation</string>
+			      </key>
+			      <value>
+			        <int>20</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>FrenchOccupation</string>
+			      </key>
+			      <value>
+			        <int>21</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>HouseOwnerFlag</string>
+			      </key>
+			      <value>
+			        <int>22</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>NumberCarsOwned</string>
+			      </key>
+			      <value>
+			        <int>23</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>AddressLine1</string>
+			      </key>
+			      <value>
+			        <int>24</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>AddressLine2</string>
+			      </key>
+			      <value>
+			        <int>25</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>Phone</string>
+			      </key>
+			      <value>
+			        <int>26</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>DateFirstPurchase</string>
+			      </key>
+			      <value>
+			        <int>27</int>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>CommuteDistance</string>
+			      </key>
+			      <value>
+			        <int>28</int>
+			      </value>
+			    </item>
+			  </ColumnDisplayIndex>
+			  <ColumnFrozen />
+			  <ColumnChecked>
+			    <item>
+			      <key>
+			        <string>SpanishOccupation</string>
+			      </key>
+			      <value>
+			        <boolean>false</boolean>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>SpanishEducation</string>
+			      </key>
+			      <value>
+			        <boolean>false</boolean>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>FrenchEducation</string>
+			      </key>
+			      <value>
+			        <boolean>false</boolean>
+			      </value>
+			    </item>
+			    <item>
+			      <key>
+			        <string>FrenchOccupation</string>
+			      </key>
+			      <value>
+			        <boolean>false</boolean>
+			      </value>
+			    </item>
+			  </ColumnChecked>
+			  <ColumnFilter />
+			  <SelectionFilter />
+			  <FilterParameters />
+			  <IsSortDescending>false</IsSortDescending>
+			</TableWidgetGridSerialization>]]></AnnotationContent></Gemini>
+

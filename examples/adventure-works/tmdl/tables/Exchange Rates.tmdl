@@ -1,0 +1,63 @@
+table 'Exchange Rates'
+
+	measure 'Average Rate' = ```
+		IF(
+		    ISFILTERED('Destination Currency'),
+		    AVERAGEX(VALUES('Date'[Date ValueColumn]), CALCULATE(SUM('Exchange Rates'[AverageRate]))),
+		    CALCULATE(AVERAGEX(VALUES('Date'[Date ValueColumn]), CALCULATE(SUM('Exchange Rates'[AverageRate]))), 'Destination Currency'[Destination Currency] = "US Dollar")
+		)
+		```
+		formatString: #,#.00
+		annotation MD_MeasureGroup = Exchange Rates
+		annotation MD_AggregateFunction = AverageOfChildren
+
+	measure 'End of Day Rate' = ```
+		IF(
+		    ISFILTERED('Destination Currency'),
+		    CALCULATE(SUM('Exchange Rates'[EndOfDayRate]), LASTNONBLANK('Date'[Date ValueColumn], CALCULATE(SUM('Exchange Rates'[EndOfDayRate])))),
+		    CALCULATE(CALCULATE(SUM('Exchange Rates'[EndOfDayRate]), LASTNONBLANK('Date'[Date ValueColumn], CALCULATE(SUM('Exchange Rates'[EndOfDayRate])))), 'Destination Currency'[Destination Currency] = "US Dollar")
+		)
+		```
+		formatString: #,#.00
+		annotation MD_MeasureGroup = Exchange Rates
+		annotation MD_AggregateFunction = LastNonEmpty
+
+	column CurrencyKey
+		dataType: int64
+		isHidden
+		sourceColumn: CurrencyKey
+		summarizeBy: none
+
+	column DateKey
+		dataType: int64
+		isHidden
+		sourceColumn: DateKey
+		summarizeBy: none
+
+	column AverageRate
+		dataType: double
+		isHidden
+		sourceColumn: AverageRate
+		summarizeBy: none
+
+	column EndOfDayRate
+		dataType: double
+		isHidden
+		sourceColumn: EndOfDayRate
+		summarizeBy: none
+
+	partition Currency_Rates = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    t0.[CurrencyKey] AS [CurrencyKey],
+				    t0.[DateKey] AS [DateKey],
+				    t0.[AverageRate] AS [AverageRate],
+				    t0.[EndOfDayRate] AS [EndOfDayRate]
+				FROM (
+				SELECT     CurrencyKey, DateKey, AverageRate, EndOfDayRate
+				FROM         dbo.FactCurrencyRate
+				) AS t0
+				```
+			dataSource: SqlServer

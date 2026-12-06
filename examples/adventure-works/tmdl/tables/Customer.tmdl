@@ -1,0 +1,387 @@
+table Customer
+
+	measure 'Top 50 Customers' = ```
+		IF(ISINSCOPE('Customer'[Customer]) && NOT ISEMPTY(FILTER(TOPN(50, ALLSELECTED('Customer'[CustomerKey], 'Customer'[Customer], 'Customer'[Customer Sort]), [Internet Sales Amount], DESC), 'Customer'[Customer] = SELECTEDVALUE('Customer'[Customer]))), 1)
+		```
+		formatString: 0
+		displayFolder: Sets
+		annotation MD_NamedSet = TopCount ( [Customer].[Customer].[Customer].Members, 50, [Measures].[Internet Sales Amount] ) , Display_Folder = 'Sets'
+		annotation MD2TAB_Status = pattern
+
+	column Customer
+		dataType: string
+		sourceColumn: Customer
+		sortByColumn: 'Customer Sort'
+		summarizeBy: none
+
+	column CustomerKey
+		dataType: int64
+		isHidden
+		sourceColumn: CustomerKey
+		summarizeBy: none
+
+	column 'Customer Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Customer Sort
+		summarizeBy: none
+
+	column 'Postal Code'
+		dataType: string
+		displayFolder: Location
+		sourceColumn: Postal Code
+		sortByColumn: 'Postal Code Sort'
+		summarizeBy: none
+
+	column 'Postal Code Key'
+		dataType: string
+		isHidden
+		sourceColumn: Postal Code Key
+		summarizeBy: none
+		annotation MD_CompositeKey = 3
+
+	column 'Postal Code Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Postal Code Sort
+		summarizeBy: none
+
+	column Country
+		dataType: string
+		displayFolder: Location
+		sourceColumn: Country
+		summarizeBy: none
+
+	column 'State-Province'
+		dataType: string
+		displayFolder: Location
+		sourceColumn: State-Province
+		sortByColumn: 'State-Province Sort'
+		summarizeBy: none
+
+	column 'State-Province Key'
+		dataType: string
+		isHidden
+		sourceColumn: State-Province Key
+		summarizeBy: none
+		annotation MD_CompositeKey = 2
+
+	column 'State-Province Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: State-Province Sort
+		summarizeBy: none
+
+	column 'Birth Date'
+		dataType: dateTime
+		isHidden
+		sourceColumn: Birth Date
+		summarizeBy: none
+		annotation MD_AttributeHierarchyEnabled = false
+
+	column City
+		dataType: string
+		displayFolder: Location
+		sourceColumn: City
+		sortByColumn: 'City Sort'
+		summarizeBy: none
+
+	column 'City Key'
+		dataType: string
+		isHidden
+		sourceColumn: City Key
+		summarizeBy: none
+		annotation MD_CompositeKey = 2
+
+	column 'City Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: City Sort
+		summarizeBy: none
+
+	column 'Date of First Purchase'
+		dataType: string
+		isHidden
+		sourceColumn: Date of First Purchase
+		sortByColumn: 'Date of First Purchase Sort'
+		summarizeBy: none
+		annotation MD_AttributeHierarchyEnabled = false
+
+	column 'Date of First Purchase Key'
+		dataType: dateTime
+		isHidden
+		sourceColumn: Date of First Purchase Key
+		summarizeBy: none
+
+	column 'Date of First Purchase Sort'
+		dataType: dateTime
+		isHidden
+		sourceColumn: Date of First Purchase Sort
+		summarizeBy: none
+
+	column Phone
+		dataType: string
+		isHidden
+		sourceColumn: Phone
+		summarizeBy: none
+		annotation MD_AttributeHierarchyEnabled = false
+
+	column 'Email Address'
+		dataType: string
+		isHidden
+		sourceColumn: Email Address
+		summarizeBy: none
+		annotation MD_AttributeHierarchyEnabled = false
+
+	column 'Yearly Income'
+		dataType: decimal
+		displayFolder: Demographic
+		sourceColumn: Yearly Income
+		summarizeBy: none
+
+	column 'Total Children'
+		dataType: int64
+		displayFolder: Demographic
+		sourceColumn: Total Children
+		summarizeBy: none
+
+	column 'Number of Cars Owned'
+		dataType: int64
+		displayFolder: Demographic
+		sourceColumn: Number of Cars Owned
+		summarizeBy: none
+
+	column 'Number of Children At Home'
+		dataType: int64
+		displayFolder: Demographic
+		sourceColumn: Number of Children At Home
+		summarizeBy: none
+
+	column Education
+		dataType: string
+		displayFolder: Demographic
+		sourceColumn: Education
+		summarizeBy: none
+
+	column Occupation
+		dataType: string
+		displayFolder: Demographic
+		sourceColumn: Occupation
+		summarizeBy: none
+
+	column 'Marital Status'
+		dataType: string
+		displayFolder: Demographic
+		sourceColumn: Marital Status
+		sortByColumn: 'Marital Status Sort'
+		summarizeBy: none
+
+	column 'Marital Status Key'
+		dataType: string
+		isHidden
+		sourceColumn: Marital Status Key
+		summarizeBy: none
+
+	column 'Marital Status Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Marital Status Sort
+		summarizeBy: none
+
+	column Gender
+		dataType: string
+		displayFolder: Demographic
+		sourceColumn: Gender
+		sortByColumn: 'Gender Sort'
+		summarizeBy: none
+
+	column 'Gender Key'
+		dataType: string
+		isHidden
+		sourceColumn: Gender Key
+		summarizeBy: none
+
+	column 'Gender Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Gender Sort
+		summarizeBy: none
+
+	column 'Home Owner'
+		dataType: string
+		displayFolder: Demographic
+		sourceColumn: Home Owner
+		sortByColumn: 'Home Owner Sort'
+		summarizeBy: none
+
+	column 'Home Owner Key'
+		dataType: string
+		isHidden
+		sourceColumn: Home Owner Key
+		summarizeBy: none
+
+	column 'Home Owner Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Home Owner Sort
+		summarizeBy: none
+
+	column 'Commute Distance'
+		dataType: string
+		displayFolder: Demographic
+		sourceColumn: Commute Distance
+		sortByColumn: 'Commute Distance Sort (2)'
+		summarizeBy: none
+
+	column 'Commute Distance Sort'
+		dataType: string
+		isHidden
+		sourceColumn: Commute Distance Sort
+		summarizeBy: none
+		annotation MD_AttributeHierarchyEnabled = false
+
+	column Address
+		dataType: string
+		isHidden
+		displayFolder: Location
+		sourceColumn: Address
+		summarizeBy: none
+		annotation MD_AttributeHierarchyEnabled = false
+
+	/// Level of 'Customer Geography': State-Province, blank where MD hides the member (HideMemberIf=NoName).
+	column 'Customer Geography - State-Province Level'
+		dataType: string
+		isHidden
+		sourceColumn: Customer Geography - State-Province Level
+		sortByColumn: 'Customer Geography - State-Province Level Sort'
+		summarizeBy: none
+
+	column 'Commute Distance Sort (2)'
+		dataType: string
+		isHidden
+		sourceColumn: Commute Distance Sort (2)
+		summarizeBy: none
+
+	column 'Customer Geography - State-Province Level Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Customer Geography - State-Province Level Sort
+		summarizeBy: none
+
+	hierarchy 'Customer Geography'
+		hideMembers: hideBlankMembers
+
+		level Country
+			column: Country
+
+		level 'State-Province'
+			column: 'Customer Geography - State-Province Level'
+
+		level City
+			column: City
+
+		level 'Postal Code'
+			column: 'Postal Code'
+
+		level Customer
+			column: Customer
+
+	partition Customer = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    q.*,
+				    MIN(q.[CustomerKey]) OVER (PARTITION BY q.[Customer]) AS [Customer Sort],
+				    MIN(q.[Postal Code Key Rank]) OVER (PARTITION BY q.[Postal Code]) AS [Postal Code Sort],
+				    MIN(q.[State-Province Key Rank]) OVER (PARTITION BY q.[State-Province]) AS [State-Province Sort],
+				    MIN(q.[City Key Rank]) OVER (PARTITION BY q.[City]) AS [City Sort],
+				    MIN(q.[Date of First Purchase Key]) OVER (PARTITION BY q.[Date of First Purchase]) AS [Date of First Purchase Sort],
+				    MIN(q.[Marital Status Key Rank]) OVER (PARTITION BY q.[Marital Status]) AS [Marital Status Sort],
+				    MIN(q.[Gender Key Rank]) OVER (PARTITION BY q.[Gender]) AS [Gender Sort],
+				    MIN(q.[Home Owner Key Rank]) OVER (PARTITION BY q.[Home Owner]) AS [Home Owner Sort],
+				    MIN(q.[Commute Distance Sort]) OVER (PARTITION BY q.[Commute Distance]) AS [Commute Distance Sort (2)],
+				    MIN(q.[State-Province Key Rank]) OVER (PARTITION BY q.[Customer Geography - State-Province Level]) AS [Customer Geography - State-Province Level Sort]
+				FROM (
+				    SELECT DISTINCT
+				        t0.[FullName] AS [Customer],
+				        t0.[CustomerKey] AS [CustomerKey],
+				        t1.[PostalCode] AS [Postal Code],
+				        CONCAT(t1.[PostalCode], '|', t1.[City], '|', t1.[StateProvinceCode]) AS [Postal Code Key],
+				        DENSE_RANK() OVER (ORDER BY t1.[PostalCode], t1.[City], t1.[StateProvinceCode]) AS [Postal Code Key Rank],
+				        t1.[EnglishCountryRegionName] AS [Country],
+				        t1.[StateProvinceName] AS [State-Province],
+				        CONCAT(t1.[StateProvinceCode], '|', t1.[CountryRegionCode]) AS [State-Province Key],
+				        DENSE_RANK() OVER (ORDER BY t1.[StateProvinceCode], t1.[CountryRegionCode]) AS [State-Province Key Rank],
+				        t0.[BirthDate] AS [Birth Date],
+				        t1.[City] AS [City],
+				        CONCAT(t1.[City], '|', t1.[StateProvinceCode]) AS [City Key],
+				        DENSE_RANK() OVER (ORDER BY t1.[City], t1.[StateProvinceCode]) AS [City Key Rank],
+				        t0.[SimpleDateFirstPurchase] AS [Date of First Purchase],
+				        t0.[DateFirstPurchase] AS [Date of First Purchase Key],
+				        t0.[Phone] AS [Phone],
+				        t0.[EmailAddress] AS [Email Address],
+				        t0.[YearlyIncome] AS [Yearly Income],
+				        t0.[TotalChildren] AS [Total Children],
+				        t0.[NumberCarsOwned] AS [Number of Cars Owned],
+				        t0.[NumberChildrenAtHome] AS [Number of Children At Home],
+				        t0.[EnglishEducation] AS [Education],
+				        t0.[EnglishOccupation] AS [Occupation],
+				        t0.[MaritalStatusDesc] AS [Marital Status],
+				        t0.[MaritalStatus] AS [Marital Status Key],
+				        DENSE_RANK() OVER (ORDER BY t0.[MaritalStatus]) AS [Marital Status Key Rank],
+				        t0.[GenderDesc] AS [Gender],
+				        t0.[Gender] AS [Gender Key],
+				        DENSE_RANK() OVER (ORDER BY t0.[Gender]) AS [Gender Key Rank],
+				        t0.[HouseOwnerDesc] AS [Home Owner],
+				        t0.[HouseOwnerFlag] AS [Home Owner Key],
+				        DENSE_RANK() OVER (ORDER BY t0.[HouseOwnerFlag]) AS [Home Owner Key Rank],
+				        t0.[CommuteDistance] AS [Commute Distance],
+				        t0.[CommuteDistanceSort] AS [Commute Distance Sort],
+				        t0.[AddressLine1] AS [Address],
+				        NULLIF(t1.[StateProvinceName], '') AS [Customer Geography - State-Province Level]
+				    FROM (SELECT src.*,
+				            (CASE
+				        WHEN MiddleName IS NULL THEN
+				            FirstName + ' ' + LastName
+				        ELSE
+				            FirstName + ' ' + MiddleName + '.' + ' ' + LastName
+				    END) AS [FullName],
+				            (CASE
+				        WHEN MaritalStatus = 'S' THEN
+				            'Single'
+				        ELSE
+				            'Married'
+				    END) AS [MaritalStatusDesc],
+				            (CASE
+				        WHEN Gender = 'M' THEN
+				            'Male'
+				        ELSE
+				            'Female'
+				    END) AS [GenderDesc],
+				            (CASE
+				        WHEN HouseOwnerFlag = '1' THEN
+				            'Yes'
+				        ELSE
+				            'No'
+				    END) AS [HouseOwnerDesc],
+				            (CASE
+				        WHEN CommuteDistance= '0-1 Miles'  THEN
+				            '1'
+				        WHEN CommuteDistance= '1-2 Miles'  THEN
+				            '2'
+				        WHEN CommuteDistance= '2-5 Miles'  THEN
+				            '3'
+				        WHEN CommuteDistance= '5-10 Miles' THEN
+				            '4'
+				        WHEN CommuteDistance= '10+ Miles'  THEN
+				            '5'
+				    END) AS [CommuteDistanceSort],
+				            (DATENAME(mm, DateFirstPurchase) + ' ' +
+				    DATENAME(dd, DateFirstPurchase) + ', ' +
+				    DATENAME(yy, DateFirstPurchase)) AS [SimpleDateFirstPurchase]
+				        FROM [dbo].[DimCustomer] AS src) AS t0
+				    LEFT OUTER JOIN [dbo].[DimGeography] AS t1 ON t0.[GeographyKey] = t1.[GeographyKey]
+				) AS q
+				```
+			dataSource: SqlServer

@@ -1,0 +1,457 @@
+table 'Reseller Sales'
+
+	measure 'Reseller Sales Amount' = SUM('Reseller Sales'[SalesAmount])
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		annotation MD_MeasureGroup = Reseller Sales
+		annotation MD_AggregateFunction = Sum
+
+		kpi
+			targetExpression = [Channel Revenue Goal]
+			statusExpression = ```
+				SWITCH(TRUE(),
+				    CONVERT([Reseller Sales Amount], DOUBLE) / [Channel Revenue Goal] > 1, 1,
+				    CONVERT([Reseller Sales Amount], DOUBLE) / [Channel Revenue Goal] <= 1 && CONVERT([Reseller Sales Amount], DOUBLE) / [Channel Revenue Goal] >= .85, 0,
+				    -1)
+				```
+			statusGraphic: Cylinder
+
+	measure 'Reseller Order Quantity' = SUM('Reseller Sales'[OrderQuantity])
+		formatString: #,#
+		annotation MD_MeasureGroup = Reseller Sales
+		annotation MD_AggregateFunction = Sum
+
+	measure 'Reseller Extended Amount' = SUM('Reseller Sales'[ExtendedAmount])
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		annotation MD_MeasureGroup = Reseller Sales
+		annotation MD_AggregateFunction = Sum
+
+	measure 'Reseller Tax Amount' = SUM('Reseller Sales'[TaxAmt])
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		annotation MD_MeasureGroup = Reseller Sales
+		annotation MD_AggregateFunction = Sum
+
+	measure 'Reseller Freight Cost' = SUM('Reseller Sales'[Freight])
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		annotation MD_MeasureGroup = Reseller Sales
+		annotation MD_AggregateFunction = Sum
+
+	measure 'Discount Amount' = SUM('Reseller Sales'[DiscountAmount])
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		annotation MD_MeasureGroup = Reseller Sales
+		annotation MD_AggregateFunction = Sum
+
+	measure 'Reseller Unit Price' = SUM('Reseller Sales'[UnitPrice])
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		isHidden
+		annotation MD_MeasureGroup = Reseller Sales
+		annotation MD_AggregateFunction = Sum
+
+	measure 'Unit Price Discount Percent' = ```
+		IF(
+		    HASONEVALUE('Employee'[EmployeeKey]) && HASONEVALUE('Promotion'[PromotionKey]) && HASONEVALUE('Sales Territory'[SalesTerritoryKey]) && HASONEVALUE('Reseller'[ResellerKey]) && HASONEVALUE('Product'[ProductKey]) && HASONEVALUE('Source Currency'[CurrencyKey]) && HASONEVALUE('Date'[DateKey]),
+		    SUM('Reseller Sales'[UnitPriceDiscountPct])
+		)
+		```
+		formatString: 0.00%
+		isHidden
+		annotation MD_MeasureGroup = Reseller Sales
+		annotation MD_AggregateFunction = None
+
+	measure 'Reseller Total Product Cost' = SUM('Reseller Sales'[TotalProductCost])
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		annotation MD_MeasureGroup = Reseller Sales
+		annotation MD_AggregateFunction = Sum
+
+	measure 'Reseller Standard Product Cost' = SUM('Reseller Sales'[ProductStandardCost])
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		annotation MD_MeasureGroup = Reseller Sales
+		annotation MD_AggregateFunction = Sum
+
+	measure 'Reseller Transaction Count' = COUNTROWS('Reseller Sales')
+		formatString: #,#
+		isHidden
+		annotation MD_MeasureGroup = Reseller Sales
+		annotation MD_AggregateFunction = Count
+
+	measure 'Reseller Order Count' = DISTINCTCOUNTNOBLANK('Reseller Sales'[SalesOrderNumber])
+		formatString: #,#
+		annotation MD_MeasureGroup = Reseller Orders
+		annotation MD_AggregateFunction = DistinctCount
+
+	measure 'Reseller Gross Profit' = [Reseller Sales Amount] - [Reseller Total Product Cost]
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		annotation MD_MDX = [Measures].[Reseller Sales Amount] - [Measures].[Reseller Total Product Cost]
+		annotation MD2TAB_Status = converted
+		annotation MD_NonEmptyBehavior = { [Reseller Sales Amount], [Reseller Total Product Cost] }
+
+	measure 'Reseller Gross Profit Margin' = CONVERT(([Reseller Sales Amount] - [Reseller Total Product Cost]), DOUBLE) / [Reseller Sales Amount]
+		formatString: 0.00%
+		annotation MD_MDX = ( [Measures].[Reseller Sales Amount] - [Measures].[Reseller Total Product Cost] ) / [Measures].[Reseller Sales Amount]
+		annotation MD2TAB_Status = converted
+		annotation MD_NonEmptyBehavior = { [Reseller Sales Amount], [Reseller Total Product Cost] }
+
+	measure 'Reseller Average Unit Price' = CONVERT([Reseller Unit Price], DOUBLE) / [Reseller Transaction Count]
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		annotation MD_MDX = [Measures].[Reseller Unit Price] / [Measures].[Reseller Transaction Count]
+		annotation MD2TAB_Status = converted
+		annotation MD_NonEmptyBehavior = [Reseller Unit Price]
+
+	measure 'Reseller Average Sales Amount' = CONVERT([Reseller Sales Amount], DOUBLE) / [Reseller Order Count]
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		annotation MD_MDX = [Measures].[Reseller Sales Amount] / [Measures].[Reseller Order Count]
+		annotation MD2TAB_Status = converted
+
+	measure 'Reseller Ratio to All Products' = CONVERT([Reseller Sales Amount], DOUBLE) / CALCULATE([Reseller Sales Amount], REMOVEFILTERS('Product'))
+		formatString: 0.00%
+		annotation MD_MDX = [Measures].[Reseller Sales Amount] / ( Root( [Product] ), [Measures].[Reseller Sales Amount] )
+		annotation MD2TAB_Status = converted
+		annotation MD_NonEmptyBehavior = [Reseller Sales Amount]
+
+	measure 'Reseller Ratio to Parent Product' = ```
+		VAR AtProduct =
+		    (ISINSCOPE('Product'[Product]) || ((ISFILTERED('Product'[Product]) || ISFILTERED('Product'[ProductKey])) && HASONEVALUE('Product'[Product])))
+		VAR AtSubcategory =
+		    (ISINSCOPE('Product'[Subcategory]) || ((ISFILTERED('Product'[Subcategory]) || ISFILTERED('Product'[Subcategory Key])) && HASONEVALUE('Product'[Subcategory])))
+		VAR AtCategory =
+		    (ISINSCOPE('Product'[Category]) || ((ISFILTERED('Product'[Category]) || ISFILTERED('Product'[Category Key])) && HASONEVALUE('Product'[Category])))
+		VAR Value1 =
+		    SWITCH(TRUE(),
+		        AtProduct, CALCULATE([Reseller Sales Amount], REMOVEFILTERS('Product'[Product], 'Product'[ProductKey], 'Product'[Product Sort]), VALUES('Product'[Subcategory])),
+		        AtSubcategory, CALCULATE([Reseller Sales Amount], REMOVEFILTERS('Product'[Subcategory], 'Product'[Subcategory Key], 'Product'[Subcategory Sort], 'Product'[Product], 'Product'[ProductKey], 'Product'[Product Sort]), VALUES('Product'[Category])),
+		        AtCategory, CALCULATE([Reseller Sales Amount], REMOVEFILTERS('Product'[Category], 'Product'[Category Key], 'Product'[Category Sort], 'Product'[Product], 'Product'[ProductKey], 'Product'[Product Sort], 'Product'[Subcategory], 'Product'[Subcategory Key], 'Product'[Subcategory Sort])),
+		        BLANK())
+		RETURN
+		    SWITCH(TRUE(),
+		        NOT (AtProduct || AtSubcategory || AtCategory), 1,
+		        CONVERT([Reseller Sales Amount], DOUBLE) / Value1)
+		```
+		formatString: 0.00%
+		annotation MD_MDX = Case When [Product].[Product Categories].CurrentMember.Level.Ordinal = 0 Then 1 Else [Measures].[Reseller Sales Amount] / ( [Product].[Product Categories].CurrentMember.Parent, [Measures].[Reseller Sales Amount] ) End
+		annotation MD2TAB_Status = pattern
+		annotation MD2TAB_Patterns = CurrentMember -> ISINSCOPE or single-value filter ladder; .Parent -> REMOVEFILTERS of the current level and below + VALUES of the parent level
+
+	measure 'Discount Percentage' = CONVERT([Discount Amount], DOUBLE) / [Reseller Sales Amount]
+		formatString: 0.00%
+		annotation MD_MDX = [Measures].[Discount Amount] / [Measures].[Reseller Sales Amount]
+		annotation MD2TAB_Status = converted
+		annotation MD_NonEmptyBehavior = [Discount Amount]
+
+	measure 'Channel Revenue Goal' = [Sales Amount Quota]
+		isHidden
+		annotation MD2TAB_Status = review
+		annotation MD2TAB_ReviewBecause = Sales Amount Quota
+
+	column EmployeeKey
+		dataType: int64
+		isHidden
+		sourceColumn: EmployeeKey
+		summarizeBy: none
+
+	column PromotionKey
+		dataType: int64
+		isHidden
+		sourceColumn: PromotionKey
+		summarizeBy: none
+
+	column SalesTerritoryKey
+		dataType: int64
+		isHidden
+		sourceColumn: SalesTerritoryKey
+		summarizeBy: none
+
+	column ResellerKey
+		dataType: int64
+		isHidden
+		sourceColumn: ResellerKey
+		summarizeBy: none
+
+	column 'Reseller Sales Order'
+		dataType: string
+		isHidden
+		displayFolder: Reseller Sales Order Details
+		sourceColumn: Reseller Sales Order
+		summarizeBy: none
+
+	column 'Carrier Tracking Number'
+		dataType: string
+		displayFolder: Reseller Sales Order Details
+		sourceColumn: Carrier Tracking Number
+		summarizeBy: none
+
+	column 'Customer PO Number'
+		dataType: string
+		displayFolder: Reseller Sales Order Details
+		sourceColumn: Customer PO Number
+		summarizeBy: none
+
+	column 'Sales Order Number'
+		dataType: string
+		displayFolder: Reseller Sales Order Details
+		sourceColumn: Sales Order Number
+		summarizeBy: none
+
+	column 'Sales Order Line'
+		dataType: int64
+		displayFolder: Reseller Sales Order Details
+		sourceColumn: Sales Order Line
+		summarizeBy: none
+
+	column ProductKey
+		dataType: int64
+		isHidden
+		sourceColumn: ProductKey
+		summarizeBy: none
+
+	column CurrencyKey
+		dataType: int64
+		isHidden
+		sourceColumn: CurrencyKey
+		summarizeBy: none
+
+	column OrderDateKey
+		dataType: int64
+		isHidden
+		sourceColumn: OrderDateKey
+		summarizeBy: none
+
+	column ShipDateKey
+		dataType: int64
+		isHidden
+		sourceColumn: ShipDateKey
+		summarizeBy: none
+
+	column DueDateKey
+		dataType: int64
+		isHidden
+		sourceColumn: DueDateKey
+		summarizeBy: none
+
+	column SalesAmount
+		dataType: decimal
+		isHidden
+		sourceColumn: SalesAmount
+		summarizeBy: none
+
+	column OrderQuantity
+		dataType: int64
+		isHidden
+		sourceColumn: OrderQuantity
+		summarizeBy: none
+
+	column ExtendedAmount
+		dataType: decimal
+		isHidden
+		sourceColumn: ExtendedAmount
+		summarizeBy: none
+
+	column TaxAmt
+		dataType: decimal
+		isHidden
+		sourceColumn: TaxAmt
+		summarizeBy: none
+
+	column Freight
+		dataType: decimal
+		isHidden
+		sourceColumn: Freight
+		summarizeBy: none
+
+	column DiscountAmount
+		dataType: double
+		isHidden
+		sourceColumn: DiscountAmount
+		summarizeBy: none
+
+	column UnitPrice
+		dataType: decimal
+		isHidden
+		sourceColumn: UnitPrice
+		summarizeBy: none
+
+	column UnitPriceDiscountPct
+		dataType: double
+		isHidden
+		sourceColumn: UnitPriceDiscountPct
+		summarizeBy: none
+
+	column TotalProductCost
+		dataType: decimal
+		isHidden
+		sourceColumn: TotalProductCost
+		summarizeBy: none
+
+	column ProductStandardCost
+		dataType: decimal
+		isHidden
+		sourceColumn: ProductStandardCost
+		summarizeBy: none
+
+	column SalesOrderNumber
+		dataType: string
+		isHidden
+		sourceColumn: SalesOrderNumber
+		summarizeBy: none
+
+	partition Reseller_Sales_2011 = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    t0.[EmployeeKey] AS [EmployeeKey],
+				    t0.[PromotionKey] AS [PromotionKey],
+				    t0.[SalesTerritoryKey] AS [SalesTerritoryKey],
+				    t0.[ResellerKey] AS [ResellerKey],
+				    t0.[SalesOrderDesc] AS [Reseller Sales Order],
+				    t0.[CarrierTrackingNumber] AS [Carrier Tracking Number],
+				    t0.[CustomerPONumber] AS [Customer PO Number],
+				    t0.[SalesOrderNumber] AS [Sales Order Number],
+				    t0.[SalesOrderLineNumber] AS [Sales Order Line],
+				    t0.[ProductKey] AS [ProductKey],
+				    t0.[CurrencyKey] AS [CurrencyKey],
+				    t0.[OrderDateKey] AS [OrderDateKey],
+				    t0.[ShipDateKey] AS [ShipDateKey],
+				    t0.[DueDateKey] AS [DueDateKey],
+				    t0.[SalesAmount] AS [SalesAmount],
+				    t0.[OrderQuantity] AS [OrderQuantity],
+				    t0.[ExtendedAmount] AS [ExtendedAmount],
+				    t0.[TaxAmt] AS [TaxAmt],
+				    t0.[Freight] AS [Freight],
+				    t0.[DiscountAmount] AS [DiscountAmount],
+				    t0.[UnitPrice] AS [UnitPrice],
+				    t0.[UnitPriceDiscountPct] AS [UnitPriceDiscountPct],
+				    t0.[TotalProductCost] AS [TotalProductCost],
+				    t0.[ProductStandardCost] AS [ProductStandardCost],
+				    t0.[SalesOrderNumber] AS [SalesOrderNumber]
+				FROM (SELECT src.*,
+				        (CONVERT ( CHAR ( 10 ), SalesOrderNumber )  + 'Line '  +
+				CONVERT ( CHAR ( 4 ), SalesOrderLineNumber )) AS [SalesOrderDesc]
+				    FROM (
+				SELECT [dbo].[FactResellerSales].[ProductKey],[dbo].[FactResellerSales].[OrderDateKey],[dbo].[FactResellerSales].[DueDateKey],[dbo].[FactResellerSales].[ShipDateKey],[dbo].[FactResellerSales].[ResellerKey], [dbo].[FactResellerSales].[EmployeeKey],[dbo].[FactResellerSales].[PromotionKey],[dbo].[FactResellerSales].[CurrencyKey],[dbo].[FactResellerSales].[SalesTerritoryKey],[dbo].[FactResellerSales].[SalesOrderNumber],[dbo].[FactResellerSales].[SalesOrderLineNumber],[dbo].[FactResellerSales].[RevisionNumber],[dbo].[FactResellerSales].[OrderQuantity],[dbo].[FactResellerSales].[UnitPrice],[dbo].[FactResellerSales].[ExtendedAmount],[dbo].[FactResellerSales].[UnitPriceDiscountPct],[dbo].[FactResellerSales].[DiscountAmount],[dbo].[FactResellerSales].[ProductStandardCost],[dbo].[FactResellerSales].[TotalProductCost],[dbo].[FactResellerSales].[SalesAmount],[dbo].[FactResellerSales].[TaxAmt],[dbo].[FactResellerSales].[Freight],[dbo].[FactResellerSales].[CarrierTrackingNumber],[dbo].[FactResellerSales].[CustomerPONumber]
+					FROM [dbo].[FactResellerSales]
+					WHERE OrderDateKey <= '20111231'
+				) AS src) AS t0
+				```
+			dataSource: SqlServer
+
+	partition Reseller_Sales_2012 = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    t0.[EmployeeKey] AS [EmployeeKey],
+				    t0.[PromotionKey] AS [PromotionKey],
+				    t0.[SalesTerritoryKey] AS [SalesTerritoryKey],
+				    t0.[ResellerKey] AS [ResellerKey],
+				    t0.[SalesOrderDesc] AS [Reseller Sales Order],
+				    t0.[CarrierTrackingNumber] AS [Carrier Tracking Number],
+				    t0.[CustomerPONumber] AS [Customer PO Number],
+				    t0.[SalesOrderNumber] AS [Sales Order Number],
+				    t0.[SalesOrderLineNumber] AS [Sales Order Line],
+				    t0.[ProductKey] AS [ProductKey],
+				    t0.[CurrencyKey] AS [CurrencyKey],
+				    t0.[OrderDateKey] AS [OrderDateKey],
+				    t0.[ShipDateKey] AS [ShipDateKey],
+				    t0.[DueDateKey] AS [DueDateKey],
+				    t0.[SalesAmount] AS [SalesAmount],
+				    t0.[OrderQuantity] AS [OrderQuantity],
+				    t0.[ExtendedAmount] AS [ExtendedAmount],
+				    t0.[TaxAmt] AS [TaxAmt],
+				    t0.[Freight] AS [Freight],
+				    t0.[DiscountAmount] AS [DiscountAmount],
+				    t0.[UnitPrice] AS [UnitPrice],
+				    t0.[UnitPriceDiscountPct] AS [UnitPriceDiscountPct],
+				    t0.[TotalProductCost] AS [TotalProductCost],
+				    t0.[ProductStandardCost] AS [ProductStandardCost],
+				    t0.[SalesOrderNumber] AS [SalesOrderNumber]
+				FROM (SELECT src.*,
+				        (CONVERT ( CHAR ( 10 ), SalesOrderNumber )  + 'Line '  +
+				CONVERT ( CHAR ( 4 ), SalesOrderLineNumber )) AS [SalesOrderDesc]
+				    FROM (
+				SELECT [dbo].[FactResellerSales].[ProductKey],[dbo].[FactResellerSales].[OrderDateKey],[dbo].[FactResellerSales].[DueDateKey],[dbo].[FactResellerSales].[ShipDateKey],[dbo].[FactResellerSales].[ResellerKey], [dbo].[FactResellerSales].[EmployeeKey],[dbo].[FactResellerSales].[PromotionKey],[dbo].[FactResellerSales].[CurrencyKey],[dbo].[FactResellerSales].[SalesTerritoryKey],[dbo].[FactResellerSales].[SalesOrderNumber],[dbo].[FactResellerSales].[SalesOrderLineNumber],[dbo].[FactResellerSales].[RevisionNumber],[dbo].[FactResellerSales].[OrderQuantity],[dbo].[FactResellerSales].[UnitPrice],[dbo].[FactResellerSales].[ExtendedAmount],[dbo].[FactResellerSales].[UnitPriceDiscountPct],[dbo].[FactResellerSales].[DiscountAmount],[dbo].[FactResellerSales].[ProductStandardCost],[dbo].[FactResellerSales].[TotalProductCost],[dbo].[FactResellerSales].[SalesAmount],[dbo].[FactResellerSales].[TaxAmt],[dbo].[FactResellerSales].[Freight],[dbo].[FactResellerSales].[CarrierTrackingNumber],[dbo].[FactResellerSales].[CustomerPONumber]
+					FROM [dbo].[FactResellerSales]
+					WHERE OrderDateKey >= '20120101' AND OrderDateKey <= '20121231'
+				) AS src) AS t0
+				```
+			dataSource: SqlServer
+
+	partition Reseller_Sales_2013 = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    t0.[EmployeeKey] AS [EmployeeKey],
+				    t0.[PromotionKey] AS [PromotionKey],
+				    t0.[SalesTerritoryKey] AS [SalesTerritoryKey],
+				    t0.[ResellerKey] AS [ResellerKey],
+				    t0.[SalesOrderDesc] AS [Reseller Sales Order],
+				    t0.[CarrierTrackingNumber] AS [Carrier Tracking Number],
+				    t0.[CustomerPONumber] AS [Customer PO Number],
+				    t0.[SalesOrderNumber] AS [Sales Order Number],
+				    t0.[SalesOrderLineNumber] AS [Sales Order Line],
+				    t0.[ProductKey] AS [ProductKey],
+				    t0.[CurrencyKey] AS [CurrencyKey],
+				    t0.[OrderDateKey] AS [OrderDateKey],
+				    t0.[ShipDateKey] AS [ShipDateKey],
+				    t0.[DueDateKey] AS [DueDateKey],
+				    t0.[SalesAmount] AS [SalesAmount],
+				    t0.[OrderQuantity] AS [OrderQuantity],
+				    t0.[ExtendedAmount] AS [ExtendedAmount],
+				    t0.[TaxAmt] AS [TaxAmt],
+				    t0.[Freight] AS [Freight],
+				    t0.[DiscountAmount] AS [DiscountAmount],
+				    t0.[UnitPrice] AS [UnitPrice],
+				    t0.[UnitPriceDiscountPct] AS [UnitPriceDiscountPct],
+				    t0.[TotalProductCost] AS [TotalProductCost],
+				    t0.[ProductStandardCost] AS [ProductStandardCost],
+				    t0.[SalesOrderNumber] AS [SalesOrderNumber]
+				FROM (SELECT src.*,
+				        (CONVERT ( CHAR ( 10 ), SalesOrderNumber )  + 'Line '  +
+				CONVERT ( CHAR ( 4 ), SalesOrderLineNumber )) AS [SalesOrderDesc]
+				    FROM (
+				SELECT [dbo].[FactResellerSales].[ProductKey],[dbo].[FactResellerSales].[OrderDateKey],[dbo].[FactResellerSales].[DueDateKey],[dbo].[FactResellerSales].[ShipDateKey],[dbo].[FactResellerSales].[ResellerKey], [dbo].[FactResellerSales].[EmployeeKey],[dbo].[FactResellerSales].[PromotionKey],[dbo].[FactResellerSales].[CurrencyKey],[dbo].[FactResellerSales].[SalesTerritoryKey],[dbo].[FactResellerSales].[SalesOrderNumber],[dbo].[FactResellerSales].[SalesOrderLineNumber],[dbo].[FactResellerSales].[RevisionNumber],[dbo].[FactResellerSales].[OrderQuantity],[dbo].[FactResellerSales].[UnitPrice],[dbo].[FactResellerSales].[ExtendedAmount],[dbo].[FactResellerSales].[UnitPriceDiscountPct],[dbo].[FactResellerSales].[DiscountAmount],[dbo].[FactResellerSales].[ProductStandardCost],[dbo].[FactResellerSales].[TotalProductCost],[dbo].[FactResellerSales].[SalesAmount],[dbo].[FactResellerSales].[TaxAmt],[dbo].[FactResellerSales].[Freight],[dbo].[FactResellerSales].[CarrierTrackingNumber],[dbo].[FactResellerSales].[CustomerPONumber]
+					FROM [dbo].[FactResellerSales]
+					WHERE OrderDateKey >= '20130101' AND OrderDateKey <= '20131231'
+				) AS src) AS t0
+				```
+			dataSource: SqlServer
+
+	partition Reseller_Sales_2014 = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    t0.[EmployeeKey] AS [EmployeeKey],
+				    t0.[PromotionKey] AS [PromotionKey],
+				    t0.[SalesTerritoryKey] AS [SalesTerritoryKey],
+				    t0.[ResellerKey] AS [ResellerKey],
+				    t0.[SalesOrderDesc] AS [Reseller Sales Order],
+				    t0.[CarrierTrackingNumber] AS [Carrier Tracking Number],
+				    t0.[CustomerPONumber] AS [Customer PO Number],
+				    t0.[SalesOrderNumber] AS [Sales Order Number],
+				    t0.[SalesOrderLineNumber] AS [Sales Order Line],
+				    t0.[ProductKey] AS [ProductKey],
+				    t0.[CurrencyKey] AS [CurrencyKey],
+				    t0.[OrderDateKey] AS [OrderDateKey],
+				    t0.[ShipDateKey] AS [ShipDateKey],
+				    t0.[DueDateKey] AS [DueDateKey],
+				    t0.[SalesAmount] AS [SalesAmount],
+				    t0.[OrderQuantity] AS [OrderQuantity],
+				    t0.[ExtendedAmount] AS [ExtendedAmount],
+				    t0.[TaxAmt] AS [TaxAmt],
+				    t0.[Freight] AS [Freight],
+				    t0.[DiscountAmount] AS [DiscountAmount],
+				    t0.[UnitPrice] AS [UnitPrice],
+				    t0.[UnitPriceDiscountPct] AS [UnitPriceDiscountPct],
+				    t0.[TotalProductCost] AS [TotalProductCost],
+				    t0.[ProductStandardCost] AS [ProductStandardCost],
+				    t0.[SalesOrderNumber] AS [SalesOrderNumber]
+				FROM (SELECT src.*,
+				        (CONVERT ( CHAR ( 10 ), SalesOrderNumber )  + 'Line '  +
+				CONVERT ( CHAR ( 4 ), SalesOrderLineNumber )) AS [SalesOrderDesc]
+				    FROM (
+				SELECT [dbo].[FactResellerSales].[ProductKey],[dbo].[FactResellerSales].[OrderDateKey],[dbo].[FactResellerSales].[DueDateKey],[dbo].[FactResellerSales].[ShipDateKey],[dbo].[FactResellerSales].[ResellerKey], [dbo].[FactResellerSales].[EmployeeKey],[dbo].[FactResellerSales].[PromotionKey],[dbo].[FactResellerSales].[CurrencyKey],[dbo].[FactResellerSales].[SalesTerritoryKey],[dbo].[FactResellerSales].[SalesOrderNumber],[dbo].[FactResellerSales].[SalesOrderLineNumber],[dbo].[FactResellerSales].[RevisionNumber],[dbo].[FactResellerSales].[OrderQuantity],[dbo].[FactResellerSales].[UnitPrice],[dbo].[FactResellerSales].[ExtendedAmount],[dbo].[FactResellerSales].[UnitPriceDiscountPct],[dbo].[FactResellerSales].[DiscountAmount],[dbo].[FactResellerSales].[ProductStandardCost],[dbo].[FactResellerSales].[TotalProductCost],[dbo].[FactResellerSales].[SalesAmount],[dbo].[FactResellerSales].[TaxAmt],[dbo].[FactResellerSales].[Freight],[dbo].[FactResellerSales].[CarrierTrackingNumber],[dbo].[FactResellerSales].[CustomerPONumber]
+					FROM [dbo].[FactResellerSales]
+					WHERE OrderDateKey >= '20140101' AND OrderDateKey <= '20141231'
+				) AS src) AS t0
+				```
+			dataSource: SqlServer

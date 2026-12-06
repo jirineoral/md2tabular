@@ -1,0 +1,498 @@
+table Employee
+
+	column Employee
+		dataType: string
+		isHidden
+		sourceColumn: Employee
+		sortByColumn: 'Employee Sort'
+		summarizeBy: none
+
+	column EmployeeKey
+		dataType: int64
+		isHidden
+		sourceColumn: EmployeeKey
+		summarizeBy: none
+
+	column 'Employee Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Employee Sort
+		summarizeBy: none
+
+	column 'Department Name'
+		dataType: string
+		displayFolder: Organization
+		sourceColumn: Department Name
+		summarizeBy: none
+
+	column 'Sales Person Flag'
+		dataType: string
+		displayFolder: Organization
+		sourceColumn: Sales Person Flag
+		sortByColumn: 'Sales Person Flag Sort'
+		summarizeBy: none
+
+	column 'Sales Person Flag Key'
+		dataType: boolean
+		isHidden
+		sourceColumn: Sales Person Flag Key
+		summarizeBy: none
+
+	column 'Sales Person Flag Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Sales Person Flag Sort
+		summarizeBy: none
+
+	column Title
+		dataType: string
+		displayFolder: Organization
+		sourceColumn: Title
+		summarizeBy: none
+
+	column 'Hire Date'
+		dataType: string
+		displayFolder: History
+		sourceColumn: Hire Date
+		sortByColumn: 'Hire Date Sort'
+		summarizeBy: none
+
+	column 'Hire Date Key'
+		dataType: dateTime
+		isHidden
+		sourceColumn: Hire Date Key
+		summarizeBy: none
+
+	column 'Hire Date Sort'
+		dataType: dateTime
+		isHidden
+		sourceColumn: Hire Date Sort
+		summarizeBy: none
+
+	column 'Hire Date ValueColumn'
+		dataType: dateTime
+		isHidden
+		sourceColumn: Hire Date ValueColumn
+		summarizeBy: none
+
+	column 'Sick Leave Hours'
+		dataType: int64
+		displayFolder: Organization
+		sourceColumn: Sick Leave Hours
+		summarizeBy: none
+
+	column 'Birth Date'
+		dataType: dateTime
+		isHidden
+		sourceColumn: Birth Date
+		summarizeBy: none
+		annotation MD_AttributeHierarchyEnabled = false
+
+	column 'Vacation Hours'
+		dataType: int64
+		displayFolder: Organization
+		sourceColumn: Vacation Hours
+		summarizeBy: none
+
+	column 'Login ID'
+		dataType: string
+		isHidden
+		sourceColumn: Login ID
+		summarizeBy: none
+		annotation MD_AttributeHierarchyEnabled = false
+
+	column 'Base Rate'
+		dataType: decimal
+		displayFolder: Demographic
+		sourceColumn: Base Rate
+		summarizeBy: none
+
+	column 'Email Address'
+		dataType: string
+		isHidden
+		displayFolder: Contacts
+		sourceColumn: Email Address
+		summarizeBy: none
+		annotation MD_AttributeHierarchyEnabled = false
+
+	column 'Pay Frequency'
+		dataType: string
+		displayFolder: Organization
+		sourceColumn: Pay Frequency
+		sortByColumn: 'Pay Frequency Sort'
+		summarizeBy: none
+
+	column 'Pay Frequency Key'
+		dataType: int64
+		isHidden
+		sourceColumn: Pay Frequency Key
+		summarizeBy: none
+
+	column 'Pay Frequency Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Pay Frequency Sort
+		summarizeBy: none
+
+	column Phone
+		dataType: string
+		displayFolder: Contacts
+		sourceColumn: Phone
+		summarizeBy: none
+
+	column 'Salaried Flag'
+		dataType: string
+		displayFolder: Organization
+		sourceColumn: Salaried Flag
+		sortByColumn: 'Salaried Flag Sort'
+		summarizeBy: none
+
+	column 'Salaried Flag Key'
+		dataType: boolean
+		isHidden
+		sourceColumn: Salaried Flag Key
+		summarizeBy: none
+
+	column 'Salaried Flag Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Salaried Flag Sort
+		summarizeBy: none
+
+	column 'Emergency Contact Name'
+		dataType: string
+		isHidden
+		sourceColumn: Emergency Contact Name
+		summarizeBy: none
+		annotation MD_AttributeHierarchyEnabled = false
+
+	column 'Emergency Contact Phone'
+		dataType: string
+		isHidden
+		sourceColumn: Emergency Contact Phone
+		summarizeBy: none
+		annotation MD_AttributeHierarchyEnabled = false
+
+	column Gender
+		dataType: string
+		displayFolder: Demographic
+		sourceColumn: Gender
+		sortByColumn: 'Gender Sort'
+		summarizeBy: none
+
+	column 'Gender Key'
+		dataType: string
+		isHidden
+		sourceColumn: Gender Key
+		summarizeBy: none
+
+	column 'Gender Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Gender Sort
+		summarizeBy: none
+
+	column 'Marital Status'
+		dataType: string
+		displayFolder: Demographic
+		sourceColumn: Marital Status
+		summarizeBy: none
+
+	column 'Sales Territory Key'
+		dataType: int64
+		isHidden
+		displayFolder: Organization
+		sourceColumn: Sales Territory Key
+		summarizeBy: none
+
+	column SSN
+		dataType: string
+		isHidden
+		sourceColumn: SSN
+		summarizeBy: none
+		annotation MD_AttributeHierarchyEnabled = false
+
+	column 'Manager SSN'
+		dataType: string
+		isHidden
+		sourceColumn: Manager SSN
+		summarizeBy: none
+		annotation MD_AttributeHierarchyEnabled = false
+
+	column Status
+		dataType: string
+		displayFolder: Organization
+		sourceColumn: Status
+		summarizeBy: none
+
+	column 'Start Date'
+		dataType: string
+		displayFolder: History
+		sourceColumn: Start Date
+		sortByColumn: 'Start Date Sort'
+		summarizeBy: none
+
+	column 'Start Date Key'
+		dataType: dateTime
+		isHidden
+		sourceColumn: Start Date Key
+		summarizeBy: none
+
+	column 'Start Date Sort'
+		dataType: dateTime
+		isHidden
+		sourceColumn: Start Date Sort
+		summarizeBy: none
+
+	column 'Start Date ValueColumn'
+		dataType: dateTime
+		isHidden
+		sourceColumn: Start Date ValueColumn
+		summarizeBy: none
+
+	column 'End Date'
+		dataType: string
+		displayFolder: History
+		sourceColumn: End Date
+		sortByColumn: 'End Date Sort'
+		summarizeBy: none
+
+	column 'End Date Key'
+		dataType: dateTime
+		isHidden
+		sourceColumn: End Date Key
+		summarizeBy: none
+
+	column 'End Date Sort'
+		dataType: dateTime
+		isHidden
+		sourceColumn: End Date Sort
+		summarizeBy: none
+
+	column 'End Date ValueColumn'
+		dataType: dateTime
+		isHidden
+		sourceColumn: End Date ValueColumn
+		summarizeBy: none
+
+	column 'Hire Year'
+		dataType: int64
+		displayFolder: History
+		sourceColumn: Hire Year
+		summarizeBy: none
+
+	column 'Employees Parent Key'
+		dataType: int64
+		isHidden
+		sourceColumn: Employees Parent Key
+		summarizeBy: none
+
+	column 'Employees Path' = PATH('Employee'[EmployeeKey], 'Employee'[Employees Parent Key])
+		dataType: string
+		isHidden
+		summarizeBy: none
+
+	column 'Employees Depth' = PATHLENGTH('Employee'[Employees Path])
+		dataType: int64
+		isHidden
+		summarizeBy: none
+
+	column 'Employee Level 01' = ```
+		VAR k = PATHITEM('Employee'[Employees Path], 1, INTEGER)
+		VAR nm = LOOKUPVALUE('Employee'[Employee], 'Employee'[EmployeeKey], k)
+		VAR prev = BLANK()
+		RETURN IF(ISBLANK(k), prev, nm)
+		```
+		dataType: string
+		summarizeBy: none
+
+	column 'Employee Level 02' = ```
+		VAR k = PATHITEM('Employee'[Employees Path], 2, INTEGER)
+		VAR nm = LOOKUPVALUE('Employee'[Employee], 'Employee'[EmployeeKey], k)
+		VAR prev = 'Employee'[Employee Level 01]
+		RETURN IF(ISBLANK(k), prev, nm)
+		```
+		dataType: string
+		summarizeBy: none
+
+	column 'Employee Level 03' = ```
+		VAR k = PATHITEM('Employee'[Employees Path], 3, INTEGER)
+		VAR nm = LOOKUPVALUE('Employee'[Employee], 'Employee'[EmployeeKey], k)
+		VAR prev = 'Employee'[Employee Level 02]
+		RETURN IF(ISBLANK(k), prev, nm)
+		```
+		dataType: string
+		summarizeBy: none
+
+	column 'Employee Level 04' = ```
+		VAR k = PATHITEM('Employee'[Employees Path], 4, INTEGER)
+		VAR nm = LOOKUPVALUE('Employee'[Employee], 'Employee'[EmployeeKey], k)
+		VAR prev = 'Employee'[Employee Level 03]
+		RETURN IF(ISBLANK(k), prev, nm)
+		```
+		dataType: string
+		summarizeBy: none
+
+	column 'Employee Level 05' = ```
+		VAR k = PATHITEM('Employee'[Employees Path], 5, INTEGER)
+		VAR nm = LOOKUPVALUE('Employee'[Employee], 'Employee'[EmployeeKey], k)
+		VAR prev = 'Employee'[Employee Level 04]
+		RETURN IF(ISBLANK(k), prev, nm)
+		```
+		dataType: string
+		summarizeBy: none
+
+	column 'Employee Level 06' = ```
+		VAR k = PATHITEM('Employee'[Employees Path], 6, INTEGER)
+		VAR nm = LOOKUPVALUE('Employee'[Employee], 'Employee'[EmployeeKey], k)
+		VAR prev = 'Employee'[Employee Level 05]
+		RETURN IF(ISBLANK(k), prev, nm)
+		```
+		dataType: string
+		summarizeBy: none
+
+	/// Naturalized MD parent-child hierarchy
+	hierarchy Employees
+
+		level 'Employee Level 01'
+			column: 'Employee Level 01'
+
+		level 'Employee Level 02'
+			column: 'Employee Level 02'
+
+		level 'Employee Level 03'
+			column: 'Employee Level 03'
+
+		level 'Employee Level 04'
+			column: 'Employee Level 04'
+
+		level 'Employee Level 05'
+			column: 'Employee Level 05'
+
+		level 'Employee Level 06'
+			column: 'Employee Level 06'
+
+	hierarchy 'Employee Department'
+
+		level Department
+			column: 'Department Name'
+
+		level Title
+			column: Title
+
+		level Employee
+			column: Employee
+
+	partition Employee = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    q.*,
+				    MIN(q.[EmployeeKey]) OVER (PARTITION BY q.[Employee]) AS [Employee Sort],
+				    MIN(q.[Sales Person Flag Key Rank]) OVER (PARTITION BY q.[Sales Person Flag]) AS [Sales Person Flag Sort],
+				    MIN(q.[Hire Date Key]) OVER (PARTITION BY q.[Hire Date]) AS [Hire Date Sort],
+				    MIN(q.[Pay Frequency Key]) OVER (PARTITION BY q.[Pay Frequency]) AS [Pay Frequency Sort],
+				    MIN(q.[Salaried Flag Key Rank]) OVER (PARTITION BY q.[Salaried Flag]) AS [Salaried Flag Sort],
+				    MIN(q.[Gender Key Rank]) OVER (PARTITION BY q.[Gender]) AS [Gender Sort],
+				    MIN(q.[Start Date Key]) OVER (PARTITION BY q.[Start Date]) AS [Start Date Sort],
+				    MIN(q.[End Date Key]) OVER (PARTITION BY q.[End Date]) AS [End Date Sort]
+				FROM (
+				    SELECT DISTINCT
+				        t0.[FullName] AS [Employee],
+				        t0.[EmployeeKey] AS [EmployeeKey],
+				        t0.[DepartmentName] AS [Department Name],
+				        t0.[SalesPersonFlagDesc] AS [Sales Person Flag],
+				        t0.[SalesPersonFlag] AS [Sales Person Flag Key],
+				        DENSE_RANK() OVER (ORDER BY t0.[SalesPersonFlag]) AS [Sales Person Flag Key Rank],
+				        t0.[Title] AS [Title],
+				        t0.[SimpleHireDate] AS [Hire Date],
+				        t0.[HireDate] AS [Hire Date Key],
+				        t0.[HireDate] AS [Hire Date ValueColumn],
+				        t0.[SickLeaveHours] AS [Sick Leave Hours],
+				        t0.[BirthDate] AS [Birth Date],
+				        t0.[VacationHours] AS [Vacation Hours],
+				        t0.[LoginID] AS [Login ID],
+				        t0.[BaseRate] AS [Base Rate],
+				        t0.[EmailAddress] AS [Email Address],
+				        t0.[PayFrequencyDesc] AS [Pay Frequency],
+				        t0.[PayFrequency] AS [Pay Frequency Key],
+				        t0.[Phone] AS [Phone],
+				        t0.[SalariedFlagDesc] AS [Salaried Flag],
+				        t0.[SalariedFlag] AS [Salaried Flag Key],
+				        DENSE_RANK() OVER (ORDER BY t0.[SalariedFlag]) AS [Salaried Flag Key Rank],
+				        t0.[EmergencyContactName] AS [Emergency Contact Name],
+				        t0.[EmergencyContactPhone] AS [Emergency Contact Phone],
+				        t0.[GenderDesc] AS [Gender],
+				        t0.[Gender] AS [Gender Key],
+				        DENSE_RANK() OVER (ORDER BY t0.[Gender]) AS [Gender Key Rank],
+				        t0.[MaritalStatusDesc] AS [Marital Status],
+				        t0.[SalesTerritoryKey] AS [Sales Territory Key],
+				        t0.[EmployeeNationalIDAlternateKey] AS [SSN],
+				        t0.[ParentEmployeeNationalIDAlternateKey] AS [Manager SSN],
+				        t0.[EmployeeStatus] AS [Status],
+				        t0.[SimpleStartDate] AS [Start Date],
+				        t0.[StartDate] AS [Start Date Key],
+				        t0.[StartDate] AS [Start Date ValueColumn],
+				        t0.[SimpleEndDate] AS [End Date],
+				        t0.[EndDate] AS [End Date Key],
+				        t0.[EndDate] AS [End Date ValueColumn],
+				        t0.[HireYear] AS [Hire Year],
+				        t0.[ParentEmployeeKey] AS [Employees Parent Key]
+				    FROM (SELECT src.*,
+				            (CASE
+				        WHEN MiddleName IS NULL THEN
+				            FirstName + ' ' + LastName
+				        ELSE
+				            FirstName + ' ' + MiddleName + '.' + ' ' + LastName
+				    END) AS [FullName],
+				            (CASE
+				        WHEN Gender = 'M' THEN
+				            'Male'
+				        ELSE
+				            'Female'
+				    END) AS [GenderDesc],
+				            (CASE
+				        WHEN MaritalStatus = 'S' THEN
+				            'Single'
+				        ELSE
+				            'Married'
+				    END) AS [MaritalStatusDesc],
+				            (CASE
+				        WHEN PayFrequency = '1' THEN
+				            'Monthly'
+				        ELSE
+				            'Bi-Monthly'
+				    END) AS [PayFrequencyDesc],
+				            (CASE
+				        WHEN Status = 'Current' THEN 'Active'
+				        ELSE 'Inactive'
+				    END) AS [EmployeeStatus],
+				            (CASE
+				        WHEN EndDate IS NULL THEN 'Active'
+				        ELSE
+				     DATENAME(mm, EndDate) + ' ' +
+				     DATENAME(dd, EndDate) + ', ' +
+				     DATENAME(yy, EndDate)
+				    END) AS [SimpleEndDate],
+				            (DATENAME(mm, StartDate) + ' ' +
+				    DATENAME(dd, StartDate) + ', ' +
+				    DATENAME(yy, StartDate)) AS [SimpleStartDate],
+				            (DATENAME(mm, HireDate) + ' ' +
+				    DATENAME(dd, HireDate) + ', ' +
+				    DATENAME(yy, HireDate)) AS [SimpleHireDate],
+				            (DATEPART(yy, HireDate)) AS [HireYear],
+				            (Case
+				        When SalariedFlag = 0
+				        Then 'False'
+				        Else 'True'
+				    End) AS [SalariedFlagDesc],
+				            (Case
+				        When SalesPersonFlag = 0
+				        Then 'False'
+				        Else 'True'
+				    End) AS [SalesPersonFlagDesc]
+				        FROM [dbo].[DimEmployee] AS src) AS t0
+				) AS q
+				```
+			dataSource: SqlServer

@@ -1,0 +1,128 @@
+table Department
+
+	column Department
+		dataType: string
+		isHidden
+		sourceColumn: Department
+		sortByColumn: 'Department Sort'
+		summarizeBy: none
+
+	column DepartmentGroupKey
+		dataType: int64
+		isHidden
+		sourceColumn: DepartmentGroupKey
+		summarizeBy: none
+
+	column 'Department Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Department Sort
+		summarizeBy: none
+
+	column 'Departments Parent Key'
+		dataType: int64
+		isHidden
+		sourceColumn: Departments Parent Key
+		summarizeBy: none
+
+	column 'Departments Path' = PATH('Department'[DepartmentGroupKey], 'Department'[Departments Parent Key])
+		dataType: string
+		isHidden
+		summarizeBy: none
+
+	column 'Departments Depth' = PATHLENGTH('Department'[Departments Path])
+		dataType: int64
+		isHidden
+		summarizeBy: none
+
+	column 'Department Level 01' = ```
+		VAR k = PATHITEM('Department'[Departments Path], 1, INTEGER)
+		VAR nm = LOOKUPVALUE('Department'[Department], 'Department'[DepartmentGroupKey], k)
+		VAR prev = BLANK()
+		RETURN IF(ISBLANK(k), prev, nm)
+		```
+		dataType: string
+		summarizeBy: none
+
+	column 'Department Level 02' = ```
+		VAR k = PATHITEM('Department'[Departments Path], 2, INTEGER)
+		VAR nm = LOOKUPVALUE('Department'[Department], 'Department'[DepartmentGroupKey], k)
+		VAR prev = 'Department'[Department Level 01]
+		RETURN IF(ISBLANK(k), prev, nm)
+		```
+		dataType: string
+		summarizeBy: none
+
+	column 'Department Level 03' = ```
+		VAR k = PATHITEM('Department'[Departments Path], 3, INTEGER)
+		VAR nm = LOOKUPVALUE('Department'[Department], 'Department'[DepartmentGroupKey], k)
+		VAR prev = 'Department'[Department Level 02]
+		RETURN IF(ISBLANK(k), prev, nm)
+		```
+		dataType: string
+		summarizeBy: none
+
+	column 'Department Level 04' = ```
+		VAR k = PATHITEM('Department'[Departments Path], 4, INTEGER)
+		VAR nm = LOOKUPVALUE('Department'[Department], 'Department'[DepartmentGroupKey], k)
+		VAR prev = 'Department'[Department Level 03]
+		RETURN IF(ISBLANK(k), prev, nm)
+		```
+		dataType: string
+		summarizeBy: none
+
+	column 'Department Level 05' = ```
+		VAR k = PATHITEM('Department'[Departments Path], 5, INTEGER)
+		VAR nm = LOOKUPVALUE('Department'[Department], 'Department'[DepartmentGroupKey], k)
+		VAR prev = 'Department'[Department Level 04]
+		RETURN IF(ISBLANK(k), prev, nm)
+		```
+		dataType: string
+		summarizeBy: none
+
+	column 'Department Level 06' = ```
+		VAR k = PATHITEM('Department'[Departments Path], 6, INTEGER)
+		VAR nm = LOOKUPVALUE('Department'[Department], 'Department'[DepartmentGroupKey], k)
+		VAR prev = 'Department'[Department Level 05]
+		RETURN IF(ISBLANK(k), prev, nm)
+		```
+		dataType: string
+		summarizeBy: none
+
+	/// Naturalized MD parent-child hierarchy
+	hierarchy Departments
+
+		level 'Department Level 01'
+			column: 'Department Level 01'
+
+		level 'Department Level 02'
+			column: 'Department Level 02'
+
+		level 'Department Level 03'
+			column: 'Department Level 03'
+
+		level 'Department Level 04'
+			column: 'Department Level 04'
+
+		level 'Department Level 05'
+			column: 'Department Level 05'
+
+		level 'Department Level 06'
+			column: 'Department Level 06'
+
+	partition Department = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    q.*,
+				    MIN(q.[DepartmentGroupKey]) OVER (PARTITION BY q.[Department]) AS [Department Sort]
+				FROM (
+				    SELECT DISTINCT
+				        t0.[DepartmentGroupName] AS [Department],
+				        t0.[DepartmentGroupKey] AS [DepartmentGroupKey],
+				        t0.[ParentDepartmentGroupKey] AS [Departments Parent Key]
+				    FROM [dbo].[DimDepartmentGroup] AS t0
+				) AS q
+				```
+			dataSource: SqlServer

@@ -1,0 +1,19 @@
+model Model
+	culture: en-US
+
+annotation ClientCompatibilityLevel = 400
+
+ref table Customer
+ref table Date
+ref table Geography
+ref table Product
+ref table 'Product Category'
+ref table 'Product Subcategory'
+ref table 'Internet Sales'
+
+ref role 'Internet Sales Manager'
+ref role 'Internet Sales US'
+ref role 'Internet Sales Administrator'
+
+ref perspective 'Internet Sales'
+

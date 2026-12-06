@@ -1,0 +1,44 @@
+table 'Source Currency'
+
+	column 'Source Currency Code'
+		dataType: string
+		sourceColumn: Source Currency Code
+		sortByColumn: 'Source Currency Code Sort'
+		summarizeBy: none
+
+	column CurrencyKey
+		dataType: int64
+		isHidden
+		sourceColumn: CurrencyKey
+		summarizeBy: none
+
+	column 'Source Currency Code Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Source Currency Code Sort
+		summarizeBy: none
+
+	column 'Source Currency'
+		dataType: string
+		sourceColumn: Source Currency
+		summarizeBy: none
+
+	partition 'Source Currency' = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    q.*,
+				    MIN(q.[CurrencyKey]) OVER (PARTITION BY q.[Source Currency Code]) AS [Source Currency Code Sort]
+				FROM (
+				    SELECT DISTINCT
+				        t0.[CurrencyAlternateKey] AS [Source Currency Code],
+				        t0.[CurrencyKey] AS [CurrencyKey],
+				        t0.[CurrencyName] AS [Source Currency]
+				    FROM (
+				    SELECT     CurrencyKey, CurrencyAlternateKey, CurrencyName
+				    FROM         DimCurrency
+				    ) AS t0
+				) AS q
+				```
+			dataSource: SqlServer

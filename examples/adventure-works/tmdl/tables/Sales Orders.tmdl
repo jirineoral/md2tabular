@@ -1,0 +1,263 @@
+table 'Sales Orders'
+
+	measure 'Order Count' = DISTINCTCOUNTNOBLANK('Sales Orders'[SalesOrderNumber])
+		formatString: #,#
+		annotation MD_MeasureGroup = Sales Orders
+		annotation MD_AggregateFunction = DistinctCount
+
+	column 'Sales Order'
+		dataType: string
+		isHidden
+		displayFolder: Sales Summary Order Details
+		sourceColumn: Sales Order
+		summarizeBy: none
+
+	column 'Carrier Tracking Number'
+		dataType: string
+		displayFolder: Sales Summary Order Details
+		sourceColumn: Carrier Tracking Number
+		summarizeBy: none
+
+	column 'Customer PO Number'
+		dataType: string
+		displayFolder: Sales Summary Order Details
+		sourceColumn: Customer PO Number
+		summarizeBy: none
+
+	column 'Sales Order Number'
+		dataType: string
+		displayFolder: Sales Summary Order Details
+		sourceColumn: Sales Order Number
+		summarizeBy: none
+
+	column 'Sales Order Line'
+		dataType: int64
+		displayFolder: Sales Summary Order Details
+		sourceColumn: Sales Order Line
+		summarizeBy: none
+
+	column ProductKey
+		dataType: int64
+		isHidden
+		sourceColumn: ProductKey
+		summarizeBy: none
+
+	column PromotionKey
+		dataType: int64
+		isHidden
+		sourceColumn: PromotionKey
+		summarizeBy: none
+
+	column SalesTerritoryKey
+		dataType: int64
+		isHidden
+		sourceColumn: SalesTerritoryKey
+		summarizeBy: none
+
+	column SalesChannel
+		dataType: string
+		isHidden
+		sourceColumn: SalesChannel
+		summarizeBy: none
+
+	column CurrencyKey
+		dataType: int64
+		isHidden
+		sourceColumn: CurrencyKey
+		summarizeBy: none
+
+	column OrderDateKey
+		dataType: int64
+		isHidden
+		sourceColumn: OrderDateKey
+		summarizeBy: none
+
+	column ShipDateKey
+		dataType: int64
+		isHidden
+		sourceColumn: ShipDateKey
+		summarizeBy: none
+
+	column DueDateKey
+		dataType: int64
+		isHidden
+		sourceColumn: DueDateKey
+		summarizeBy: none
+
+	column SalesOrderNumber
+		dataType: string
+		isHidden
+		sourceColumn: SalesOrderNumber
+		summarizeBy: none
+
+	partition Total_Orders_2011 = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    t0.[SalesOrderDesc] AS [Sales Order],
+				    t0.[CarrierTrackingNumber] AS [Carrier Tracking Number],
+				    t0.[CustomerPONumber] AS [Customer PO Number],
+				    t0.[SalesOrderNumber] AS [Sales Order Number],
+				    t0.[SalesOrderLineNumber] AS [Sales Order Line],
+				    t0.[ProductKey] AS [ProductKey],
+				    t0.[PromotionKey] AS [PromotionKey],
+				    t0.[SalesTerritoryKey] AS [SalesTerritoryKey],
+				    t0.[SalesChannel] AS [SalesChannel],
+				    t0.[CurrencyKey] AS [CurrencyKey],
+				    t0.[OrderDateKey] AS [OrderDateKey],
+				    t0.[ShipDateKey] AS [ShipDateKey],
+				    t0.[DueDateKey] AS [DueDateKey],
+				    t0.[SalesOrderNumber] AS [SalesOrderNumber]
+				FROM (
+				SELECT     ProductKey, OrderDateKey, DueDateKey, ShipDateKey, ResellerKey, NULL AS CustomerKey, EmployeeKey, PromotionKey, CurrencyKey,
+				                      SalesTerritoryKey, SalesOrderNumber, SalesOrderLineNumber, RevisionNumber, OrderQuantity, UnitPrice, ExtendedAmount, UnitPriceDiscountPct,
+				                      DiscountAmount, ProductStandardCost, TotalProductCost, SalesAmount, TaxAmt, Freight, CarrierTrackingNumber, CustomerPONumber,
+				                      'Reseller' AS SalesChannel, CONVERT(CHAR(10), SalesOrderNumber) + 'Line ' + CONVERT(CHAR(4), SalesOrderLineNumber) AS SalesOrderDesc
+				
+				FROM         FactResellerSales
+				
+				WHERE OrderDateKey <= '20111231'
+				
+				UNION
+				
+				SELECT     ProductKey, OrderDateKey, DueDateKey, ShipDateKey, NULL AS ResellerKey, CustomerKey, NULL AS EmployeeKey, PromotionKey, CurrencyKey,
+				                      SalesTerritoryKey, SalesOrderNumber, SalesOrderLineNumber, RevisionNumber, OrderQuantity, UnitPrice, ExtendedAmount, UnitPriceDiscountPct,
+				                      DiscountAmount, ProductStandardCost, TotalProductCost, SalesAmount, TaxAmt, Freight, CarrierTrackingNumber, CustomerPONumber,
+				                      'Internet' AS SalesChannel, CONVERT(CHAR(10), SalesOrderNumber) + 'Line ' + CONVERT(CHAR(4), SalesOrderLineNumber) AS SalesOrderDesc
+				
+				FROM         FactInternetSales
+				
+				WHERE OrderDateKey <= '20111231'
+				) AS t0
+				```
+			dataSource: SqlServer
+
+	partition Total_Orders_2012 = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    t0.[SalesOrderDesc] AS [Sales Order],
+				    t0.[CarrierTrackingNumber] AS [Carrier Tracking Number],
+				    t0.[CustomerPONumber] AS [Customer PO Number],
+				    t0.[SalesOrderNumber] AS [Sales Order Number],
+				    t0.[SalesOrderLineNumber] AS [Sales Order Line],
+				    t0.[ProductKey] AS [ProductKey],
+				    t0.[PromotionKey] AS [PromotionKey],
+				    t0.[SalesTerritoryKey] AS [SalesTerritoryKey],
+				    t0.[SalesChannel] AS [SalesChannel],
+				    t0.[CurrencyKey] AS [CurrencyKey],
+				    t0.[OrderDateKey] AS [OrderDateKey],
+				    t0.[ShipDateKey] AS [ShipDateKey],
+				    t0.[DueDateKey] AS [DueDateKey],
+				    t0.[SalesOrderNumber] AS [SalesOrderNumber]
+				FROM (
+				SELECT     ProductKey, OrderDateKey, DueDateKey, ShipDateKey, ResellerKey, NULL AS CustomerKey, EmployeeKey, PromotionKey, CurrencyKey,
+				                      SalesTerritoryKey, SalesOrderNumber, SalesOrderLineNumber, RevisionNumber, OrderQuantity, UnitPrice, ExtendedAmount, UnitPriceDiscountPct,
+				                      DiscountAmount, ProductStandardCost, TotalProductCost, SalesAmount, TaxAmt, Freight, CarrierTrackingNumber, CustomerPONumber,
+				                      'Reseller' AS SalesChannel, CONVERT(CHAR(10), SalesOrderNumber) + 'Line ' + CONVERT(CHAR(4), SalesOrderLineNumber) AS SalesOrderDesc
+				
+				FROM         FactResellerSales
+				
+				WHERE OrderDateKey >= '20120101' AND OrderDateKey <= '20121231'
+				
+				UNION
+				
+				SELECT     ProductKey, OrderDateKey, DueDateKey, ShipDateKey, NULL AS ResellerKey, CustomerKey, NULL AS EmployeeKey, PromotionKey, CurrencyKey,
+				                      SalesTerritoryKey, SalesOrderNumber, SalesOrderLineNumber, RevisionNumber, OrderQuantity, UnitPrice, ExtendedAmount, UnitPriceDiscountPct,
+				                      DiscountAmount, ProductStandardCost, TotalProductCost, SalesAmount, TaxAmt, Freight, CarrierTrackingNumber, CustomerPONumber,
+				                      'Internet' AS SalesChannel, CONVERT(CHAR(10), SalesOrderNumber) + 'Line ' + CONVERT(CHAR(4), SalesOrderLineNumber) AS SalesOrderDesc
+				
+				FROM         FactInternetSales
+				
+				WHERE OrderDateKey >= '20120101' AND OrderDateKey <= '20121231'
+				) AS t0
+				```
+			dataSource: SqlServer
+
+	partition Total_Orders_2013 = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    t0.[SalesOrderDesc] AS [Sales Order],
+				    t0.[CarrierTrackingNumber] AS [Carrier Tracking Number],
+				    t0.[CustomerPONumber] AS [Customer PO Number],
+				    t0.[SalesOrderNumber] AS [Sales Order Number],
+				    t0.[SalesOrderLineNumber] AS [Sales Order Line],
+				    t0.[ProductKey] AS [ProductKey],
+				    t0.[PromotionKey] AS [PromotionKey],
+				    t0.[SalesTerritoryKey] AS [SalesTerritoryKey],
+				    t0.[SalesChannel] AS [SalesChannel],
+				    t0.[CurrencyKey] AS [CurrencyKey],
+				    t0.[OrderDateKey] AS [OrderDateKey],
+				    t0.[ShipDateKey] AS [ShipDateKey],
+				    t0.[DueDateKey] AS [DueDateKey],
+				    t0.[SalesOrderNumber] AS [SalesOrderNumber]
+				FROM (
+				SELECT     ProductKey, OrderDateKey, DueDateKey, ShipDateKey, ResellerKey, NULL AS CustomerKey, EmployeeKey, PromotionKey, CurrencyKey,
+				                      SalesTerritoryKey, SalesOrderNumber, SalesOrderLineNumber, RevisionNumber, OrderQuantity, UnitPrice, ExtendedAmount, UnitPriceDiscountPct,
+				                      DiscountAmount, ProductStandardCost, TotalProductCost, SalesAmount, TaxAmt, Freight, CarrierTrackingNumber, CustomerPONumber,
+				                      'Reseller' AS SalesChannel, CONVERT(CHAR(10), SalesOrderNumber) + 'Line ' + CONVERT(CHAR(4), SalesOrderLineNumber) AS SalesOrderDesc
+				
+				FROM         FactResellerSales
+				
+				WHERE OrderDateKey >= '20130101' AND OrderDateKey <= '20131231'
+				
+				UNION
+				
+				SELECT     ProductKey, OrderDateKey, DueDateKey, ShipDateKey, NULL AS ResellerKey, CustomerKey, NULL AS EmployeeKey, PromotionKey, CurrencyKey,
+				                      SalesTerritoryKey, SalesOrderNumber, SalesOrderLineNumber, RevisionNumber, OrderQuantity, UnitPrice, ExtendedAmount, UnitPriceDiscountPct,
+				                      DiscountAmount, ProductStandardCost, TotalProductCost, SalesAmount, TaxAmt, Freight, CarrierTrackingNumber, CustomerPONumber,
+				                      'Internet' AS SalesChannel, CONVERT(CHAR(10), SalesOrderNumber) + 'Line ' + CONVERT(CHAR(4), SalesOrderLineNumber) AS SalesOrderDesc
+				
+				FROM         FactInternetSales
+				
+				WHERE OrderDateKey >= '20130101' AND OrderDateKey <= '20131231'
+				) AS t0
+				```
+			dataSource: SqlServer
+
+	partition Total_Orders_2008 = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    t0.[SalesOrderDesc] AS [Sales Order],
+				    t0.[CarrierTrackingNumber] AS [Carrier Tracking Number],
+				    t0.[CustomerPONumber] AS [Customer PO Number],
+				    t0.[SalesOrderNumber] AS [Sales Order Number],
+				    t0.[SalesOrderLineNumber] AS [Sales Order Line],
+				    t0.[ProductKey] AS [ProductKey],
+				    t0.[PromotionKey] AS [PromotionKey],
+				    t0.[SalesTerritoryKey] AS [SalesTerritoryKey],
+				    t0.[SalesChannel] AS [SalesChannel],
+				    t0.[CurrencyKey] AS [CurrencyKey],
+				    t0.[OrderDateKey] AS [OrderDateKey],
+				    t0.[ShipDateKey] AS [ShipDateKey],
+				    t0.[DueDateKey] AS [DueDateKey],
+				    t0.[SalesOrderNumber] AS [SalesOrderNumber]
+				FROM (
+				SELECT     ProductKey, OrderDateKey, DueDateKey, ShipDateKey, ResellerKey, NULL AS CustomerKey, EmployeeKey, PromotionKey, CurrencyKey,
+				                      SalesTerritoryKey, SalesOrderNumber, SalesOrderLineNumber, RevisionNumber, OrderQuantity, UnitPrice, ExtendedAmount, UnitPriceDiscountPct,
+				                      DiscountAmount, ProductStandardCost, TotalProductCost, SalesAmount, TaxAmt, Freight, CarrierTrackingNumber, CustomerPONumber,
+				                      'Reseller' AS SalesChannel, CONVERT(CHAR(10), SalesOrderNumber) + 'Line ' + CONVERT(CHAR(4), SalesOrderLineNumber) AS SalesOrderDesc
+				
+				FROM         FactResellerSales
+				
+				WHERE OrderDateKey >= '20080101' AND OrderDateKey <= '20081231'
+				
+				UNION
+				
+				SELECT     ProductKey, OrderDateKey, DueDateKey, ShipDateKey, NULL AS ResellerKey, CustomerKey, NULL AS EmployeeKey, PromotionKey, CurrencyKey,
+				                      SalesTerritoryKey, SalesOrderNumber, SalesOrderLineNumber, RevisionNumber, OrderQuantity, UnitPrice, ExtendedAmount, UnitPriceDiscountPct,
+				                      DiscountAmount, ProductStandardCost, TotalProductCost, SalesAmount, TaxAmt, Freight, CarrierTrackingNumber, CustomerPONumber,
+				                      'Internet' AS SalesChannel, CONVERT(CHAR(10), SalesOrderNumber) + 'Line ' + CONVERT(CHAR(4), SalesOrderLineNumber) AS SalesOrderDesc
+				
+				FROM         FactInternetSales
+				
+				WHERE OrderDateKey >= '20080101' AND OrderDateKey <= '20081231'
+				) AS t0
+				```
+			dataSource: SqlServer

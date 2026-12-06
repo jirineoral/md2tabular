@@ -1,0 +1,194 @@
+table Promotion
+
+	column Promotion
+		dataType: string
+		sourceColumn: Promotion
+		sortByColumn: 'Promotion Sort'
+		summarizeBy: none
+
+	column PromotionKey
+		dataType: int64
+		isHidden
+		sourceColumn: PromotionKey
+		summarizeBy: none
+
+	column 'Discount Percent'
+		dataType: double
+		sourceColumn: Discount Percent
+		sortByColumn: 'Discount Percent Sort'
+		summarizeBy: none
+
+	column 'Discount Percent Key'
+		dataType: double
+		isHidden
+		sourceColumn: Discount Percent Key
+		summarizeBy: none
+
+	column 'Discount Percent Sort'
+		dataType: double
+		isHidden
+		sourceColumn: Discount Percent Sort
+		summarizeBy: none
+
+	column 'Discount Percent ValueColumn'
+		dataType: double
+		isHidden
+		sourceColumn: Discount Percent ValueColumn
+		summarizeBy: none
+
+	column 'Max Quantity'
+		dataType: int64
+		sourceColumn: Max Quantity
+		sortByColumn: 'Max Quantity Sort'
+		summarizeBy: none
+
+	column 'Max Quantity Key'
+		dataType: int64
+		isHidden
+		sourceColumn: Max Quantity Key
+		summarizeBy: none
+
+	column 'Max Quantity Sort'
+		dataType: int64
+		isHidden
+		sourceColumn: Max Quantity Sort
+		summarizeBy: none
+
+	column 'Max Quantity ValueColumn'
+		dataType: int64
+		isHidden
+		sourceColumn: Max Quantity ValueColumn
+		summarizeBy: none
+
+	column 'Promotion Type'
+		dataType: string
+		sourceColumn: Promotion Type
+		summarizeBy: none
+
+	column 'Min Quantity'
+		dataType: int64
+		sourceColumn: Min Quantity
+		summarizeBy: none
+
+	column 'Promotion Category'
+		dataType: string
+		sourceColumn: Promotion Category
+		summarizeBy: none
+
+	column 'End Date'
+		dataType: string
+		sourceColumn: End Date
+		sortByColumn: 'End Date Sort'
+		summarizeBy: none
+
+	column 'End Date Key'
+		dataType: dateTime
+		isHidden
+		sourceColumn: End Date Key
+		summarizeBy: none
+
+	column 'End Date Sort'
+		dataType: dateTime
+		isHidden
+		sourceColumn: End Date Sort
+		summarizeBy: none
+
+	column 'End Date ValueColumn'
+		dataType: dateTime
+		isHidden
+		sourceColumn: End Date ValueColumn
+		summarizeBy: none
+
+	column 'Start Date'
+		dataType: string
+		sourceColumn: Start Date
+		sortByColumn: 'Start Date Sort'
+		summarizeBy: none
+
+	column 'Start Date Key'
+		dataType: dateTime
+		isHidden
+		sourceColumn: Start Date Key
+		summarizeBy: none
+
+	column 'Start Date Sort'
+		dataType: dateTime
+		isHidden
+		sourceColumn: Start Date Sort
+		summarizeBy: none
+
+	column 'Start Date ValueColumn'
+		dataType: dateTime
+		isHidden
+		sourceColumn: Start Date ValueColumn
+		summarizeBy: none
+
+	column 'High Discount Promotions' = 'Promotion'[Discount Percent ValueColumn] >= .30
+		dataType: boolean
+		displayFolder: Sets
+		summarizeBy: none
+		annotation MD_NamedSet = Exists ( [Promotion].[Promotion].[Promotion].Members, Filter ( [Promotion].[Discount Percent].[Discount Percent].Members, [Promotion].[Discount Percent].CurrentMember.MemberValue >= .30 ) ) , Display_Folder = 'Sets'
+
+	column 'Promotion Sort'
+		dataType: dateTime
+		isHidden
+		sourceColumn: Promotion Sort
+		summarizeBy: none
+
+	hierarchy Promotions
+
+		level Category
+			column: 'Promotion Category'
+
+		level Type
+			column: 'Promotion Type'
+
+		level Promotion
+			column: Promotion
+
+	partition Promotion = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    q.*,
+				    MIN(q.[Discount Percent Key]) OVER (PARTITION BY q.[Discount Percent]) AS [Discount Percent Sort],
+				    MIN(q.[Max Quantity Key]) OVER (PARTITION BY q.[Max Quantity]) AS [Max Quantity Sort],
+				    MIN(q.[End Date Key]) OVER (PARTITION BY q.[End Date]) AS [End Date Sort],
+				    MIN(q.[Start Date Key]) OVER (PARTITION BY q.[Start Date]) AS [Start Date Sort],
+				    MIN(q.[Start Date Key]) OVER (PARTITION BY q.[Promotion]) AS [Promotion Sort]
+				FROM (
+				    SELECT DISTINCT
+				        t0.[EnglishPromotionName] AS [Promotion],
+				        t0.[PromotionKey] AS [PromotionKey],
+				        t0.[DiscountPctDesc] AS [Discount Percent],
+				        t0.[DiscountPct] AS [Discount Percent Key],
+				        t0.[DiscountPct] AS [Discount Percent ValueColumn],
+				        t0.[MaxQtyDesc] AS [Max Quantity],
+				        t0.[MaxQty] AS [Max Quantity Key],
+				        t0.[MaxQty] AS [Max Quantity ValueColumn],
+				        t0.[EnglishPromotionType] AS [Promotion Type],
+				        t0.[MinQty] AS [Min Quantity],
+				        t0.[EnglishPromotionCategory] AS [Promotion Category],
+				        t0.[SimpleEndDate] AS [End Date],
+				        t0.[EndDate] AS [End Date Key],
+				        t0.[EndDate] AS [End Date ValueColumn],
+				        t0.[SimpleStartDate] AS [Start Date],
+				        t0.[StartDate] AS [Start Date Key],
+				        t0.[StartDate] AS [Start Date ValueColumn]
+				    FROM (SELECT src.*,
+				            (DiscountPct * 100) AS [DiscountPctDesc],
+				            (CASE
+				     WHEN MaxQty IS NULL THEN '0'
+				     ELSE MaxQty
+				    END) AS [MaxQtyDesc],
+				            (DATENAME(mm, EndDate) + ' ' +
+				    DATENAME(dd, EndDate) + ', ' +
+				    DATENAME(yy, EndDate)) AS [SimpleEndDate],
+				            (DATENAME(mm, StartDate) + ' ' +
+				    DATENAME(dd, StartDate) + ', ' +
+				    DATENAME(yy, StartDate)) AS [SimpleStartDate]
+				        FROM [dbo].[DimPromotion] AS src) AS t0
+				) AS q
+				```
+			dataSource: SqlServer

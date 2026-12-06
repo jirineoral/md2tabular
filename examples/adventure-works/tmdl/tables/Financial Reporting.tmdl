@@ -1,0 +1,486 @@
+table 'Financial Reporting'
+
+	measure Amount = ```
+		VAR lvl = COALESCE(MAXX(
+		        FILTER(GENERATESERIES(1, 6),
+		            VAR L = [Value]
+		            RETURN ISEMPTY(FILTER(VALUES('Account'[Accounts Path]), PATHLENGTH('Account'[Accounts Path]) < L))
+		                && COUNTROWS(DISTINCT(SELECTCOLUMNS(VALUES('Account'[Accounts Path]), "@a", PATHITEM('Account'[Accounts Path], L, INTEGER)))) = 1),
+		        [Value]), 0)
+		VAR node = IF(lvl > 0, MAXX(VALUES('Account'[Accounts Path]), PATHITEM('Account'[Accounts Path], lvl, INTEGER)))
+		RETURN IF(ISBLANK(node), [Amount Rollup],
+		    SWITCH(node,
+		        98, CONVERT(CALCULATE([Amount Rollup], REMOVEFILTERS('Account'), PATHCONTAINS('Account'[Accounts Path], 50)), DOUBLE) / CALCULATE([Amount Rollup], REMOVEFILTERS('Account'), PATHCONTAINS('Account'[Accounts Path], 97)),
+		        [Amount Rollup]))
+		```
+		formatStringDefinition = ```
+			IF(ISEMPTY(FILTER(VALUES('Account'[Accounts Path]), NOT (PATHCONTAINS('Account'[Accounts Path], 96) || PATHCONTAINS('Account'[Accounts Path], 97) || PATHCONTAINS('Account'[Accounts Path], 99)))), "#,#", "\$#,0.00;(\$#,0.00);\$#,0.00")
+			```
+		annotation MD_MeasureGroup = Financial Reporting
+		annotation MD_AggregateFunction = ByAccount
+		annotation MD2TAB_Status = review
+		annotation MD2TAB_Patterns = ByAccount + unary operators -> signed SUMX over accounts
+
+	measure 'Amount Base' = ```
+		IF(
+		    ISFILTERED('Destination Currency'),
+		    IF(
+		    ISFILTERED('Scenario'),
+		    IF(
+		    ISFILTERED('Organization'),
+		    IF(
+		    ISFILTERED('Department'),
+		    IF(
+		    ISFILTERED('Account'),
+		    IF(
+		    ISFILTERED('Customer') || ISFILTERED('Reseller') || ISFILTERED('Geography') || ISFILTERED('Employee') || ISFILTERED('Promotion') || ISFILTERED('Product') || ISFILTERED('Sales Territory') || ISFILTERED('Sales Reason') || ISFILTERED('Source Currency') || ISFILTERED('Sales Channel'),
+		    BLANK(),
+		    SUM('Financial Reporting'[Amount Column])
+		),
+		    CALCULATE(IF(
+		    ISFILTERED('Customer') || ISFILTERED('Reseller') || ISFILTERED('Geography') || ISFILTERED('Employee') || ISFILTERED('Promotion') || ISFILTERED('Product') || ISFILTERED('Sales Territory') || ISFILTERED('Sales Reason') || ISFILTERED('Source Currency') || ISFILTERED('Sales Channel'),
+		    BLANK(),
+		    SUM('Financial Reporting'[Amount Column])
+		), PATHCONTAINS('Account'[Accounts Path], 47))
+		),
+		    CALCULATE(IF(
+		    ISFILTERED('Account'),
+		    IF(
+		    ISFILTERED('Customer') || ISFILTERED('Reseller') || ISFILTERED('Geography') || ISFILTERED('Employee') || ISFILTERED('Promotion') || ISFILTERED('Product') || ISFILTERED('Sales Territory') || ISFILTERED('Sales Reason') || ISFILTERED('Source Currency') || ISFILTERED('Sales Channel'),
+		    BLANK(),
+		    SUM('Financial Reporting'[Amount Column])
+		),
+		    CALCULATE(IF(
+		    ISFILTERED('Customer') || ISFILTERED('Reseller') || ISFILTERED('Geography') || ISFILTERED('Employee') || ISFILTERED('Promotion') || ISFILTERED('Product') || ISFILTERED('Sales Territory') || ISFILTERED('Sales Reason') || ISFILTERED('Source Currency') || ISFILTERED('Sales Channel'),
+		    BLANK(),
+		    SUM('Financial Reporting'[Amount Column])
+		), PATHCONTAINS('Account'[Accounts Path], 47))
+		), PATHCONTAINS('Department'[Departments Path], 1))
+		),
+		    CALCULATE(IF(
+		    ISFILTERED('Department'),
+		    IF(
+		    ISFILTERED('Account'),
+		    IF(
+		    ISFILTERED('Customer') || ISFILTERED('Reseller') || ISFILTERED('Geography') || ISFILTERED('Employee') || ISFILTERED('Promotion') || ISFILTERED('Product') || ISFILTERED('Sales Territory') || ISFILTERED('Sales Reason') || ISFILTERED('Source Currency') || ISFILTERED('Sales Channel'),
+		    BLANK(),
+		    SUM('Financial Reporting'[Amount Column])
+		),
+		    CALCULATE(IF(
+		    ISFILTERED('Customer') || ISFILTERED('Reseller') || ISFILTERED('Geography') || ISFILTERED('Employee') || ISFILTERED('Promotion') || ISFILTERED('Product') || ISFILTERED('Sales Territory') || ISFILTERED('Sales Reason') || ISFILTERED('Source Currency') || ISFILTERED('Sales Channel'),
+		    BLANK(),
+		    SUM('Financial Reporting'[Amount Column])
+		), PATHCONTAINS('Account'[Accounts Path], 47))
+		),
+		    CALCULATE(IF(
+		    ISFILTERED('Account'),
+		    IF(
+		    ISFILTERED('Customer') || ISFILTERED('Reseller') || ISFILTERED('Geography') || ISFILTERED('Employee') || ISFILTERED('Promotion') || ISFILTERED('Product') || ISFILTERED('Sales Territory') || ISFILTERED('Sales Reason') || ISFILTERED('Source Currency') || ISFILTERED('Sales Channel'),
+		    BLANK(),
+		    SUM('Financial Reporting'[Amount Column])
+		),
+		    CALCULATE(IF(
+		    ISFILTERED('Customer') || ISFILTERED('Reseller') || ISFILTERED('Geography') || ISFILTERED('Employee') || ISFILTERED('Promotion') || ISFILTERED('Product') || ISFILTERED('Sales Territory') || ISFILTERED('Sales Reason') || ISFILTERED('Source Currency') || ISFILTERED('Sales Channel'),
+		    BLANK(),
+		    SUM('Financial Reporting'[Amount Column])
+		), PATHCONTAINS('Account'[Accounts Path], 47))
+		), PATHCONTAINS('Department'[Departments Path], 1))
+		), PATHCONTAINS('Organization'[Organizations Path], 1))
+		),
+		    CALCULATE(IF(
+		    ISFILTERED('Organization'),
+		    IF(
+		    ISFILTERED('Department'),
+		    IF(
+		    ISFILTERED('Account'),
+		    IF(
+		    ISFILTERED('Customer') || ISFILTERED('Reseller') || ISFILTERED('Geography') || ISFILTERED('Employee') || ISFILTERED('Promotion') || ISFILTERED('Product') || ISFILTERED('Sales Territory') || ISFILTERED('Sales Reason') || ISFILTERED('Source Currency') || ISFILTERED('Sales Channel'),
+		    BLANK(),
+		    SUM('Financial Reporting'[Amount Column])
+		),
+		    CALCULATE(IF(
+		    ISFILTERED('Customer') || ISFILTERED('Reseller') || ISFILTERED('Geography') || ISFILTERED('Employee') || ISFILTERED('Promotion') || ISFILTERED('Product') || ISFILTERED('Sales Territory') || ISFILTERED('Sales Reason') || ISFILTERED('Source Currency') || ISFILTERED('Sales Channel'),
+		    BLANK(),
+		    SUM('Financial Reporting'[Amount Column])
+		), PATHCONTAINS('Account'[Accounts Path], 47))
+		),
+		    CALCULATE(IF(
+		    ISFILTERED('Account'),
+		    IF(
+		    ISFILTERED('Customer') || ISFILTERED('Reseller') || ISFILTERED('Geography') || ISFILTERED('Employee') || ISFILTERED('Promotion') || ISFILTERED('Product') || ISFILTERED('Sales Territory') || ISFILTERED('Sales Reason') || ISFILTERED('Source Currency') || ISFILTERED('Sales Channel'),
+		    BLANK(),
+		    SUM('Financial Reporting'[Amount Column])
+		),
+		    CALCULATE(IF(
+		    ISFILTERED('Customer') || ISFILTERED('Reseller') || ISFILTERED('Geography') || ISFILTERED('Employee') || ISFILTERED('Promotion') || ISFILTERED('Product') || ISFILTERED('Sales Territory') || ISFILTERED('Sales Reason') || ISFILTERED('Source Currency') || ISFILTERED('Sales Channel'),
+		    BLANK(),
+		    SUM('Financial Reporting'[Amount Column])
+		), PATHCONTAINS('Account'[Accounts Path], 47))
+		), PATHCONTAINS('Department'[Departments Path], 1))
+		),
+		    CALCULATE(IF(
+		    ISFILTERED('Department'),
+		    IF(
+		    ISFILTERED('Account'),
+		    IF(
+		    ISFILTERED('Customer') || ISFILTERED('Reseller') || ISFILTERED('Geography') || ISFILTERED('Employee') || ISFILTERED('Promotion') || ISFILTERED('Product') || ISFILTERED('Sales Territory') || ISFILTERED('Sales Reason') || ISFILTERED('Source Currency') || ISFILTERED('Sales Channel'),
+		    BLANK(),
+		    SUM('Financial Reporting'[Amount Column])
+		),
+		    CALCULATE(IF(
+		    ISFILTERED('Customer') || ISFILTERED('Reseller') || ISFILTERED('Geography') || ISFILTERED('Employee') || ISFILTERED('Promotion') || ISFILTERED('Product') || ISFILTERED('Sales Territory') || ISFILTERED('Sales Reason') || ISFILTERED('Source Currency') || ISFILTERED('Sales Channel'),
+		    BLANK(),
+		    SUM('Financial Reporting'[Amount Column])
+		), PATHCONTAINS('Account'[Accounts Path], 47))
+		),
+		    CALCULATE(IF(
+		    ISFILTERED('Account'),
+		    IF(
+		    ISFILTERED('Customer') || ISFILTERED('Reseller') || ISFILTERED('Geography') || ISFILTERED('Employee') || ISFILTERED('Promotion') || ISFILTERED('Product') || ISFILTERED('Sales Territory') || ISFILTERED('Sales Reason') || ISFILTERED('Source Currency') || ISFILTERED('Sales Channel'),
+		    BLANK(),
+		    SUM('Financial Reporting'[Amount Column])
+		),
+		    CALCULATE(IF(
+		    ISFILTERED('Customer') || ISFILTERED('Reseller') || ISFILTERED('Geography') || ISFILTERED('Employee') || ISFILTERED('Promotion') || ISFILTERED('Product') || ISFILTERED('Sales Territory') || ISFILTERED('Sales Reason') || ISFILTERED('Source Currency') || ISFILTERED('Sales Channel'),
+		    BLANK(),
+		    SUM('Financial Reporting'[Amount Column])
+		), PATHCONTAINS('Account'[Accounts Path], 47))
+		), PATHCONTAINS('Department'[Departments Path], 1))
+		), PATHCONTAINS('Organization'[Organizations Path], 1))
+		), 'Scenario'[ScenarioKey] = 1)
+		),
+		    CALCULATE(IF(
+		    ISFILTERED('Scenario'),
+		    IF(
+		    ISFILTERED('Organization'),
+		    IF(
+		    ISFILTERED('Department'),
+		    IF(
+		    ISFILTERED('Account'),
+		    IF(
+		    ISFILTERED('Customer') || ISFILTERED('Reseller') || ISFILTERED('Geography') || ISFILTERED('Employee') || ISFILTERED('Promotion') || ISFILTERED('Product') || ISFILTERED('Sales Territory') || ISFILTERED('Sales Reason') || ISFILTERED('Source Currency') || ISFILTERED('Sales Channel'),
+		    BLANK(),
+		    SUM('Financial Reporting'[Amount Column])
+		),
+		    CALCULATE(IF(
+		    ISFILTERED('Customer') || ISFILTERED('Reseller') || ISFILTERED('Geography') || ISFILTERED('Employee') || ISFILTERED('Promotion') || ISFILTERED('Product') || ISFILTERED('Sales Territory') || ISFILTERED('Sales Reason') || ISFILTERED('Source Currency') || ISFILTERED('Sales Channel'),
+		    BLANK(),
+		    SUM('Financial Reporting'[Amount Column])
+		), PATHCONTAINS('Account'[Accounts Path], 47))
+		),
+		    CALCULATE(IF(
+		    ISFILTERED('Account'),
+		    IF(
+		    ISFILTERED('Customer') || ISFILTERED('Reseller') || ISFILTERED('Geography') || ISFILTERED('Employee') || ISFILTERED('Promotion') || ISFILTERED('Product') || ISFILTERED('Sales Territory') || ISFILTERED('Sales Reason') || ISFILTERED('Source Currency') || ISFILTERED('Sales Channel'),
+		    BLANK(),
+		    SUM('Financial Reporting'[Amount Column])
+		),
+		    CALCULATE(IF(
+		    ISFILTERED('Customer') || ISFILTERED('Reseller') || ISFILTERED('Geography') || ISFILTERED('Employee') || ISFILTERED('Promotion') || ISFILTERED('Product') || ISFILTERED('Sales Territory') || ISFILTERED('Sales Reason') || ISFILTERED('Source Currency') || ISFILTERED('Sales Channel'),
+		    BLANK(),
+		    SUM('Financial Reporting'[Amount Column])
+		), PATHCONTAINS('Account'[Accounts Path], 47))
+		), PATHCONTAINS('Department'[Departments Path], 1))
+		),
+		    CALCULATE(IF(
+		    ISFILTERED('Department'),
+		    IF(
+		    ISFILTERED('Account'),
+		    IF(
+		    ISFILTERED('Customer') || ISFILTERED('Reseller') || ISFILTERED('Geography') || ISFILTERED('Employee') || ISFILTERED('Promotion') || ISFILTERED('Product') || ISFILTERED('Sales Territory') || ISFILTERED('Sales Reason') || ISFILTERED('Source Currency') || ISFILTERED('Sales Channel'),
+		    BLANK(),
+		    SUM('Financial Reporting'[Amount Column])
+		),
+		    CALCULATE(IF(
+		    ISFILTERED('Customer') || ISFILTERED('Reseller') || ISFILTERED('Geography') || ISFILTERED('Employee') || ISFILTERED('Promotion') || ISFILTERED('Product') || ISFILTERED('Sales Territory') || ISFILTERED('Sales Reason') || ISFILTERED('Source Currency') || ISFILTERED('Sales Channel'),
+		    BLANK(),
+		    SUM('Financial Reporting'[Amount Column])
+		), PATHCONTAINS('Account'[Accounts Path], 47))
+		),
+		    CALCULATE(IF(
+		    ISFILTERED('Account'),
+		    IF(
+		    ISFILTERED('Customer') || ISFILTERED('Reseller') || ISFILTERED('Geography') || ISFILTERED('Employee') || ISFILTERED('Promotion') || ISFILTERED('Product') || ISFILTERED('Sales Territory') || ISFILTERED('Sales Reason') || ISFILTERED('Source Currency') || ISFILTERED('Sales Channel'),
+		    BLANK(),
+		    SUM('Financial Reporting'[Amount Column])
+		),
+		    CALCULATE(IF(
+		    ISFILTERED('Customer') || ISFILTERED('Reseller') || ISFILTERED('Geography') || ISFILTERED('Employee') || ISFILTERED('Promotion') || ISFILTERED('Product') || ISFILTERED('Sales Territory') || ISFILTERED('Sales Reason') || ISFILTERED('Source Currency') || ISFILTERED('Sales Channel'),
+		    BLANK(),
+		    SUM('Financial Reporting'[Amount Column])
+		), PATHCONTAINS('Account'[Accounts Path], 47))
+		), PATHCONTAINS('Department'[Departments Path], 1))
+		), PATHCONTAINS('Organization'[Organizations Path], 1))
+		),
+		    CALCULATE(IF(
+		    ISFILTERED('Organization'),
+		    IF(
+		    ISFILTERED('Department'),
+		    IF(
+		    ISFILTERED('Account'),
+		    IF(
+		    ISFILTERED('Customer') || ISFILTERED('Reseller') || ISFILTERED('Geography') || ISFILTERED('Employee') || ISFILTERED('Promotion') || ISFILTERED('Product') || ISFILTERED('Sales Territory') || ISFILTERED('Sales Reason') || ISFILTERED('Source Currency') || ISFILTERED('Sales Channel'),
+		    BLANK(),
+		    SUM('Financial Reporting'[Amount Column])
+		),
+		    CALCULATE(IF(
+		    ISFILTERED('Customer') || ISFILTERED('Reseller') || ISFILTERED('Geography') || ISFILTERED('Employee') || ISFILTERED('Promotion') || ISFILTERED('Product') || ISFILTERED('Sales Territory') || ISFILTERED('Sales Reason') || ISFILTERED('Source Currency') || ISFILTERED('Sales Channel'),
+		    BLANK(),
+		    SUM('Financial Reporting'[Amount Column])
+		), PATHCONTAINS('Account'[Accounts Path], 47))
+		),
+		    CALCULATE(IF(
+		    ISFILTERED('Account'),
+		    IF(
+		    ISFILTERED('Customer') || ISFILTERED('Reseller') || ISFILTERED('Geography') || ISFILTERED('Employee') || ISFILTERED('Promotion') || ISFILTERED('Product') || ISFILTERED('Sales Territory') || ISFILTERED('Sales Reason') || ISFILTERED('Source Currency') || ISFILTERED('Sales Channel'),
+		    BLANK(),
+		    SUM('Financial Reporting'[Amount Column])
+		),
+		    CALCULATE(IF(
+		    ISFILTERED('Customer') || ISFILTERED('Reseller') || ISFILTERED('Geography') || ISFILTERED('Employee') || ISFILTERED('Promotion') || ISFILTERED('Product') || ISFILTERED('Sales Territory') || ISFILTERED('Sales Reason') || ISFILTERED('Source Currency') || ISFILTERED('Sales Channel'),
+		    BLANK(),
+		    SUM('Financial Reporting'[Amount Column])
+		), PATHCONTAINS('Account'[Accounts Path], 47))
+		), PATHCONTAINS('Department'[Departments Path], 1))
+		),
+		    CALCULATE(IF(
+		    ISFILTERED('Department'),
+		    IF(
+		    ISFILTERED('Account'),
+		    IF(
+		    ISFILTERED('Customer') || ISFILTERED('Reseller') || ISFILTERED('Geography') || ISFILTERED('Employee') || ISFILTERED('Promotion') || ISFILTERED('Product') || ISFILTERED('Sales Territory') || ISFILTERED('Sales Reason') || ISFILTERED('Source Currency') || ISFILTERED('Sales Channel'),
+		    BLANK(),
+		    SUM('Financial Reporting'[Amount Column])
+		),
+		    CALCULATE(IF(
+		    ISFILTERED('Customer') || ISFILTERED('Reseller') || ISFILTERED('Geography') || ISFILTERED('Employee') || ISFILTERED('Promotion') || ISFILTERED('Product') || ISFILTERED('Sales Territory') || ISFILTERED('Sales Reason') || ISFILTERED('Source Currency') || ISFILTERED('Sales Channel'),
+		    BLANK(),
+		    SUM('Financial Reporting'[Amount Column])
+		), PATHCONTAINS('Account'[Accounts Path], 47))
+		),
+		    CALCULATE(IF(
+		    ISFILTERED('Account'),
+		    IF(
+		    ISFILTERED('Customer') || ISFILTERED('Reseller') || ISFILTERED('Geography') || ISFILTERED('Employee') || ISFILTERED('Promotion') || ISFILTERED('Product') || ISFILTERED('Sales Territory') || ISFILTERED('Sales Reason') || ISFILTERED('Source Currency') || ISFILTERED('Sales Channel'),
+		    BLANK(),
+		    SUM('Financial Reporting'[Amount Column])
+		),
+		    CALCULATE(IF(
+		    ISFILTERED('Customer') || ISFILTERED('Reseller') || ISFILTERED('Geography') || ISFILTERED('Employee') || ISFILTERED('Promotion') || ISFILTERED('Product') || ISFILTERED('Sales Territory') || ISFILTERED('Sales Reason') || ISFILTERED('Source Currency') || ISFILTERED('Sales Channel'),
+		    BLANK(),
+		    SUM('Financial Reporting'[Amount Column])
+		), PATHCONTAINS('Account'[Accounts Path], 47))
+		), PATHCONTAINS('Department'[Departments Path], 1))
+		), PATHCONTAINS('Organization'[Organizations Path], 1))
+		), 'Scenario'[ScenarioKey] = 1)
+		), 'Destination Currency'[Destination Currency] = "US Dollar")
+		)
+		```
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		isHidden
+		annotation MD2TAB_Status = converted
+
+	measure 'Amount Rollup' = ```
+		IF(ISFILTERED('Account'),
+		    VAR lvl = COALESCE(MAXX(
+		            FILTER(GENERATESERIES(1, 6),
+		                VAR L = [Value]
+		                RETURN ISEMPTY(FILTER(VALUES('Account'[Accounts Path]), PATHLENGTH('Account'[Accounts Path]) < L))
+		                    && COUNTROWS(DISTINCT(SELECTCOLUMNS(VALUES('Account'[Accounts Path]), "@a", PATHITEM('Account'[Accounts Path], L, INTEGER)))) = 1),
+		            [Value]), 0)
+		    RETURN SUMX(VALUES('Account'[AccountKey]),
+		        VAR s = SWITCH(lvl, 0, LOOKUPVALUE('Account'[Accounts Sign 00], 'Account'[AccountKey], 'Account'[AccountKey]), 1, LOOKUPVALUE('Account'[Accounts Sign 01], 'Account'[AccountKey], 'Account'[AccountKey]), 2, LOOKUPVALUE('Account'[Accounts Sign 02], 'Account'[AccountKey], 'Account'[AccountKey]), 3, LOOKUPVALUE('Account'[Accounts Sign 03], 'Account'[AccountKey], 'Account'[AccountKey]), 4, LOOKUPVALUE('Account'[Accounts Sign 04], 'Account'[AccountKey], 'Account'[AccountKey]), 5, LOOKUPVALUE('Account'[Accounts Sign 05], 'Account'[AccountKey], 'Account'[AccountKey]), 6, LOOKUPVALUE('Account'[Accounts Sign 06], 'Account'[AccountKey], 'Account'[AccountKey]))
+		        RETURN IF(s <> 0, s * IF(LOOKUPVALUE('Account'[Account Type], 'Account'[AccountKey], 'Account'[AccountKey]) IN {"Asset", "Liability", "Balance"},
+		                CALCULATE([Amount Base], LASTNONBLANK('Date'[Date ValueColumn], [Amount Base])),
+		                [Amount Base]))),
+		    CALCULATE(
+		    VAR lvl = COALESCE(MAXX(
+		            FILTER(GENERATESERIES(1, 6),
+		                VAR L = [Value]
+		                RETURN ISEMPTY(FILTER(VALUES('Account'[Accounts Path]), PATHLENGTH('Account'[Accounts Path]) < L))
+		                    && COUNTROWS(DISTINCT(SELECTCOLUMNS(VALUES('Account'[Accounts Path]), "@a", PATHITEM('Account'[Accounts Path], L, INTEGER)))) = 1),
+		            [Value]), 0)
+		    RETURN SUMX(VALUES('Account'[AccountKey]),
+		        VAR s = SWITCH(lvl, 0, LOOKUPVALUE('Account'[Accounts Sign 00], 'Account'[AccountKey], 'Account'[AccountKey]), 1, LOOKUPVALUE('Account'[Accounts Sign 01], 'Account'[AccountKey], 'Account'[AccountKey]), 2, LOOKUPVALUE('Account'[Accounts Sign 02], 'Account'[AccountKey], 'Account'[AccountKey]), 3, LOOKUPVALUE('Account'[Accounts Sign 03], 'Account'[AccountKey], 'Account'[AccountKey]), 4, LOOKUPVALUE('Account'[Accounts Sign 04], 'Account'[AccountKey], 'Account'[AccountKey]), 5, LOOKUPVALUE('Account'[Accounts Sign 05], 'Account'[AccountKey], 'Account'[AccountKey]), 6, LOOKUPVALUE('Account'[Accounts Sign 06], 'Account'[AccountKey], 'Account'[AccountKey]))
+		        RETURN IF(s <> 0, s * IF(LOOKUPVALUE('Account'[Account Type], 'Account'[AccountKey], 'Account'[AccountKey]) IN {"Asset", "Liability", "Balance"},
+		                CALCULATE([Amount Base], LASTNONBLANK('Date'[Date ValueColumn], [Amount Base])),
+		                [Amount Base]))),
+		    PATHCONTAINS('Account'[Accounts Path], 47)))
+		```
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		isHidden
+		annotation MD2TAB_Status = pattern
+
+	measure 'Net Income' = CALCULATE([Amount], REMOVEFILTERS('Account'), PATHCONTAINS('Account'[Accounts Path], 47), REMOVEFILTERS('Scenario'), 'Scenario'[ScenarioKey] = 1)
+		annotation MD2TAB_Status = review
+		annotation MD2TAB_ReviewBecause = Amount
+
+		kpi
+			targetExpression = [Net Income Goal]
+			statusExpression = ```
+				SWITCH(TRUE(),
+				    CONVERT([Net Income], DOUBLE) / [Net Income Goal] >= .95, 1,
+				    CONVERT([Net Income], DOUBLE) / [Net Income Goal] < .95 && CONVERT([Net Income], DOUBLE) / [Net Income Goal] >= .85, 0,
+				    -1)
+				```
+			statusGraphic: Road Signs
+
+	measure 'Net Income Goal' = CALCULATE([Amount], REMOVEFILTERS('Account'), PATHCONTAINS('Account'[Accounts Path], 47), REMOVEFILTERS('Scenario'), 'Scenario'[ScenarioKey] = 2)
+		isHidden
+		annotation MD2TAB_Status = review
+		annotation MD2TAB_ReviewBecause = Amount
+
+	measure 'Operating Profit' = CALCULATE([Amount], REMOVEFILTERS('Account'), PATHCONTAINS('Account'[Accounts Path], 48), REMOVEFILTERS('Scenario'), 'Scenario'[ScenarioKey] = 1)
+		annotation MD2TAB_Status = review
+		annotation MD2TAB_ReviewBecause = Amount
+
+		kpi
+			targetExpression = [Operating Profit Goal]
+			statusExpression = ```
+				SWITCH(TRUE(),
+				    CONVERT([Operating Profit], DOUBLE) / [Operating Profit Goal] >= .95, 1,
+				    CONVERT([Operating Profit], DOUBLE) / [Operating Profit Goal] < .95 && CONVERT([Operating Profit], DOUBLE) / [Operating Profit Goal] >= .85, 0,
+				    -1)
+				```
+			statusGraphic: Traffic Light
+
+	measure 'Operating Profit Goal' = CALCULATE([Amount], REMOVEFILTERS('Account'), PATHCONTAINS('Account'[Accounts Path], 48), REMOVEFILTERS('Scenario'), 'Scenario'[ScenarioKey] = 2)
+		isHidden
+		annotation MD2TAB_Status = review
+		annotation MD2TAB_ReviewBecause = Amount
+
+	measure 'Operating Expenses' = CALCULATE([Amount], REMOVEFILTERS('Account'), PATHCONTAINS('Account'[Accounts Path], 58), REMOVEFILTERS('Scenario'), 'Scenario'[ScenarioKey] = 1)
+		annotation MD2TAB_Status = review
+		annotation MD2TAB_ReviewBecause = Amount
+
+		kpi
+			targetExpression = [Operating Expenses Goal]
+			statusExpression = ```
+				SWITCH(TRUE(),
+				    CONVERT([Operating Expenses], DOUBLE) / [Operating Expenses Goal] >= .95, 1,
+				    CONVERT([Operating Expenses], DOUBLE) / [Operating Expenses Goal] < .95 && CONVERT([Operating Expenses], DOUBLE) / [Operating Expenses Goal] >= .85, 0,
+				    -1)
+				```
+			statusGraphic: Traffic Light
+
+	measure 'Operating Expenses Goal' = CALCULATE([Amount], REMOVEFILTERS('Account'), PATHCONTAINS('Account'[Accounts Path], 58), REMOVEFILTERS('Scenario'), 'Scenario'[ScenarioKey] = 2)
+		isHidden
+		annotation MD2TAB_Status = review
+		annotation MD2TAB_ReviewBecause = Amount
+
+	measure 'Financial Gross Margin' = CALCULATE([Amount], REMOVEFILTERS('Account'), PATHCONTAINS('Account'[Accounts Path], 49), REMOVEFILTERS('Scenario'), 'Scenario'[ScenarioKey] = 1)
+		annotation MD2TAB_Status = review
+		annotation MD2TAB_ReviewBecause = Amount
+
+		kpi
+			targetExpression = [Financial Gross Margin Goal]
+			statusExpression = ```
+				SWITCH(TRUE(),
+				    CONVERT([Financial Gross Margin], DOUBLE) / [Financial Gross Margin Goal] >= .95, 1,
+				    CONVERT([Financial Gross Margin], DOUBLE) / [Financial Gross Margin Goal] < .95 && CONVERT([Financial Gross Margin], DOUBLE) / [Financial Gross Margin Goal] >= .85, 0,
+				    -1)
+				```
+			statusGraphic: Traffic Light
+
+	measure 'Financial Gross Margin Goal' = CALCULATE([Amount], REMOVEFILTERS('Account'), PATHCONTAINS('Account'[Accounts Path], 49), REMOVEFILTERS('Scenario'), 'Scenario'[ScenarioKey] = 2)
+		isHidden
+		annotation MD2TAB_Status = review
+		annotation MD2TAB_ReviewBecause = Amount
+
+	measure 'Return on Assets' = ```
+		CONVERT(CALCULATE([Amount], REMOVEFILTERS('Account'), PATHCONTAINS('Account'[Accounts Path], 47), REMOVEFILTERS('Scenario'), 'Scenario'[ScenarioKey] = 1), DOUBLE) / CALCULATE([Amount], REMOVEFILTERS('Account'), PATHCONTAINS('Account'[Accounts Path], 2), REMOVEFILTERS('Scenario'), 'Scenario'[ScenarioKey] = 1)
+		```
+		annotation MD2TAB_Status = review
+		annotation MD2TAB_ReviewBecause = Amount
+
+		kpi
+			targetExpression = [Return on Assets Goal]
+			statusExpression = ```
+				SWITCH(TRUE(),
+				    ISBLANK(CALCULATE([Amount], REMOVEFILTERS('Account'), PATHCONTAINS('Account'[Accounts Path], 2), REMOVEFILTERS('Scenario'), 'Scenario'[ScenarioKey] = 2)), 0,
+				    CONVERT([Return on Assets], DOUBLE) / [Return on Assets Goal] >= .95, 1,
+				    CONVERT([Return on Assets], DOUBLE) / [Return on Assets Goal] < .95 && CONVERT([Return on Assets], DOUBLE) / [Return on Assets Goal] >= .85, 0,
+				    -1)
+				```
+			statusGraphic: Cylinder
+
+	measure 'Return on Assets Goal' = ```
+		VAR Value1 =
+		    CALCULATE([Amount], REMOVEFILTERS('Account'), PATHCONTAINS('Account'[Accounts Path], 2), REMOVEFILTERS('Scenario'), 'Scenario'[ScenarioKey] = 2)
+		RETURN
+		    SWITCH(TRUE(),
+		        ISBLANK(Value1), BLANK(),
+		        CONVERT(CALCULATE([Amount], REMOVEFILTERS('Account'), PATHCONTAINS('Account'[Accounts Path], 47), REMOVEFILTERS('Scenario'), 'Scenario'[ScenarioKey] = 2), DOUBLE) / Value1)
+		```
+		isHidden
+		annotation MD2TAB_Status = review
+		annotation MD2TAB_ReviewBecause = Amount
+
+	measure 'Financial Variance' = CALCULATE([Amount], 'Scenario Calculations'[Scenario Calculation] = "Budget Variance %")
+		annotation MD2TAB_Status = review
+		annotation MD2TAB_ReviewBecause = Amount
+
+		kpi
+			targetExpression = [Financial Variance Goal]
+			statusExpression = ```
+				SWITCH(TRUE(),
+				    ABS([Financial Variance]) <= .05, 1,
+				    ABS([Financial Variance]) > .05 && ABS([Financial Variance]) <= .10, 0,
+				    -1)
+				```
+			statusGraphic: Variance Arrow
+
+	measure 'Financial Variance Goal' = 0
+		isHidden
+		annotation MD2TAB_Status = pattern
+
+	column ScenarioKey
+		dataType: int64
+		isHidden
+		sourceColumn: ScenarioKey
+		summarizeBy: none
+
+	column OrganizationKey
+		dataType: int64
+		isHidden
+		sourceColumn: OrganizationKey
+		summarizeBy: none
+
+	column DepartmentGroupKey
+		dataType: int64
+		isHidden
+		sourceColumn: DepartmentGroupKey
+		summarizeBy: none
+
+	column AccountKey
+		dataType: int64
+		isHidden
+		sourceColumn: AccountKey
+		summarizeBy: none
+
+	column DateKey
+		dataType: int64
+		isHidden
+		sourceColumn: DateKey
+		summarizeBy: none
+
+	column 'Amount Column'
+		dataType: double
+		isHidden
+		sourceColumn: Amount Column
+		summarizeBy: none
+
+	partition Finance = query
+		mode: import
+		source
+			query = ```
+				SELECT
+				    t0.[ScenarioKey] AS [ScenarioKey],
+				    t0.[OrganizationKey] AS [OrganizationKey],
+				    t0.[DepartmentGroupKey] AS [DepartmentGroupKey],
+				    t0.[AccountKey] AS [AccountKey],
+				    t0.[DateKey] AS [DateKey],
+				    t0.[Amount] AS [Amount Column]
+				FROM [dbo].[FactFinance] AS t0
+				```
+			dataSource: SqlServer

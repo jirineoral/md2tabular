@@ -1,0 +1,380 @@
+[
+ {
+  "object": "statement #0",
+  "class": "A",
+  "status": "dropped",
+  "target": "none",
+  "reason": null
+ },
+ {
+  "object": "statement #1",
+  "class": "B",
+  "status": "generator",
+  "target": "measure guards",
+  "reason": null
+ },
+ {
+  "object": "SCOPE #2",
+  "class": "C",
+  "status": "dropped",
+  "target": "none",
+  "reason": "Cell LANGUAGE (locale for currency formatting) has no Tabular equivalent."
+ },
+ {
+  "object": "[Measures].[Internet Gross Profit]",
+  "class": "A",
+  "status": "converted",
+  "target": "measure",
+  "reason": null
+ },
+ {
+  "object": "[Measures].[Internet Gross Profit Margin]",
+  "class": "A",
+  "status": "converted",
+  "target": "measure",
+  "reason": null
+ },
+ {
+  "object": "[Measures].[Internet Average Unit Price]",
+  "class": "A",
+  "status": "converted",
+  "target": "measure",
+  "reason": null
+ },
+ {
+  "object": "[Measures].[Internet Average Sales Amount]",
+  "class": "A",
+  "status": "converted",
+  "target": "measure",
+  "reason": null
+ },
+ {
+  "object": "[Measures].[Internet Ratio to All Products]",
+  "class": "A",
+  "status": "converted",
+  "target": "measure",
+  "reason": null
+ },
+ {
+  "object": "[Measures].[Internet Ratio to Parent Product]",
+  "class": "B",
+  "status": "pattern",
+  "target": "measure",
+  "reason": null
+ },
+ {
+  "object": "[Measures].[Growth in Customer Base]",
+  "class": "B",
+  "status": "pattern",
+  "target": "measure",
+  "reason": null
+ },
+ {
+  "object": "[Measures].[Reseller Gross Profit]",
+  "class": "A",
+  "status": "converted",
+  "target": "measure",
+  "reason": null
+ },
+ {
+  "object": "[Measures].[Reseller Gross Profit Margin]",
+  "class": "A",
+  "status": "converted",
+  "target": "measure",
+  "reason": null
+ },
+ {
+  "object": "[Measures].[Reseller Average Unit Price]",
+  "class": "A",
+  "status": "converted",
+  "target": "measure",
+  "reason": null
+ },
+ {
+  "object": "[Measures].[Reseller Average Sales Amount]",
+  "class": "A",
+  "status": "converted",
+  "target": "measure",
+  "reason": null
+ },
+ {
+  "object": "[Measures].[Reseller Ratio to All Products]",
+  "class": "A",
+  "status": "converted",
+  "target": "measure",
+  "reason": null
+ },
+ {
+  "object": "[Measures].[Reseller Ratio to Parent Product]",
+  "class": "B",
+  "status": "pattern",
+  "target": "measure",
+  "reason": null
+ },
+ {
+  "object": "[Measures].[Discount Percentage]",
+  "class": "A",
+  "status": "converted",
+  "target": "measure",
+  "reason": null
+ },
+ {
+  "object": "[Measures].[Average Unit Price]",
+  "class": "A",
+  "status": "converted",
+  "target": "measure",
+  "reason": null
+ },
+ {
+  "object": "[Measures].[Average Sales Amount]",
+  "class": "A",
+  "status": "converted",
+  "target": "measure",
+  "reason": null
+ },
+ {
+  "object": "[Top 25 Selling Products]",
+  "class": "B",
+  "status": "pattern",
+  "target": "flag measure",
+  "reason": null
+ },
+ {
+  "object": "[Top 50 Customers]",
+  "class": "B",
+  "status": "pattern",
+  "target": "flag measure",
+  "reason": null
+ },
+ {
+  "object": "[Negative Margin Products]",
+  "class": "B",
+  "status": "pattern",
+  "target": "flag measure",
+  "reason": null
+ },
+ {
+  "object": "[New Product Models FY 2011]",
+  "class": "B",
+  "status": "pattern",
+  "target": "calculated column (flag)",
+  "reason": null
+ },
+ {
+  "object": "[New Product Models FY 2012]",
+  "class": "B",
+  "status": "pattern",
+  "target": "calculated column (flag)",
+  "reason": null
+ },
+ {
+  "object": "[New Product Models FY 2013]",
+  "class": "B",
+  "status": "pattern",
+  "target": "calculated column (flag)",
+  "reason": null
+ },
+ {
+  "object": "[Long Lead Products]",
+  "class": "B",
+  "status": "pattern",
+  "target": "calculated column (flag)",
+  "reason": null
+ },
+ {
+  "object": "[Core Product Group]",
+  "class": "C",
+  "status": "manual",
+  "target": "none",
+  "reason": "set expression DRILLDOWNMEMBER"
+ },
+ {
+  "object": "[Large Resellers]",
+  "class": "C",
+  "status": "manual",
+  "target": "none",
+  "reason": "member name '81 - 100' of a discretized attribute (bucket names exist only in MD)"
+ },
+ {
+  "object": "[High Discount Promotions]",
+  "class": "B",
+  "status": "pattern",
+  "target": "calculated column (flag)",
+  "reason": null
+ },
+ {
+  "object": "[Measures].[Gross Profit]",
+  "class": "A",
+  "status": "converted",
+  "target": "measure",
+  "reason": null
+ },
+ {
+  "object": "[Measures].[Gross Profit Margin]",
+  "class": "A",
+  "status": "converted",
+  "target": "measure",
+  "reason": null
+ },
+ {
+  "object": "[Measures].[Expense to Revenue Ratio]",
+  "class": "B",
+  "status": "pattern",
+  "target": "measure",
+  "reason": null
+ },
+ {
+  "object": "[Measures].[Ratio to All Products]",
+  "class": "A",
+  "status": "converted",
+  "target": "measure",
+  "reason": null
+ },
+ {
+  "object": "[Measures].[Ratio to Parent Product]",
+  "class": "B",
+  "status": "pattern",
+  "target": "measure",
+  "reason": null
+ },
+ {
+  "object": "SCOPE #36",
+  "class": "C",
+  "status": "manual",
+  "target": "measure",
+  "reason": "member range (A : B) in a SCOPE (in Scope ( [Date].[Fiscal Year].&[2012] : Null, [Date].[Fiscal].[Month].Members )); [Sales Amount Quota]: reads the assigned measure through member navigation (Parent, ParallelPeriod, ...): MD evaluates those cells in the same pass, recursively"
+ },
+ {
+  "object": "SCOPE #47",
+  "class": "B",
+  "status": "pattern",
+  "target": "format string expression (Amount)",
+  "reason": null
+ },
+ {
+  "object": "[Summary P&L]",
+  "class": "B",
+  "status": "pattern",
+  "target": "calculated table",
+  "reason": null
+ },
+ {
+  "object": "[Scenario].[Scenario].[Budget Variance]",
+  "class": "B",
+  "status": "pattern",
+  "target": "calculation item",
+  "reason": null
+ },
+ {
+  "object": "FORMAT_STRING([Scenario].[Scenario].[Budget Variance])",
+  "class": "B",
+  "status": "pattern",
+  "target": "format string expression",
+  "reason": null
+ },
+ {
+  "object": "[Scenario].[Scenario].[Budget Variance %]",
+  "class": "B",
+  "status": "pattern",
+  "target": "calculation item",
+  "reason": null
+ },
+ {
+  "object": "FORMAT_STRING([Scenario].[Scenario].[Budget Variance %])",
+  "class": "B",
+  "status": "pattern",
+  "target": "format string expression",
+  "reason": null
+ },
+ {
+  "object": "statement #55",
+  "class": "C",
+  "status": "manual",
+  "target": "measure",
+  "reason": "text assigned to a numeric cell"
+ },
+ {
+  "object": "Growth in Customer Base",
+  "class": "B",
+  "status": "pattern",
+  "target": "kpi",
+  "reason": null
+ },
+ {
+  "object": "Net Income",
+  "class": "B",
+  "status": "pattern",
+  "target": "kpi",
+  "reason": null
+ },
+ {
+  "object": "Operating Profit",
+  "class": "B",
+  "status": "pattern",
+  "target": "kpi",
+  "reason": null
+ },
+ {
+  "object": "Operating Expenses",
+  "class": "B",
+  "status": "pattern",
+  "target": "kpi",
+  "reason": null
+ },
+ {
+  "object": "Financial Gross Margin",
+  "class": "B",
+  "status": "pattern",
+  "target": "kpi",
+  "reason": null
+ },
+ {
+  "object": "Return on Assets",
+  "class": "B",
+  "status": "pattern",
+  "target": "kpi",
+  "reason": null
+ },
+ {
+  "object": "Product Gross Profit Margin",
+  "class": "B",
+  "status": "pattern",
+  "target": "kpi",
+  "reason": null
+ },
+ {
+  "object": "Financial Variance",
+  "class": "B",
+  "status": "pattern",
+  "target": "kpi",
+  "reason": null
+ },
+ {
+  "object": "Expense to Revenue Ratio",
+  "class": "B",
+  "status": "pattern",
+  "target": "kpi",
+  "reason": null
+ },
+ {
+  "object": "Revenue",
+  "class": "C",
+  "status": "manual",
+  "target": "kpi",
+  "reason": "goal or status not translatable"
+ },
+ {
+  "object": "Channel Revenue",
+  "class": "B",
+  "status": "pattern",
+  "target": "kpi",
+  "reason": null
+ },
+ {
+  "object": "Internet Revenue",
+  "class": "C",
+  "status": "manual",
+  "target": "kpi",
+  "reason": "goal or status not translatable"
+ }
+]
