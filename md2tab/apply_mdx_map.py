@@ -105,7 +105,7 @@ def apply(gen, fiscal_year_end=None, time_shift=None, current_member=None):
                 status = "review"   # a SCOPE/assignment changes the values: the mapped DAX stays unproven
             if m.annotations.get("MD2TAB_Status") != "placeholder":
                 # a deterministic translation exists; tuples with members need the attribute overwrite of the
-                # related attributes (decision R5), which only the mapping layer does - its DAX wins there
+                # related attributes, which only the mapping layer does - its DAX wins there
                 if not has_member_tuple(r.get("original")) or m.expr == r["dax"]:
                     continue
                 gen.report.add("mdx", f"[{m.name}]", "calculated member", r["class"], status,

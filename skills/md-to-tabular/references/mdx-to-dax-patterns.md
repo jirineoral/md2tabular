@@ -2,7 +2,7 @@
 
 Agent-oriented reference for translating MDX Script calculated members from an MD cube into DAX
 in a Tabular model produced by the `md2tab` converter. Companion to `docs/analysis/aw-ee-mdx-mapping.md`
-(45-statement AW inventory + traps) and `docs/feature-mapping.md` (full MD->Tabular catalogue) —
+(every statement of the Adventure Works Enterprise script with its class and DAX) and `docs/feature-mapping.md` (full MD->Tabular catalogue) —
 read those for the "why"; this file is the "how", template by template. Automation classes (same
 as elsewhere): **A** deterministic, **B** pattern + judgment, **C** manual redesign / no DAX equivalent.
 
@@ -21,7 +21,7 @@ Hierarchies keep their MD names/levels verbatim. Placeholder measures carry `ann
 | `[Measures].[X]` | `[X]` (DAX measure reference) | Same table as the MD measure group unless it was merged; check `annotation MD_MeasureGroup`. |
 | `[Dim].[Attribute].[Attribute].Members` | `'Table'[Column]` / `VALUES('Table'[Column])` | Attribute hierarchy == plain column. |
 | `[Dim].[Hierarchy].[Level]` | `hierarchy 'Hierarchy'` level column, e.g. `'Product Category'[Category]` for `[Product].[Product Categories].[Category]` | Level->column map is in the table's `hierarchy` block (see `Product.tmdl`: `Product Categories` -> `Category`/`Subcategory`/`Product`). |
-| `[Dim].[Attr].&[key]` | `'Table'[KeyColumn] = <key>` | Use the hidden key column, not the display column, for exact-member filters (`CALCULATE(..., 'Account'[AccountKey] = 58)`), unless the reference is a parent-child path node — then use `PATHCONTAINS` (see §2.7 / T1 in the inventory). |
+| `[Dim].[Attr].&[key]` | `'Table'[KeyColumn] = <key>` | Use the hidden key column, not the display column, for exact-member filters (`CALCULATE(..., 'Account'[AccountKey] = 58)`), unless the reference is a parent-child path node — then use `PATHCONTAINS` (see §2.7). |
 | `.CurrentMember` | Implicit filter context | Read the single selected value with `SELECTEDVALUE('Table'[Column])`; test "is this level in scope" with `ISINSCOPE('Table'[Column])`. |
 | `.Properties("X")` (member property) | Ordinary column on the same table | e.g. `Properties("Account Type")` -> `'Account'[Account Type]`. |
 | `[Measures].CurrentMember` | `SELECTEDMEASURE()` | Only valid inside a calculation group item. |
@@ -58,13 +58,13 @@ different keys, don't conflate the two.
 
 ## 2. Pattern catalogue
 
-Each entry: MDX idiom -> DAX template -> caveats. Cross-refs to the AW inventory statement numbers
-(`#n`) and traps (`Tn`) where a worked example exists.
+Each entry: MDX idiom -> DAX template -> caveats, with an Adventure Works Enterprise example where
+one exists.
 
 ### 2.1 Arithmetic, IIF, IsEmpty, DIVIDE guards
 
-Plain arithmetic between measures converts 1:1 (converter already does this — class A, statements
-#4, #6, #7, #11-14, #17-19, #30-31 in the inventory). The only recurring judgment call is division:
+Plain arithmetic between measures converts 1:1 (converter already does this — class A; most
+ratio and difference measures of Adventure Works Enterprise). The only recurring judgment call is division:
 
 | MDX | DAX |
 |---|---|
@@ -104,7 +104,7 @@ DIVIDE ( [Internet Sales Amount],
 ```
 
 List **every** table of the snowflake, not just the one the current visual happens to filter —
-this is the #8/#15/#33 pattern in the inventory (class A, converter auto-generates this once it
+this is the `Ratio to All Products` pattern of Adventure Works (class A, converter auto-generates this once it
 knows the dimension's table list from the `.dim` file).
 
 ### 2.4 `.CurrentMember.Level.Ordinal` / ratio-to-parent -> ISINSCOPE ladder
@@ -157,13 +157,13 @@ current level. Class B — converter proposes the ladder, human/agent confirms l
 **Fiscal calendars need a different approach.** `PARALLELPERIOD`, `SAMEPERIODLASTYEAR`,
 `PREVIOUSMONTH`/`PREVIOUSQUARTER`/`PREVIOUSYEAR` all require a date table marked
 `dataCategory: Time` on the **calendar** date column and walk Gregorian year/quarter/month
-boundaries. AW's `Date.Fiscal` hierarchy starts the year on **July 1** (T4 in the inventory) —
+boundaries. AW's `Date.Fiscal` hierarchy starts the year on **July 1** —
 `DATEADD` with `YEAR` still works for whole-year offsets (shifts every date by 12 months, lands on
 the same fiscal position), but is **wrong at quarter/month boundaries** not aligned to Jan 1, and
 `PARALLELPERIOD`/`PREVIOUSQUARTER` are calendar-only. For fiscal-quarter/month "previous period",
 build an explicit offset column instead (`'Date'[Fiscal Period Key] - 1` self-lookup) — flag
-**uncertain, verify** until validated with `compare.py` against the MD baseline. Statement #10
-(`Growth in Customer Base`) and #35/#38 (quota `ParallelPeriod`) are exactly this trap.
+**uncertain, verify** until validated with `compare.py` against the MD baseline. In Adventure Works,
+`Growth in Customer Base` and the sales-quota `ParallelPeriod` assignments are exactly this trap.
 
 ### 2.6 PeriodsToDate / YTD / QTD / MTD
 
@@ -191,8 +191,8 @@ to the custom offset-column approach of §2.5.
 Parent-child in the converter's output is **naturalized**: the converter emits `Accounts Path` (`PATH`),
 `Accounts Depth` (`PATHLENGTH`), and fixed `Account Level 01..06` columns (one `LOOKUPVALUE` chain
 per level, see `Account.tmdl`). Any MDX `Descendants`/`Ancestor`/level-key reference against the
-`Accounts` parent-child hierarchy should resolve against these columns, not be re-derived. See T1
-in the inventory for why sign (`UnaryOperatorColumn`) still needs separate handling (§2.17).
+`Accounts` parent-child hierarchy should resolve against these columns, not be re-derived. The sign
+(`UnaryOperatorColumn`) still needs separate handling (§2.17).
 
 ### 2.8 NonEmpty / Filter / TopCount / Rank
 
@@ -200,12 +200,12 @@ in the inventory for why sign (`UnaryOperatorColumn`) still needs separate handl
 |---|---|
 | `Filter(<set>, <condition>)` | `FILTER ( VALUES ( 'Table'[Col] ), <condition> )` |
 | `NonEmpty(<set>, <measure>)` | Usually a no-op in DAX — VertiPaq's storage engine already prunes blank rows from iterators/visuals; don't emit anything (class A, "dropped — automatic in Tabular"; see feature-mapping §5, `NON_EMPTY_BEHAVIOR` row) |
-| `TopCount(<set>, N, <measure>)` (static, for a calculated table) | `TOPN ( N, <table>, <measure> )` — recomputed only at **refresh**, not per query; see T6 |
+| `TopCount(<set>, N, <measure>)` (static, for a calculated table) | `TOPN ( N, <table>, <measure> )` — recomputed only at **refresh**, not per query |
 | "Top N" as a *live*, per-query-dynamic report filter (the common intent) | `RANKX ( ALLSELECTED ( 'Table'[Col] ), <measure> ) <= N` used as a visual-level filter measure, not a stored set |
 | `Rank(<member>, <set>, <measure>)` | `RANKX ( <table/ALLSELECTED>, <measure> )` |
 | `WINDOW(...)` (2019+ MDX, less common in classic scripts) | `WINDOW ( n1, ..., n2, ..., <table>, ORDERBY(<measure>, DESC) )` when the intent is "N-th to M-th ranked rows" |
 
-MD `TopCount`-based **dynamic sets** (`CREATE DYNAMIC SET`, statements #20-#21 in the inventory)
+MD `TopCount`-based **dynamic sets** (`CREATE DYNAMIC SET`, e.g. `Top 25 Selling Products`, `Top 50 Customers`)
 have **no persisted Tabular equivalent** — always redesign as the `RANKX`/`ALLSELECTED` flag
 measure above, never as a calculated table, unless the business genuinely accepts "recomputed on
 refresh" semantics.
@@ -222,7 +222,7 @@ FILTER ( VALUES ( 'Product'[Model Name] ), CALCULATE ( MIN ( 'Product'[Start Dat
 ```
 
 When the condition attribute lives on the same physical table as the set attribute (the common
-case), this flattens to a direct column comparison (class A, rule 12, inventory §3). When it lives
+case), this flattens to a direct column comparison (class A). When it lives
 on a different, related table, resolve the join path with `CALCULATE`/`RELATED` before flagging B.
 
 ### 2.10 CASE WHEN -> SWITCH(TRUE())
@@ -240,7 +240,7 @@ SWITCH ( TRUE (), <cond1>, <r1>, <cond2>, <r2>, <r3> )
 ```
 Direct, mechanical (class A once each `<cond>`/`<result>` sub-expression is itself translated).
 Watch for **mixed return types** across branches (text in one branch, number in another) — see
-§2.20 / Trap T7: this breaks DAX implicit totals and should usually be narrowed to a display-only
+§2.20: this breaks DAX implicit totals and should usually be narrowed to a display-only
 format-string trick instead of a literally mixed-type measure.
 
 ### 2.11 IIF on member identity (IS) -> SELECTEDVALUE / ISINSCOPE
@@ -266,7 +266,7 @@ Mechanical, 1:1: `Format(x,"...")` -> `FORMAT(x,"...")`, `Left`/`Right`/`Mid` ->
 A static MDX `Format_String = "Currency"` -> the TMDL `measure` block's `formatString:` property
 (`"Currency"` -> `\$#,0.00;(\$#,0.00);\$#,0.00`, `"Percent"` -> `0.00%`, else copy verbatim — MDX
 and TOM format-string syntax are compatible for the common masks). A **conditional** MDX
-`Format_String(This) = ...` inside a `SCOPE` (statements #39, #42, #44) needs a **dynamic format
+`Format_String(This) = ...` inside a `SCOPE` needs a **dynamic format
 string** instead (TOM/Power BI Desktop):
 
 ```dax
@@ -283,8 +283,8 @@ the guarding condition (which accounts, which descendants) off the actual `SCOPE
 MDX `CREATE MEMBER [Scenario].[Scenario].[Budget Variance] AS ...` (a calculated member that is
 not on `[Measures]`) has **no Tabular equivalent** — only measures carry formulas in Tabular. The
 target is a **Calculation Group** with one calculation item per calculated member, operating on
-`SELECTEDMEASURE()`. Statements #41/#43 (`Budget Variance`, `Budget Variance %`) are the worked
-example; T2 explains the modeling-paradigm shift (physical `Scenario` values and calc-group items
+`SELECTEDMEASURE()`. `Budget Variance` and `Budget Variance %` on `Scenario` are the worked
+example; note the modeling-paradigm shift (physical `Scenario` values and calc-group items
 now coexist on what looks like the same axis — decide whether `Actual`/`Budget` stay as plain rows
 or become calc-group items too, don't do both without a plan). TMDL skeleton (not emitted by the
 converter — author by hand / Tabular Editor):
@@ -323,10 +323,9 @@ browsable directly), class B for authoring each item once decided.
 | `TopCount`/dynamic `Filter`-based set | See §2.8 — `RANKX` visual-filter measure, not a set |
 | `DrillDownMember` (a specific expand-one-branch report layout) | No DAX/table equivalent — recreate as a report bookmark or a calculation-group item that conditionally shows one extra hierarchy level; drop from the model layer entirely |
 
-Statements #23-#26, #28-#29, #40 in the inventory are the `Exists`/literal-list cases (class A —
-the converter can auto-generate the flag column or `DATATABLE` once the set body is parsed).
-Statement #27 (`DrillDownMember`) and #20-#22 (dynamic sets) are class C/B respectively — see T6,
-T10.
+In the Adventure Works Enterprise script, the `Exists`/literal-list named sets are class A (the
+converter can auto-generate the flag column or `DATATABLE` once the set body is parsed);
+`DrillDownMember` sets are class C and dynamic sets (`TopCount`, `Filter`) class B.
 
 ### 2.16 SCOPE assignments -> calculation items or measure SWITCH, and when to push to ETL
 
@@ -357,17 +356,17 @@ Decision tree for any `SCOPE (...) ; This = ... ; End Scope ;` block:
    **Calculation group item** (§2.14) or a guarded measure `SWITCH(TRUE(), ISINSCOPE(...), ...,
    default)` (§2.4 pattern, reused for scope guards).
 2. **Depends on `FREEZE` or on another `SCOPE` block's result** (multi-pass allocation, e.g.
-   statements #35-#38 quota allocation) -> **no DAX equivalent.** DAX has no ordered, stateful
+   the Adventure Works sales-quota allocation) -> **no DAX equivalent.** DAX has no ordered, stateful
    multi-pass evaluation — every measure evaluates independently per query. Move the computation
    into ETL (Power Query/dbt), materialize the allocated values as ordinary fact rows. This is the
-   single most common "toolkit cannot finish this automatically" case — see T3.
+   single most common "toolkit cannot finish this automatically" case.
 3. **Cell-property assignment** (`Format_String(This) =`, `Back_Color =`, a literal value override
    like `= "NA"`) -> dynamic format string (§2.13) or a report-level conditional formatting measure
-   (§2.20/T8), never a value change to the underlying numeric measure unless the business
-   explicitly accepts the semantic narrowing (T7).
+   (§2.20), never a value change to the underlying numeric measure unless the business
+   explicitly accepts the semantic narrowing.
 
 Always extract the scope tuple and the `This=`/property assignment text verbatim into the
-hand-off item (rule 14, inventory §3) even when routing to ETL — the human implementing the ETL
+hand-off item even when routing to ETL — the human implementing the ETL
 job needs the original MDX logic, not just "class C, see report".
 
 ### 2.17 Semi-additive LastNonEmpty / LastChild / AverageOfChildren
@@ -413,11 +412,11 @@ account-type-to-aggregation mapping must be reconstructed from the source Accoun
 `UnaryOperatorColumn` (+/-/*/~) changes how a child rolls up into its parent — a naive `SUM` over
 the naturalized `PATH` hierarchy (§2.7) produces **wrong subtotals** for any account that isn't a
 plain `+`. Use the recursive/iterative sign-aware pattern from SQLBI's parent-child DAX Patterns
-article (verify exact formulation against `daxpatterns.com` before shipping): store the unary
+article (the exact formulation is on `daxpatterns.com`): store the unary
 operator per row, then for a given ancestor sum leaf `Amount` weighted by the resolved sign along
 each leaf's path, via a helper measure walking `PATHITEM`s and multiplying signs. Not a mechanical
 translation — treat every account hierarchy with a non-trivial `UnaryOperatorColumn` as mandatory
-manual DAX-authoring, validated at every rollup level, not just the leaves (T1). Class C.
+manual DAX-authoring, validated at every rollup level, not just the leaves. Class C.
 
 ### 2.20 Currency conversion
 
@@ -479,7 +478,7 @@ isolating a single `fail` the automated pass already flagged.
 | `0` in DAX where MD shows blank | Additive `SUM`/`+` doesn't blank-propagate the way `DIVIDE` does. | Check every additive sub-expression, not just divisions. |
 | Infinity / NaN in MD, BLANK in Tabular (or the reverse) | `DIVIDE(x,0)`/`DIVIDE(x,BLANK())` return `BLANK()`; MDX `x/empty` returns infinity, and so does DAX `/` (Learn: `5/BLANK` = Infinity). | Use `DIVIDE` only where the MDX guarded the denominator (§2.1, D15). |
 | Fewer distinct rows in Tabular for one attribute (`compare.py` status `grain`) | MD tolerates duplicate keys across a composite key that Tabular's single-column relationship merges by display name (`annotation MD_CompositeKey`, see `Date.tmdl`'s `'Calendar Quarter Key'`). | Not a bug — inherent to the conversion. |
-| Quarter/month-level mismatch | Fiscal vs. calendar time intelligence (§2.5/T4), the most common source. | Check which hierarchy (`Calendar` vs `Fiscal`) the original MDX walked before blaming the DAX formula. |
+| Quarter/month-level mismatch | Fiscal vs. calendar time intelligence (§2.5), the most common source. | Check which hierarchy (`Calendar` vs `Fiscal`) the original MDX walked before blaming the DAX formula. |
 
 Record every explained difference as a `known-gap` in `validation-report.md` with a pointer to the
 matching `conversion-report.md` item (B/C classification) — an unexplained `fail` is a conversion

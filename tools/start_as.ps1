@@ -1,9 +1,8 @@
 # Start a private, user-mode Analysis Services (Tabular) engine for testing - no admin rights, no service.
-# Uses the msmdsrv.exe binary of the local SQL Server 2025 AS install (fallback: Power BI Desktop engine)
+# Uses the msmdsrv.exe binary of the local SQL Server 2025 AS install
 # with its own config/data folders under data\as. Connect with: Data Source=localhost:<Port>
 param(
     [int]$Port = 0,
-    [ValidateSet('sql2025', 'pbidesktop')][string]$Engine = 'sql2025',
     [ValidateSet('tabular', 'multidimensional')][string]$Mode = 'tabular'
 )
 $ErrorActionPreference = 'Stop'
@@ -13,11 +12,7 @@ $cfgDir = Join-Path $asDir 'config'
 $dataDir = Join-Path $asDir 'data'
 New-Item -ItemType Directory -Force $cfgDir, $dataDir | Out-Null
 
-$exe = if ($Engine -eq 'sql2025') {
-    'C:\Program Files\Microsoft SQL Server\MSAS17.MSSQLSERVER\OLAP\bin\msmdsrv.exe'
-} else {
-    'C:\Program Files\Microsoft Power BI Desktop\bin\msmdsrv.exe'
-}
+$exe = 'C:\Program Files\Microsoft SQL Server\MSAS17.MSSQLSERVER\OLAP\bin\msmdsrv.exe'
 
 $ini = @"
 <ConfigurationSettings>
@@ -70,7 +65,7 @@ for ($i = 0; $i -lt 60; $i++) {
     $port = Get-EnginePort $p.Id $logSkip
     if ($port) {
         Set-Content -Path (Join-Path $asDir 'port.txt') -Value $port
-        Write-Output "AS engine ($Engine) pid $($p.Id) listening on localhost:$port"
+        Write-Output "AS engine ($Mode) pid $($p.Id) listening on localhost:$port"
         return
     }
     if ($p.HasExited) { break }

@@ -164,7 +164,7 @@ This is the single highest-risk area of an MD→Tabular migration and deserves i
 - **SSDT / Analysis Services Projects extension "Import from Server (Tabular)" / "Import from Power Pivot"** project templates exist for creating a new tabular project from an *existing tabular* model or a Power Pivot workbook — explicitly **not** from a multidimensional cube. [Tabular model designer – Project templates](https://learn.microsoft.com/analysis-services/tabular-models/tabular-model-designer-ssas#project-templates). This confirms there is no first-party "Import from Server (Multidimensional)" wizard that produces a Tabular model.
 - Community/vendor MD→Tabular converter tools: not evaluated here.
 
-**Bottom line for the toolkit's positioning:** there is no documented, Microsoft-supported automated MD→Tabular converter as of this research pass. This is consistent with, and is the market gap that justifies, building the toolkit described in this document — but the catalogue above (specifically every row marked **C**, and the SCOPE/unary-operator/custom-rollup/default-member sections) shows why a fully automated converter is not achievable in the general case; a **B**-heavy, agent-assisted, validation-gated pipeline is the realistic target, not a pure script.
+**Summary:** no Microsoft-supported automated MD→Tabular converter was found on Microsoft Learn (checked 2026-11). The catalogue above (every row marked **C**, and the SCOPE/unary-operator/custom-rollup/default-member sections) shows why a fully automated converter is not achievable in the general case; a **B**-heavy, agent-assisted, validation-gated pipeline is the realistic target, not a pure script.
 
 ---
 
@@ -233,4 +233,4 @@ This is the single highest-risk area of an MD→Tabular migration and deserves i
 - Field parameters exact current syntax/limitations — general knowledge, not verified against MS Learn.
 - Existence/non-existence of third-party commercial MD→Tabular conversion tools — not evaluated here.
 
-Do not cite the appendix items to a client without independent verification against the current MS Learn / SSAS-version-specific documentation.
+The items above are not verified against the current MS Learn / SSAS-version-specific documentation; check them there before relying on them.
