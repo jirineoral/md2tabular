@@ -2,7 +2,7 @@
 
 - Source: `RetailPlanning`
 - Classes: **A** deterministic and equal, **B** pattern (verify with numbers), **C** no DAX equivalent.
-- Counts: CALCULATE A: 1, SCOPE C: 16, calculated member A: 15, calculated member B: 9, calculated member C: 3, calculated member (non-measure) B: 2, named set B: 1
+- Counts: CALCULATE A: 1, SCOPE B: 16, SCOPE steps B: 1, calculated member A: 15, calculated member B: 9, calculated member C: 3, calculated member (non-measure) B: 2, named set B: 1
 
 | # | kind | object | class | status | target | reason |
 |---|---|---|---|---|---|---|
@@ -37,22 +37,23 @@
 | 28 | calculated member (non-measure) | `[Version].[Version].[Actual vs Budget]` | B | pattern | calculation item |  |
 | 29 | calculated member (non-measure) | `[Version].[Version].[Actual vs Budget %]` | B | pattern | calculation item |  |
 | 30 | named set | `[Core Stores]` | B | pattern | calculated column (flag) |  |
-| 31 | SCOPE | `SCOPE #31` | C | manual | measure | [Gross Margin %]: a SCOPE that may assign it is not convertible (see its reason) |
-| 34 | SCOPE | `SCOPE #34` | C | manual | measure | [Sales Growth %]: a SCOPE that may assign it is not convertible (see its reason) |
-| 37 | SCOPE | `SCOPE #37` | C | manual | measure | [Quantity]: a SCOPE that may assign it is not convertible (see its reason) |
-| 40 | SCOPE | `SCOPE #40` | C | manual | measure | [Sales Amount]: a SCOPE that may assign it is not convertible (see its reason) |
-| 43 | SCOPE | `SCOPE #43` | C | manual | measure | [Cost Amount]: reads the cells of 'Period View'[Period View] = 2, which a refused assignment changes; [Quantity] is not converted (another assignment on it is not convertible); [Sales Amount] is not converted (another assignment on it is not convertible) |
-| 50 | SCOPE | `SCOPE #50` | C | manual | measure | [Quantity] is not converted (another assignment on it is not convertible) |
-| 55 | SCOPE | `SCOPE #55` | C | manual | measure | [Cost Amount] is not converted (another assignment on it is not convertible); [Quantity] is not converted (another assignment on it is not convertible); [Sales Amount] is not converted (another assignment on it is not convertible) |
-| 60 | SCOPE | `SCOPE #60` | C | manual | measure | [Cost Amount] is not converted (another assignment on it is not convertible) |
-| 65 | SCOPE | `SCOPE #65` | C | manual | measure | [Quantity] is not converted (another assignment on it is not convertible) |
-| 68 | SCOPE | `SCOPE #68` | C | manual | measure | [Sales Amount] is not converted (another assignment on it is not convertible) |
-| 75 | SCOPE | `SCOPE #75` | C | manual | measure | [Cost Amount] is not converted (another assignment on it is not convertible) |
-| 79 | SCOPE | `SCOPE #79` | C | manual | measure | value assignment on every measure (outside a utility dimension) |
-| 84 | SCOPE | `SCOPE #84` | C | manual | measure | value assignment on every measure (outside a utility dimension) |
-| 87 | SCOPE | `SCOPE #87` | C | manual | measure | value assignment on every measure (outside a utility dimension) |
-| 92 | SCOPE | `SCOPE #92` | C | manual | measure | value assignment on every measure (outside a utility dimension) |
-| 95 | SCOPE | `SCOPE #95` | C | manual | measure | value assignment on every measure (outside a utility dimension); cell property assignment with nothing else to convert in the SCOPE |
+| 31 | SCOPE | `SCOPE #31` | B | pattern | measure steps / calculation items (Gross Margin %) |  |
+| 34 | SCOPE | `SCOPE #34` | B | pattern | measure steps / calculation items (Sales Growth %) |  |
+| 37 | SCOPE | `SCOPE #37` | B | pattern | measure steps / calculation items (Quantity) |  |
+| 40 | SCOPE | `SCOPE #40` | B | pattern | measure steps / calculation items (Sales Amount) |  |
+| 43 | SCOPE | `SCOPE #43` | B | pattern | measure steps / calculation items (Cost Amount, Quantity, Sales Amount) |  |
+| 50 | SCOPE | `SCOPE #50` | B | pattern | measure steps / calculation items (Quantity) |  |
+| 55 | SCOPE | `SCOPE #55` | B | pattern | measure steps / calculation items (Cost Amount, Quantity, Sales Amount) |  |
+| 60 | SCOPE | `SCOPE #60` | B | pattern | measure steps / calculation items (Cost Amount) |  |
+| 65 | SCOPE | `SCOPE #65` | B | pattern | measure steps / calculation items (Quantity) |  |
+| 68 | SCOPE | `SCOPE #68` | B | pattern | measure steps / calculation items (Sales Amount) |  |
+| 75 | SCOPE | `SCOPE #75` | B | pattern | measure steps / calculation items (Cost Amount) |  |
+| 79 | SCOPE | `SCOPE #79` | B | pattern | measure steps / calculation items (calculation item (Period View)) |  |
+| 84 | SCOPE | `SCOPE #84` | B | pattern | measure steps / calculation items (calculation item (Period View)) |  |
+| 87 | SCOPE | `SCOPE #87` | B | pattern | measure steps / calculation items (calculation item (Period View)) |  |
+| 92 | SCOPE | `SCOPE #92` | B | pattern | measure steps / calculation items (calculation item (Period View)) |  |
+| 95 | SCOPE | `SCOPE #95` | B | pattern | measure steps / calculation items (calculation item (Period View), calculation item format (Period View)) |  |
+|  | SCOPE steps | `MDX script assignments` | B | internal | measure steps |  |
 
 ## Script order and dependencies
 
@@ -90,22 +91,22 @@ Every statement in script order with the measures it assigns / defines (writes) 
 | 28 | `[Version].[Version].[Actual vs Budget]` | - | - | B | pattern |
 | 29 | `[Version].[Version].[Actual vs Budget %]` | - | - | B | pattern |
 | 30 | `[Core Stores]` | - | - | B | pattern |
-| 31 | `SCOPE #31` | Gross Margin % | - | C | manual |
-| 34 | `SCOPE #34` | Sales Growth % | - | C | manual |
-| 37 | `SCOPE #37` | Quantity | - | C | manual |
-| 40 | `SCOPE #40` | Sales Amount | - | C | manual |
-| 43 | `SCOPE #43` | - | - | C | manual |
-| 50 | `SCOPE #50` | Quantity | - | C | manual |
-| 55 | `SCOPE #55` | - | - | C | manual |
-| 60 | `SCOPE #60` | Cost Amount | Quantity, Unit Cost | C | manual |
-| 65 | `SCOPE #65` | Quantity | - | C | manual |
-| 68 | `SCOPE #68` | Sales Amount | - | C | manual |
-| 75 | `SCOPE #75` | Cost Amount | - | C | manual |
-| 79 | `SCOPE #79` | - | - | C | manual |
-| 84 | `SCOPE #84` | - | - | C | manual |
-| 87 | `SCOPE #87` | - | - | C | manual |
-| 92 | `SCOPE #92` | - | - | C | manual |
-| 95 | `SCOPE #95` | Cost Amount, Quantity, Sales Amount, Unit Cost | - | C | manual |
+| 31 | `SCOPE #31` | Gross Margin % | - | B | pattern |
+| 34 | `SCOPE #34` | Sales Growth % | - | B | pattern |
+| 37 | `SCOPE #37` | Quantity | - | B | pattern |
+| 40 | `SCOPE #40` | Sales Amount | - | B | pattern |
+| 43 | `SCOPE #43` | Cost Amount, Quantity, Sales Amount | - | B | pattern |
+| 50 | `SCOPE #50` | Quantity | - | B | pattern |
+| 55 | `SCOPE #55` | Cost Amount, Quantity, Sales Amount | - | B | pattern |
+| 60 | `SCOPE #60` | Cost Amount | Quantity, Unit Cost | B | pattern |
+| 65 | `SCOPE #65` | Quantity | - | B | pattern |
+| 68 | `SCOPE #68` | Sales Amount | - | B | pattern |
+| 75 | `SCOPE #75` | Cost Amount | - | B | pattern |
+| 79 | `SCOPE #79` | - | - | B | pattern |
+| 84 | `SCOPE #84` | - | - | B | pattern |
+| 87 | `SCOPE #87` | - | - | B | pattern |
+| 92 | `SCOPE #92` | - | - | B | pattern |
+| 95 | `SCOPE #95` | - | - | B | pattern |
 
 ## statement #0 (CALCULATE, A, dropped)
 
@@ -125,7 +126,6 @@ CALCULATE
 measure '_Actual Sales' = CALCULATE([Sales Amount], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 1)
 ```
 
-- Reads [Sales Amount], whose MDX script assignments are not (fully) converted: the numbers differ wherever those assignments apply.
 
 ## [Measures].[_Forecast Sales] (calculated member, A, converted)
 
@@ -137,7 +137,6 @@ measure '_Actual Sales' = CALCULATE([Sales Amount], REMOVEFILTERS('Version'), 'V
 measure '_Forecast Sales' = CALCULATE([Sales Amount], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 2)
 ```
 
-- Reads [Sales Amount], whose MDX script assignments are not (fully) converted: the numbers differ wherever those assignments apply.
 
 ## [Measures].[_Budget Sales] (calculated member, A, converted)
 
@@ -149,7 +148,6 @@ measure '_Forecast Sales' = CALCULATE([Sales Amount], REMOVEFILTERS('Version'), 
 measure '_Budget Sales' = CALCULATE([Sales Amount], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 3)
 ```
 
-- Reads [Sales Amount], whose MDX script assignments are not (fully) converted: the numbers differ wherever those assignments apply.
 
 ## [Measures].[Gross Margin] (calculated member, A, converted)
 
@@ -161,7 +159,6 @@ measure '_Budget Sales' = CALCULATE([Sales Amount], REMOVEFILTERS('Version'), 'V
 measure 'Gross Margin' = [Sales Amount] - [Cost Amount]
 ```
 
-- Reads [Cost Amount], [Sales Amount], whose MDX script assignments are not (fully) converted: the numbers differ wherever those assignments apply.
 
 ## [Measures].[Gross Margin %] (calculated member, B, pattern)
 
@@ -175,7 +172,6 @@ measure 'Gross Margin %' = DIVIDE(CONVERT([Gross Margin], DOUBLE), [Sales Amount
 ```
 
 - The measure is also targeted by SCOPE/assignment statements: values may differ.
-- Reads [Sales Amount], whose MDX script assignments are not (fully) converted: the numbers differ wherever those assignments apply.
 
 ## [Measures].[Average Price] (calculated member, A, converted)
 
@@ -189,7 +185,6 @@ measure 'Average Price' = DIVIDE([Sales Amount], [Quantity])
 
 - MDX Divide returns empty (or the alternate result) for a zero or empty denominator, like DAX DIVIDE.
 - NON_EMPTY_BEHAVIOR dropped: a performance hint of the MD engine, no Tabular property.
-- Reads [Quantity], [Sales Amount], whose MDX script assignments are not (fully) converted: the numbers differ wherever those assignments apply.
 
 ## [Measures].[Cost per Unit] (calculated member, A, converted)
 
@@ -202,7 +197,6 @@ measure 'Cost per Unit' = DIVIDE([Cost Amount], [Quantity])
 ```
 
 - MDX Divide returns empty (or the alternate result) for a zero or empty denominator, like DAX DIVIDE.
-- Reads [Cost Amount], [Quantity], whose MDX script assignments are not (fully) converted: the numbers differ wherever those assignments apply.
 
 ## [Measures].[Margin per Unit] (calculated member, A, converted)
 
@@ -309,12 +303,11 @@ measure 'Sales PY' = ```
 		VAR AtDate =
 		    (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))
 		RETURN
-		    IF((AtYear || AtQuarter || AtMonth || AtDate), CALCULATE([Sales Amount], DATEADD('Date'[Date ValueColumn], -1, YEAR)))
+		    IF((AtYear || AtQuarter || AtMonth || AtDate), IF(ISEMPTY(DATEADD('Date'[Date ValueColumn], -1, YEAR)), BLANK(), CALCULATE([Sales Amount], DATEADD('Date'[Date ValueColumn], -1, YEAR))))
 		```
 ```
 
-- ParallelPeriod returns the member at the same relative position n periods back; DATEADD shifts the dates in context by n periods (not PARALLELPERIOD, which returns whole periods). Above the ParallelPeriod level MDX returns an empty member, reproduced by the ISINSCOPE gate. On February 29 MDX has no cousin in a common year and returns empty, DATEADD gives February 28 (measured on Packt Sales).
-- Reads [Sales Amount], whose MDX script assignments are not (fully) converted: the numbers differ wherever those assignments apply.
+- ParallelPeriod returns the member at the same relative position n periods back; DATEADD shifts the dates in context by n periods (not PARALLELPERIOD, which returns whole periods). Above the ParallelPeriod level MDX returns an empty member, reproduced by the ISINSCOPE gate. On February 29 MDX has no cousin in a common year and returns empty, DATEADD gives February 28 (measured on Packt Sales); the same for the 31st where the month a quarter back has 30 days. In a first year without all its quarters or months the position and the date differ too (measured on AW, fiscal quarters of FY 2006).
 
 ## [Measures].[Sales Growth %] (calculated member, B, pattern)
 
@@ -327,7 +320,6 @@ measure 'Sales Growth %' = DIVIDE(CONVERT(([Sales Amount] - [Sales PY]), DOUBLE)
 ```
 
 - The measure is also targeted by SCOPE/assignment statements: values may differ.
-- Reads [Sales Amount], whose MDX script assignments are not (fully) converted: the numbers differ wherever those assignments apply.
 
 ## [Measures].[Sales YTD] (calculated member, B, pattern)
 
@@ -337,22 +329,35 @@ Aggregate(YTD([Date].[Calendar].CurrentMember), [Measures].[Sales Amount])
 
 ```tmdl
 measure 'Sales YTD' = ```
-		VAR AtYear =
-		    (ISINSCOPE('Date'[Year]) || ((ISFILTERED('Date'[Year]) || ISFILTERED('Date'[Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Year])) && HASONEVALUE('Date'[Year])))
-		VAR AtQuarter =
-		    (ISINSCOPE('Date'[Quarter]) || ((ISFILTERED('Date'[Quarter]) || ISFILTERED('Date'[Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Quarter])) && HASONEVALUE('Date'[Quarter])))
-		VAR AtMonth =
-		    (ISINSCOPE('Date'[Month]) || ((ISFILTERED('Date'[Month]) || ISFILTERED('Date'[Month Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month])) && HASONEVALUE('Date'[Month])))
 		VAR AtDate =
 		    (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))
+		VAR AtMonth =
+		    (ISINSCOPE('Date'[Month]) || ((ISFILTERED('Date'[Month]) || ISFILTERED('Date'[Month Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month])) && HASONEVALUE('Date'[Month])))
+		VAR AtQuarter =
+		    (ISINSCOPE('Date'[Quarter]) || ((ISFILTERED('Date'[Quarter]) || ISFILTERED('Date'[Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Quarter])) && HASONEVALUE('Date'[Quarter])))
+		VAR AtYear =
+		    (ISINSCOPE('Date'[Year]) || ((ISFILTERED('Date'[Year]) || ISFILTERED('Date'[Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Year])) && HASONEVALUE('Date'[Year])))
 		RETURN
-		    IF(((ISINSCOPE('Date'[Year]) || ((ISFILTERED('Date'[Year]) || ISFILTERED('Date'[Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Year])) && HASONEVALUE('Date'[Year]))) || (ISINSCOPE('Date'[Quarter]) || ((ISFILTERED('Date'[Quarter]) || ISFILTERED('Date'[Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Quarter])) && HASONEVALUE('Date'[Quarter]))) || (ISINSCOPE('Date'[Month]) || ((ISFILTERED('Date'[Month]) || ISFILTERED('Date'[Month Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month])) && HASONEVALUE('Date'[Month]))) || (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))), CALCULATE([Sales Amount], DATESYTD('Date'[Date ValueColumn])))
+		    SWITCH(TRUE(),
+		        AtDate, SUMX(CALCULATETABLE(VALUES('Date'[DateKey]), DATESYTD('Date'[Date ValueColumn])),
+		            VAR k = 'Date'[DateKey]
+		            RETURN CALCULATE([Sales Amount], REMOVEFILTERS('Date'), 'Date'[DateKey] = k)),
+		        AtMonth, SUMX(CALCULATETABLE(VALUES('Date'[Month Key]), DATESYTD('Date'[Date ValueColumn])),
+		            VAR k = 'Date'[Month Key]
+		            RETURN CALCULATE([Sales Amount], REMOVEFILTERS('Date'), 'Date'[Month Key] = k)),
+		        AtQuarter, SUMX(CALCULATETABLE(VALUES('Date'[Quarter Key]), DATESYTD('Date'[Date ValueColumn])),
+		            VAR k = 'Date'[Quarter Key]
+		            RETURN CALCULATE([Sales Amount], REMOVEFILTERS('Date'), 'Date'[Quarter Key] = k)),
+		        AtYear, SUMX(CALCULATETABLE(VALUES('Date'[Year Key]), DATESYTD('Date'[Date ValueColumn])),
+		            VAR k = 'Date'[Year Key]
+		            RETURN CALCULATE([Sales Amount], REMOVEFILTERS('Date'), 'Date'[Year Key] = k)),
+		        BLANK())
 		```
 ```
 
-- Period-to-date over the marked date column: DATESYTD/QTD/MTD end at the last date in the filter context, MDX ends at the current member. Equal for complete periods. A filter on the marked date table also removes other filters on that table (e.g. Day Name), where MDX keeps unrelated attributes. Above the period level (e.g. the grand total) MDX returns empty; a measure reproduces it with the ISINSCOPE gate, elsewhere DATESYTD gives the period-to-date of the last period in context. Periods follow the calendar of the date column (and --fiscal-year-end); a cube whose period attributes disagree with the dates (irregular or mislabelled fiscal periods) gives other numbers - use --time-shift positional there.
-- The ISINSCOPE gate needs one member of the level: a slicer with two months or two years returns BLANK, as there is no single current member.
-- Reads [Sales Amount], whose MDX script assignments are not (fully) converted: the numbers differ wherever those assignments apply.
+- Period-to-date over the marked date column: DATESYTD/QTD/MTD end at the last date in the filter context, MDX ends at the current member. Equal for complete periods. Above the period level (e.g. the grand total) MDX returns empty; a measure reproduces it with the ISINSCOPE gate, elsewhere DATESYTD gives the period-to-date of the last period in context. Periods follow the calendar of the date column (and --fiscal-year-end). A filter on a column added to the date table after the conversion does not reach the period-to-date. A cube whose period attributes disagree with the dates (irregular or mislabelled fiscal periods) gives other numbers - use --time-shift positional there.
+- CurrentMember is emulated per level, deepest first: the level is current when its column is grouped (ISINSCOPE) or directly filtered to exactly one value (ISFILTERED && HASONEVALUE), so a slicer or page filter on one member behaves like an MDX WHERE member. Differences: a filter with several members is treated as the level above (MDX: an aggregate of the members); a single-value filter on a deeper level than the grouped one makes the deeper member current; a filter that leaves one value only through another column (cross-filter) is not a current member.
+- The script gives the measure values that do not add up: Aggregate(PeriodsToDate()) sums the cells of the current level's members from the period start, like MD (a calculated measure is evaluated per member).
 
 ## [Measures].[Sales Prev Month] (calculated member, B, pattern)
 
@@ -372,17 +377,16 @@ measure 'Sales Prev Month' = ```
 		    (ISINSCOPE('Date'[Year]) || ((ISFILTERED('Date'[Year]) || ISFILTERED('Date'[Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Year])) && HASONEVALUE('Date'[Year])))
 		RETURN
 		    SWITCH(TRUE(),
-		        AtDate, CALCULATE([Sales Amount], DATEADD('Date'[Date ValueColumn], -1, DAY)),
-		        AtMonth, CALCULATE([Sales Amount], DATEADD('Date'[Date ValueColumn], -1, MONTH)),
-		        AtQuarter, CALCULATE([Sales Amount], DATEADD('Date'[Date ValueColumn], -1, QUARTER)),
-		        AtYear, CALCULATE([Sales Amount], DATEADD('Date'[Date ValueColumn], -1, YEAR)),
+		        AtDate, IF(ISEMPTY(DATEADD('Date'[Date ValueColumn], -1, DAY)), BLANK(), CALCULATE([Sales Amount], DATEADD('Date'[Date ValueColumn], -1, DAY))),
+		        AtMonth, IF(ISEMPTY(DATEADD('Date'[Date ValueColumn], -1, MONTH)), BLANK(), CALCULATE([Sales Amount], DATEADD('Date'[Date ValueColumn], -1, MONTH))),
+		        AtQuarter, IF(ISEMPTY(DATEADD('Date'[Date ValueColumn], -1, QUARTER)), BLANK(), CALCULATE([Sales Amount], DATEADD('Date'[Date ValueColumn], -1, QUARTER))),
+		        AtYear, IF(ISEMPTY(DATEADD('Date'[Date ValueColumn], -1, YEAR)), BLANK(), CALCULATE([Sales Amount], DATEADD('Date'[Date ValueColumn], -1, YEAR))),
 		        BLANK())
 		```
 ```
 
 - CurrentMember is emulated per level, deepest first: the level is current when its column is grouped (ISINSCOPE) or directly filtered to exactly one value (ISFILTERED && HASONEVALUE), so a slicer or page filter on one member behaves like an MDX WHERE member. Differences: a filter with several members is treated as the level above (MDX: an aggregate of the members); a single-value filter on a deeper level than the grouped one makes the deeper member current; a filter that leaves one value only through another column (cross-filter) is not a current member.
 - MDX PrevMember/Lag is positional (previous member of the level); DATEADD shifts dates. Equal for complete calendar periods; differs for partial periods at the edges of the date table, for levels that are not whole months/quarters/years, and when members are missing.
-- Reads [Sales Amount], whose MDX script assignments are not (fully) converted: the numbers differ wherever those assignments apply.
 
 ## [Measures].[Share of Region] (calculated member, B, pattern)
 
@@ -411,7 +415,6 @@ measure 'Share of Region' = ```
 
 - CurrentMember is emulated per level, deepest first: the level is current when its column is grouped (ISINSCOPE) or directly filtered to exactly one value (ISFILTERED && HASONEVALUE), so a slicer or page filter on one member behaves like an MDX WHERE member. Differences: a filter with several members is treated as the level above (MDX: an aggregate of the members); a single-value filter on a deeper level than the grouped one makes the deeper member current; a filter that leaves one value only through another column (cross-filter) is not a current member.
 - MDX .Parent resets the levels below the parent; DAX removes filters from those level columns (and from attributes below them in the attribute relationships) and keeps the parent level value(s) visible in the current context (VALUES), so the parent is found even when only the lower level is grouped. Filters on unrelated attributes of the same table stay in both.
-- Reads [Sales Amount], whose MDX script assignments are not (fully) converted: the numbers differ wherever those assignments apply.
 
 ## [Measures].[Share of Category] (calculated member, B, pattern)
 
@@ -440,7 +443,6 @@ measure 'Share of Category' = ```
 
 - CurrentMember is emulated per level, deepest first: the level is current when its column is grouped (ISINSCOPE) or directly filtered to exactly one value (ISFILTERED && HASONEVALUE), so a slicer or page filter on one member behaves like an MDX WHERE member. Differences: a filter with several members is treated as the level above (MDX: an aggregate of the members); a single-value filter on a deeper level than the grouped one makes the deeper member current; a filter that leaves one value only through another column (cross-filter) is not a current member.
 - MDX .Parent resets the levels below the parent; DAX removes filters from those level columns (and from attributes below them in the attribute relationships) and keeps the parent level value(s) visible in the current context (VALUES), so the parent is found even when only the lower level is grouped. Filters on unrelated attributes of the same table stay in both.
-- Reads [Sales Amount], whose MDX script assignments are not (fully) converted: the numbers differ wherever those assignments apply.
 
 ## [Measures].[Unassigned Share] (calculated member, A, converted)
 
@@ -452,7 +454,6 @@ measure 'Share of Category' = ```
 measure 'Unassigned Share' = CONVERT(CALCULATE([Sales Amount], REMOVEFILTERS('Store'), 'Store'[StoreKey] = -1), DOUBLE) / CALCULATE([Sales Amount], REMOVEFILTERS('Store'))
 ```
 
-- Reads [Sales Amount], whose MDX script assignments are not (fully) converted: the numbers differ wherever those assignments apply.
 
 ## [Measures].[Garden Sales] (calculated member, A, converted)
 
@@ -464,7 +465,6 @@ measure 'Unassigned Share' = CONVERT(CALCULATE([Sales Amount], REMOVEFILTERS('St
 measure 'Garden Sales' = CALCULATE([Sales Amount], REMOVEFILTERS('Product'[Category], 'Product'[Category Key], 'Product'[Category Sort], 'Product'[Product], 'Product'[Product Sort], 'Product'[ProductKey]), 'Product'[Category Key] = 2)
 ```
 
-- Reads [Sales Amount], whose MDX script assignments are not (fully) converted: the numbers differ wherever those assignments apply.
 
 ## [Measures].[Is Garden] (calculated member, B, pattern)
 
@@ -493,7 +493,6 @@ measure 'Is Garden' = ```
 measure 'Actual Cost Rate' = CONVERT(CALCULATE([Cost Amount], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 1), DOUBLE) / CALCULATE([Sales Amount], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 1)
 ```
 
-- Reads [Cost Amount], [Sales Amount], whose MDX script assignments are not (fully) converted: the numbers differ wherever those assignments apply.
 
 ## [Measures].[Store Count] (calculated member, C, manual)
 
@@ -575,7 +574,7 @@ column 'Core Stores' = 'Store'[StoreKey] IN {1, 2, 3}
 
 - Member list -> boolean flag column; the set order is not kept.
 
-## SCOPE #31 (SCOPE, C, manual)
+## SCOPE #31 (SCOPE, B, pattern)
 
 ```mdx
 SCOPE([Measures].[Gross Margin %], [Store].[Store].&[-1]);
@@ -583,11 +582,16 @@ THIS = NULL;
 END SCOPE
 ```
 
-Not mapped: [Gross Margin %]: a SCOPE that may assign it is not convertible (see its reason)
+```dax
+-- measure [Gross Margin %] (statement #32)
+IF((ISINSCOPE('Store'[Store]) || ((ISFILTERED('Store'[Store]) || ISFILTERED('Store'[StoreKey])) && HASONEVALUE('Store'[Store]))) && SELECTEDVALUE('Store'[StoreKey]) IN {-1},
+    BLANK(),
+    [Gross Margin % Base])
+```
 
-- MD evaluates assignments in script order; the converter only rewrites them when every assignment on the measure has a proven DAX equivalent. Otherwise materialize the values in ETL or rewrite the measure by hand and validate it per level (validate_scope.py).
+- Calculated measures are not aggregated in MD: the assignment replaces the formula only in cells at the subcube's granularity (level current, filter not below it); other cells keep the formula.
 
-## SCOPE #34 (SCOPE, C, manual)
+## SCOPE #34 (SCOPE, B, pattern)
 
 ```mdx
 SCOPE([Measures].[Sales Growth %], [Date].[Year].&[2024]);
@@ -595,11 +599,16 @@ THIS = NULL;
 END SCOPE
 ```
 
-Not mapped: [Sales Growth %]: a SCOPE that may assign it is not convertible (see its reason)
+```dax
+-- measure [Sales Growth %] (statement #35)
+IF((ISINSCOPE('Date'[Year]) || ((ISFILTERED('Date'[Year]) || ISFILTERED('Date'[Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Year])) && HASONEVALUE('Date'[Year]))) && SELECTEDVALUE('Date'[Year Key]) IN {2024} && NOT (COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Year Key]), 'Date'[Year Key])))) && NOT ((ISFILTERED('Date'[Date]) && COUNTROWS(FILTERS('Date'[Date])) = 1 || ISFILTERED('Date'[DateKey]) && COUNTROWS(FILTERS('Date'[DateKey])) = 1) && HASONEVALUE('Date'[DateKey])) && NOT ((ISFILTERED('Date'[Month]) && COUNTROWS(FILTERS('Date'[Month])) = 1 || ISFILTERED('Date'[Month Key]) && COUNTROWS(FILTERS('Date'[Month Key])) = 1) && HASONEVALUE('Date'[Month Key])) && NOT ((ISFILTERED('Date'[Quarter]) && COUNTROWS(FILTERS('Date'[Quarter])) = 1 || ISFILTERED('Date'[Quarter Key]) && COUNTROWS(FILTERS('Date'[Quarter Key])) = 1) && HASONEVALUE('Date'[Quarter Key])),
+    BLANK(),
+    [Sales Growth % Base])
+```
 
-- MD evaluates assignments in script order; the converter only rewrites them when every assignment on the measure has a proven DAX equivalent. Otherwise materialize the values in ETL or rewrite the measure by hand and validate it per level (validate_scope.py).
+- Calculated measures are not aggregated in MD: the assignment replaces the formula only in cells at the subcube's granularity (level current, filter not below it); other cells keep the formula.
 
-## SCOPE #37 (SCOPE, C, manual)
+## SCOPE #37 (SCOPE, B, pattern)
 
 ```mdx
 SCOPE([Measures].[Quantity], [Version].[Version].&[3], Descendants([Product].[Products].[Category].&[3]));
@@ -607,11 +616,13 @@ THIS = NULL;
 END SCOPE
 ```
 
-Not mapped: [Quantity]: a SCOPE that may assign it is not convertible (see its reason)
+```dax
+-- measure [Quantity Step 1] (statement #38)
+IF(IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {3}, CALCULATE([Quantity Base], KEEPFILTERS(NOT 'Product'[Category Key] IN {3})), [Quantity Base])
+```
 
-- MD evaluates assignments in script order; the converter only rewrites them when every assignment on the measure has a proven DAX equivalent. Otherwise materialize the values in ETL or rewrite the measure by hand and validate it per level (validate_scope.py).
 
-## SCOPE #40 (SCOPE, C, manual)
+## SCOPE #40 (SCOPE, B, pattern)
 
 ```mdx
 SCOPE([Measures].[Sales Amount], [Version].[Version].&[3], [Store].[Geography].[All]);
@@ -619,11 +630,17 @@ THIS = Sum(Except([Store].[Store].[Store].Members, {[Store].[Store].&[-1]}), [Me
 END SCOPE
 ```
 
-Not mapped: [Sales Amount]: a SCOPE that may assign it is not convertible (see its reason)
+```dax
+-- measure [Sales Amount Step 1] (statement #41)
+IF(IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {3} && NOT (ISINSCOPE('Store'[Region]) || ((ISFILTERED('Store'[Region]) || ISFILTERED('Store'[Region Key])) && HASONEVALUE('Store'[Region]))) && NOT (ISINSCOPE('Store'[Store]) || ((ISFILTERED('Store'[Store]) || ISFILTERED('Store'[StoreKey])) && HASONEVALUE('Store'[Store]))),
+    CALCULATE([Sales Amount Base], REMOVEFILTERS('Store'), NOT 'Store'[StoreKey] IN {-1}),
+    [Sales Amount Base])
+```
 
-- MD evaluates assignments in script order; the converter only rewrites them when every assignment on the measure has a proven DAX equivalent. Otherwise materialize the values in ETL or rewrite the measure by hand and validate it per level (validate_scope.py).
+- Sum/Aggregate over members of one attribute = the measure with that attribute and its related attributes set to the members (filters on them are replaced, like the MDX member overwrite). Equal for Sum/Count measures.
+- Assignment = a step of the measure: outside the subcube the previous step, at the subcube's granularity the expression, above it the cells at that granularity aggregated with the measure's aggregate function, below it the previous step (MD keeps lower cells). DAX has no member levels: a cell counts as below the granularity when its filter covers only part of the rows of a granularity member (some days of a month). A filter on an attribute beside the granularity (weekday, color) does not: the expression is evaluated under it, as in MD. Limits: a filter on a column of the table that is no attribute still keeps the previous step, and so does a value that another measure reads through a time shift under a filter beside the granularity (the shift drops that filter and leaves a part of a period). A selection that covers only a part of a period keeps the previous step on the total; a row beside it shows the assigned value when all of its dates are selected (MD itself gives different numbers for WHERE and for a subselect there); several selected members of a non-aggregatable attribute (no All member in MD) are not a cell of the subcube; several selected members of a hierarchy count as its All member (like an MDX subselect, not like a WHERE set).
 
-## SCOPE #43 (SCOPE, C, manual)
+## SCOPE #43 (SCOPE, B, pattern)
 
 ```mdx
 SCOPE([Version].[Version].&[2], MeasureGroupMeasures("Sales"));
@@ -633,11 +650,38 @@ THIS = [Version].[Version].&[3];
 END SCOPE
 ```
 
-Not mapped: [Cost Amount]: reads the cells of 'Period View'[Period View] = 2, which a refused assignment changes; [Quantity] is not converted (another assignment on it is not convertible); [Sales Amount] is not converted (another assignment on it is not convertible)
+```dax
+-- measure [Quantity Step 2] (statement #46)
+IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Year Key]), 'Date'[Year Key]))) || (ISFILTERED('Date'[Date]) && COUNTROWS(FILTERS('Date'[Date])) = 1 || ISFILTERED('Date'[DateKey]) && COUNTROWS(FILTERS('Date'[DateKey])) = 1) && HASONEVALUE('Date'[DateKey]) || (ISFILTERED('Date'[Month]) && COUNTROWS(FILTERS('Date'[Month])) = 1 || ISFILTERED('Date'[Month Key]) && COUNTROWS(FILTERS('Date'[Month Key])) = 1) && HASONEVALUE('Date'[Month Key]) || (ISFILTERED('Date'[Quarter]) && COUNTROWS(FILTERS('Date'[Quarter])) = 1 || ISFILTERED('Date'[Quarter Key]) && COUNTROWS(FILTERS('Date'[Quarter Key])) = 1) && HASONEVALUE('Date'[Quarter Key]) || NOT (IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {2}),
+    [Quantity Step 1],
+    SUMX(SUMMARIZE('Date', 'Date'[Year Key], 'Date'[Year]),
+        CALCULATE(
+            IF(SELECTEDVALUE('Date'[Year Key]) IN {2024},
+                    CALCULATE([Quantity Step 1], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 3),
+                    [Quantity Step 1]))))
 
-- MD evaluates assignments in script order; the converter only rewrites them when every assignment on the measure has a proven DAX equivalent. Otherwise materialize the values in ETL or rewrite the measure by hand and validate it per level (validate_scope.py).
+-- measure [Sales Amount Step 2] (statement #46)
+IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Year Key]), 'Date'[Year Key]))) || (ISFILTERED('Date'[Date]) && COUNTROWS(FILTERS('Date'[Date])) = 1 || ISFILTERED('Date'[DateKey]) && COUNTROWS(FILTERS('Date'[DateKey])) = 1) && HASONEVALUE('Date'[DateKey]) || (ISFILTERED('Date'[Month]) && COUNTROWS(FILTERS('Date'[Month])) = 1 || ISFILTERED('Date'[Month Key]) && COUNTROWS(FILTERS('Date'[Month Key])) = 1) && HASONEVALUE('Date'[Month Key]) || (ISFILTERED('Date'[Quarter]) && COUNTROWS(FILTERS('Date'[Quarter])) = 1 || ISFILTERED('Date'[Quarter Key]) && COUNTROWS(FILTERS('Date'[Quarter Key])) = 1) && HASONEVALUE('Date'[Quarter Key]) || NOT (IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {2}),
+    [Sales Amount Step 1],
+    SUMX(SUMMARIZE('Date', 'Date'[Year Key], 'Date'[Year]),
+        CALCULATE(
+            IF(SELECTEDVALUE('Date'[Year Key]) IN {2024},
+                    CALCULATE([Sales Amount Step 1], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 3),
+                    [Sales Amount Step 1]))))
 
-## SCOPE #50 (SCOPE, C, manual)
+-- measure [Cost Amount Step 1] (statement #46)
+IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Year Key]), 'Date'[Year Key]))) || (ISFILTERED('Date'[Date]) && COUNTROWS(FILTERS('Date'[Date])) = 1 || ISFILTERED('Date'[DateKey]) && COUNTROWS(FILTERS('Date'[DateKey])) = 1) && HASONEVALUE('Date'[DateKey]) || (ISFILTERED('Date'[Month]) && COUNTROWS(FILTERS('Date'[Month])) = 1 || ISFILTERED('Date'[Month Key]) && COUNTROWS(FILTERS('Date'[Month Key])) = 1) && HASONEVALUE('Date'[Month Key]) || (ISFILTERED('Date'[Quarter]) && COUNTROWS(FILTERS('Date'[Quarter])) = 1 || ISFILTERED('Date'[Quarter Key]) && COUNTROWS(FILTERS('Date'[Quarter Key])) = 1) && HASONEVALUE('Date'[Quarter Key]) || NOT (IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {2}),
+    [Cost Amount Base],
+    SUMX(SUMMARIZE('Date', 'Date'[Year Key], 'Date'[Year]),
+        CALCULATE(
+            IF(SELECTEDVALUE('Date'[Year Key]) IN {2024},
+                    CALCULATE([Cost Amount Base], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 3),
+                    [Cost Amount Base]))))
+```
+
+- Assignment = a step of the measure: outside the subcube the previous step, at the subcube's granularity the expression, above it the cells at that granularity aggregated with the measure's aggregate function, below it the previous step (MD keeps lower cells). DAX has no member levels: a cell counts as below the granularity when its filter covers only part of the rows of a granularity member (some days of a month). A filter on an attribute beside the granularity (weekday, color) does not: the expression is evaluated under it, as in MD. Limits: a filter on a column of the table that is no attribute still keeps the previous step, and so does a value that another measure reads through a time shift under a filter beside the granularity (the shift drops that filter and leaves a part of a period). A selection that covers only a part of a period keeps the previous step on the total; a row beside it shows the assigned value when all of its dates are selected (MD itself gives different numbers for WHERE and for a subselect there); several selected members of a non-aggregatable attribute (no All member in MD) are not a cell of the subcube; several selected members of a hierarchy count as its All member (like an MDX subselect, not like a WHERE set).
+
+## SCOPE #50 (SCOPE, B, pattern)
 
 ```mdx
 SCOPE([Version].[Version].&[2], [Measures].[Quantity]);
@@ -646,11 +690,19 @@ THIS = IIF([Product].[Category].CurrentMember.Name = "Garden", [Measures].[Quant
 END SCOPE
 ```
 
-Not mapped: [Quantity] is not converted (another assignment on it is not convertible)
+```dax
+-- measure [Quantity Step 3] (statement #52)
+IF(NOT (IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {2}),
+    [Quantity Step 2],
+    SUMX(SUMMARIZE('Product', 'Product'[ProductKey], 'Product'[Product]),
+        CALCULATE(
+            IF(SELECTEDVALUE('Product'[Category]) = "Garden", [Quantity Step 2], BLANK()))))
+```
 
-- MD evaluates assignments in script order; the converter only rewrites them when every assignment on the measure has a proven DAX equivalent. Otherwise materialize the values in ETL or rewrite the measure by hand and validate it per level (validate_scope.py).
+- Member property of CurrentMember becomes SELECTEDVALUE(column): BLANK when the filter context has several values (e.g. a parent member whose children differ), where MDX returns the property of the parent member itself.
+- Assignment = a step of the measure: outside the subcube the previous step, at the subcube's granularity the expression, above it the cells at that granularity aggregated with the measure's aggregate function, below it the previous step (MD keeps lower cells). DAX has no member levels: a cell counts as below the granularity when its filter covers only part of the rows of a granularity member (some days of a month). A filter on an attribute beside the granularity (weekday, color) does not: the expression is evaluated under it, as in MD. Limits: a filter on a column of the table that is no attribute still keeps the previous step, and so does a value that another measure reads through a time shift under a filter beside the granularity (the shift drops that filter and leaves a part of a period). A selection that covers only a part of a period keeps the previous step on the total; a row beside it shows the assigned value when all of its dates are selected (MD itself gives different numbers for WHERE and for a subselect there); several selected members of a non-aggregatable attribute (no All member in MD) are not a cell of the subcube; several selected members of a hierarchy count as its All member (like an MDX subselect, not like a WHERE set).
 
-## SCOPE #55 (SCOPE, C, manual)
+## SCOPE #55 (SCOPE, B, pattern)
 
 ```mdx
 SCOPE([Version].[Version].&[1], MeasureGroupMeasures("Sales"));
@@ -659,11 +711,32 @@ THIS = CoalesceEmpty([Version].[Version].&[1], [Version].[Version].&[2], [Versio
 END SCOPE
 ```
 
-Not mapped: [Cost Amount] is not converted (another assignment on it is not convertible); [Quantity] is not converted (another assignment on it is not convertible); [Sales Amount] is not converted (another assignment on it is not convertible)
+```dax
+-- measure [Quantity Step 4] (statement #57)
+IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Month Key]), 'Date'[Month Key]))) || (ISFILTERED('Date'[Date]) && COUNTROWS(FILTERS('Date'[Date])) = 1 || ISFILTERED('Date'[DateKey]) && COUNTROWS(FILTERS('Date'[DateKey])) = 1) && HASONEVALUE('Date'[DateKey]) || NOT (IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {1}),
+    [Quantity Step 3],
+    SUMX(SUMMARIZE('Date', 'Date'[Month Key], 'Date'[Month]),
+        CALCULATE(
+            COALESCE(CALCULATE([Quantity Step 3], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 1), CALCULATE([Quantity Step 3], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 2), CALCULATE([Quantity Step 3], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 3)))))
 
-- MD evaluates assignments in script order; the converter only rewrites them when every assignment on the measure has a proven DAX equivalent. Otherwise materialize the values in ETL or rewrite the measure by hand and validate it per level (validate_scope.py).
+-- measure [Sales Amount Step 3] (statement #57)
+IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Month Key]), 'Date'[Month Key]))) || (ISFILTERED('Date'[Date]) && COUNTROWS(FILTERS('Date'[Date])) = 1 || ISFILTERED('Date'[DateKey]) && COUNTROWS(FILTERS('Date'[DateKey])) = 1) && HASONEVALUE('Date'[DateKey]) || NOT (IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {1}),
+    [Sales Amount Step 2],
+    SUMX(SUMMARIZE('Date', 'Date'[Month Key], 'Date'[Month]),
+        CALCULATE(
+            COALESCE(CALCULATE([Sales Amount Step 2], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 1), CALCULATE([Sales Amount Step 2], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 2), CALCULATE([Sales Amount Step 2], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 3)))))
 
-## SCOPE #60 (SCOPE, C, manual)
+-- measure [Cost Amount Step 2] (statement #57)
+IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Month Key]), 'Date'[Month Key]))) || (ISFILTERED('Date'[Date]) && COUNTROWS(FILTERS('Date'[Date])) = 1 || ISFILTERED('Date'[DateKey]) && COUNTROWS(FILTERS('Date'[DateKey])) = 1) && HASONEVALUE('Date'[DateKey]) || NOT (IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {1}),
+    [Cost Amount Step 1],
+    SUMX(SUMMARIZE('Date', 'Date'[Month Key], 'Date'[Month]),
+        CALCULATE(
+            COALESCE(CALCULATE([Cost Amount Step 1], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 1), CALCULATE([Cost Amount Step 1], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 2), CALCULATE([Cost Amount Step 1], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 3)))))
+```
+
+- Assignment = a step of the measure: outside the subcube the previous step, at the subcube's granularity the expression, above it the cells at that granularity aggregated with the measure's aggregate function, below it the previous step (MD keeps lower cells). DAX has no member levels: a cell counts as below the granularity when its filter covers only part of the rows of a granularity member (some days of a month). A filter on an attribute beside the granularity (weekday, color) does not: the expression is evaluated under it, as in MD. Limits: a filter on a column of the table that is no attribute still keeps the previous step, and so does a value that another measure reads through a time shift under a filter beside the granularity (the shift drops that filter and leaves a part of a period). A selection that covers only a part of a period keeps the previous step on the total; a row beside it shows the assigned value when all of its dates are selected (MD itself gives different numbers for WHERE and for a subselect there); several selected members of a non-aggregatable attribute (no All member in MD) are not a cell of the subcube; several selected members of a hierarchy count as its All member (like an MDX subselect, not like a WHERE set).
+
+## SCOPE #60 (SCOPE, B, pattern)
 
 ```mdx
 SCOPE([Measures].[Cost Amount], [Version].[Version].&[1]);
@@ -672,11 +745,19 @@ THIS = [Measures].[Quantity] * [Measures].[Unit Cost];
 END SCOPE
 ```
 
-Not mapped: [Cost Amount] is not converted (another assignment on it is not convertible)
+```dax
+-- measure [Cost Amount Step 3] (statement #62)
+IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Month Key]), 'Date'[Month Key]))) || (ISFILTERED('Date'[Date]) && COUNTROWS(FILTERS('Date'[Date])) = 1 || ISFILTERED('Date'[DateKey]) && COUNTROWS(FILTERS('Date'[DateKey])) = 1) && HASONEVALUE('Date'[DateKey]) || NOT (IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {1}),
+    [Cost Amount Step 2],
+    SUMX(CROSSJOIN(SUMMARIZE('Date', 'Date'[Month Key], 'Date'[Month]), SUMMARIZE('Product', 'Product'[ProductKey], 'Product'[Product])),
+        CALCULATE(
+            [Quantity] * [Unit Cost])))
+```
 
-- MD evaluates assignments in script order; the converter only rewrites them when every assignment on the measure has a proven DAX equivalent. Otherwise materialize the values in ETL or rewrite the measure by hand and validate it per level (validate_scope.py).
+- Empty cells: MDX treats an empty operand as 0 when the other operand is not empty (empty * 5 = 0); DAX BLANK() * 5 = BLANK(). Values agree, display of zero vs blank differs.
+- Assignment = a step of the measure: outside the subcube the previous step, at the subcube's granularity the expression, above it the cells at that granularity aggregated with the measure's aggregate function, below it the previous step (MD keeps lower cells). DAX has no member levels: a cell counts as below the granularity when its filter covers only part of the rows of a granularity member (some days of a month). A filter on an attribute beside the granularity (weekday, color) does not: the expression is evaluated under it, as in MD. Limits: a filter on a column of the table that is no attribute still keeps the previous step, and so does a value that another measure reads through a time shift under a filter beside the granularity (the shift drops that filter and leaves a part of a period). A selection that covers only a part of a period keeps the previous step on the total; a row beside it shows the assigned value when all of its dates are selected (MD itself gives different numbers for WHERE and for a subselect there); several selected members of a non-aggregatable attribute (no All member in MD) are not a cell of the subcube; several selected members of a hierarchy count as its All member (like an MDX subselect, not like a WHERE set).
 
-## SCOPE #65 (SCOPE, C, manual)
+## SCOPE #65 (SCOPE, B, pattern)
 
 ```mdx
 SCOPE([Measures].[Quantity], [Version].[Version].&[1], [Store].[Store].&[-1]);
@@ -684,11 +765,16 @@ THIS = NULL;
 END SCOPE
 ```
 
-Not mapped: [Quantity] is not converted (another assignment on it is not convertible)
+```dax
+-- measure [Quantity] (statement #66)
+IF(IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {1},
+    CALCULATE([Quantity Step 4], KEEPFILTERS(NOT 'Store'[StoreKey] IN {-1})),
+    [Quantity Step 4])
+```
 
-- MD evaluates assignments in script order; the converter only rewrites them when every assignment on the measure has a proven DAX equivalent. Otherwise materialize the values in ETL or rewrite the measure by hand and validate it per level (validate_scope.py).
+- Null-out of members at the most detailed level of their dimension for a Sum/Count measure: the members are removed from the filter, so their parents and totals exclude them, as in MD.
 
-## SCOPE #68 (SCOPE, C, manual)
+## SCOPE #68 (SCOPE, B, pattern)
 
 ```mdx
 SCOPE([Measures].[Sales Amount], [Version].[Version].&[1], [Store].[Store].&[5]);
@@ -698,11 +784,20 @@ THIS = NULL;
 END SCOPE
 ```
 
-Not mapped: [Sales Amount] is not converted (another assignment on it is not convertible)
+```dax
+-- measure [Sales Amount] (statement #71)
+IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Month Key]), 'Date'[Month Key]))) || (ISFILTERED('Date'[Date]) && COUNTROWS(FILTERS('Date'[Date])) = 1 || ISFILTERED('Date'[DateKey]) && COUNTROWS(FILTERS('Date'[DateKey])) = 1) && HASONEVALUE('Date'[DateKey]) || NOT (IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {1}),
+    [Sales Amount Step 3],
+    SUMX(CROSSJOIN(SUMMARIZE('Store', 'Store'[StoreKey], 'Store'[Store]), SUMMARIZE('Date', 'Date'[Month Key], 'Date'[Month])),
+        CALCULATE(
+            IF(SELECTEDVALUE('Store'[StoreKey]) IN {5} && SELECTEDVALUE('Date'[Year Key]) IN {2025},
+                    BLANK(),
+                    [Sales Amount Step 3]))))
+```
 
-- MD evaluates assignments in script order; the converter only rewrites them when every assignment on the measure has a proven DAX equivalent. Otherwise materialize the values in ETL or rewrite the measure by hand and validate it per level (validate_scope.py).
+- Assignment = a step of the measure: outside the subcube the previous step, at the subcube's granularity the expression, above it the cells at that granularity aggregated with the measure's aggregate function, below it the previous step (MD keeps lower cells). DAX has no member levels: a cell counts as below the granularity when its filter covers only part of the rows of a granularity member (some days of a month). A filter on an attribute beside the granularity (weekday, color) does not: the expression is evaluated under it, as in MD. Limits: a filter on a column of the table that is no attribute still keeps the previous step, and so does a value that another measure reads through a time shift under a filter beside the granularity (the shift drops that filter and leaves a part of a period). A selection that covers only a part of a period keeps the previous step on the total; a row beside it shows the assigned value when all of its dates are selected (MD itself gives different numbers for WHERE and for a subselect there); several selected members of a non-aggregatable attribute (no All member in MD) are not a cell of the subcube; several selected members of a hierarchy count as its All member (like an MDX subselect, not like a WHERE set).
 
-## SCOPE #75 (SCOPE, C, manual)
+## SCOPE #75 (SCOPE, B, pattern)
 
 ```mdx
 SCOPE([Measures].[Cost Amount], [Version].[Version].&[1], [Store].[Store].[Store].Members);
@@ -712,11 +807,20 @@ THIS = NULL;
 END SCOPE
 ```
 
-Not mapped: [Cost Amount] is not converted (another assignment on it is not convertible)
+```dax
+-- measure [Cost Amount] (statement #77)
+IF(IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {1} && NOT (ISINSCOPE('Store'[Store]) || ((ISFILTERED('Store'[Store]) || ISFILTERED('Store'[StoreKey])) && HASONEVALUE('Store'[Store]))),
+    [Cost Amount Step 3],
+    IF(NOT (IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {1}),
+        [Cost Amount Step 3],
+        SUMX(SUMMARIZE('Store', 'Store'[StoreKey], 'Store'[Store]),
+            CALCULATE(
+                BLANK()))))
+```
 
-- MD evaluates assignments in script order; the converter only rewrites them when every assignment on the measure has a proven DAX equivalent. Otherwise materialize the values in ETL or rewrite the measure by hand and validate it per level (validate_scope.py).
+- Assignment = a step of the measure: outside the subcube the previous step, at the subcube's granularity the expression, above it the cells at that granularity aggregated with the measure's aggregate function, below it the previous step (MD keeps lower cells). DAX has no member levels: a cell counts as below the granularity when its filter covers only part of the rows of a granularity member (some days of a month). A filter on an attribute beside the granularity (weekday, color) does not: the expression is evaluated under it, as in MD. Limits: a filter on a column of the table that is no attribute still keeps the previous step, and so does a value that another measure reads through a time shift under a filter beside the granularity (the shift drops that filter and leaves a part of a period). A selection that covers only a part of a period keeps the previous step on the total; a row beside it shows the assigned value when all of its dates are selected (MD itself gives different numbers for WHERE and for a subselect there); several selected members of a non-aggregatable attribute (no All member in MD) are not a cell of the subcube; several selected members of a hierarchy count as its All member (like an MDX subselect, not like a WHERE set).
 
-## SCOPE #79 (SCOPE, C, manual)
+## SCOPE #79 (SCOPE, B, pattern)
 
 ```mdx
 SCOPE([Period View].[Period View].&[2]);
@@ -726,11 +830,42 @@ THIS = ([Period View].[Period View].&[1], ParallelPeriod([Date].[Calendar].[Year
 END SCOPE
 ```
 
-Not mapped: value assignment on every measure (outside a utility dimension)
+```dax
+-- calculation item Period View[Prior Year]
+SWITCH(TRUE(),
+    ISSELECTEDMEASURE([Unit Cost]), IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Month Key]), 'Date'[Month Key]))) || (ISFILTERED('Date'[Date]) && COUNTROWS(FILTERS('Date'[Date])) = 1 || ISFILTERED('Date'[DateKey]) && COUNTROWS(FILTERS('Date'[DateKey])) = 1) && HASONEVALUE('Date'[DateKey]),
+        IF(ISSELECTEDMEASURE([Unit Cost]), SELECTEDMEASURE()),
+        MAXX(SUMMARIZE('Date', 'Date'[Month Key], 'Date'[Month]),
+            CALCULATE(
+                VAR AtYear =
+                    (ISINSCOPE('Date'[Year]) || ((ISFILTERED('Date'[Year]) || ISFILTERED('Date'[Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Year])) && HASONEVALUE('Date'[Year])))
+                VAR AtQuarter =
+                    (ISINSCOPE('Date'[Quarter]) || ((ISFILTERED('Date'[Quarter]) || ISFILTERED('Date'[Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Quarter])) && HASONEVALUE('Date'[Quarter])))
+                VAR AtMonth =
+                    (ISINSCOPE('Date'[Month]) || ((ISFILTERED('Date'[Month]) || ISFILTERED('Date'[Month Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month])) && HASONEVALUE('Date'[Month])))
+                VAR AtDate =
+                    (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))
+                RETURN
+                    IF((AtYear || AtQuarter || AtMonth || AtDate), IF(ISEMPTY(DATEADD('Date'[Date ValueColumn], -1, YEAR)), BLANK(), CALCULATE(SELECTEDMEASURE(), 'Period View'[Period View] = "Current", DATEADD('Date'[Date ValueColumn], -1, YEAR))))))),
+    IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Month Key]), 'Date'[Month Key]))) || (ISFILTERED('Date'[Date]) && COUNTROWS(FILTERS('Date'[Date])) = 1 || ISFILTERED('Date'[DateKey]) && COUNTROWS(FILTERS('Date'[DateKey])) = 1) && HASONEVALUE('Date'[DateKey]),
+        IF(ISSELECTEDMEASURE([Unit Cost]), SELECTEDMEASURE()),
+        SUMX(SUMMARIZE('Date', 'Date'[Month Key], 'Date'[Month]),
+            CALCULATE(
+                VAR AtYear =
+                    (ISINSCOPE('Date'[Year]) || ((ISFILTERED('Date'[Year]) || ISFILTERED('Date'[Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Year])) && HASONEVALUE('Date'[Year])))
+                VAR AtQuarter =
+                    (ISINSCOPE('Date'[Quarter]) || ((ISFILTERED('Date'[Quarter]) || ISFILTERED('Date'[Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Quarter])) && HASONEVALUE('Date'[Quarter])))
+                VAR AtMonth =
+                    (ISINSCOPE('Date'[Month]) || ((ISFILTERED('Date'[Month]) || ISFILTERED('Date'[Month Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month])) && HASONEVALUE('Date'[Month])))
+                VAR AtDate =
+                    (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))
+                RETURN
+                    IF((AtYear || AtQuarter || AtMonth || AtDate), IF(ISEMPTY(DATEADD('Date'[Date ValueColumn], -1, YEAR)), BLANK(), CALCULATE(SELECTEDMEASURE(), 'Period View'[Period View] = "Current", DATEADD('Date'[Date ValueColumn], -1, YEAR))))))))
+```
 
-- MD evaluates assignments in script order; the converter only rewrites them when every assignment on the measure has a proven DAX equivalent. Otherwise materialize the values in ETL or rewrite the measure by hand and validate it per level (validate_scope.py).
+- ParallelPeriod returns the member at the same relative position n periods back; DATEADD shifts the dates in context by n periods (not PARALLELPERIOD, which returns whole periods). Above the ParallelPeriod level MDX returns an empty member, reproduced by the ISINSCOPE gate. On February 29 MDX has no cousin in a common year and returns empty, DATEADD gives February 28 (measured on Packt Sales); the same for the 31st where the month a quarter back has 30 days. In a first year without all its quarters or months the position and the date differ too (measured on AW, fiscal quarters of FY 2006).
 
-## SCOPE #84 (SCOPE, C, manual)
+## SCOPE #84 (SCOPE, B, pattern)
 
 ```mdx
 SCOPE([Period View].[Period View].&[3]);
@@ -739,11 +874,51 @@ THIS = Aggregate(PeriodsToDate([Date].[Calendar].[Year], [Date].[Calendar].Curre
 END SCOPE
 ```
 
-Not mapped: value assignment on every measure (outside a utility dimension)
+```dax
+-- calculation item Period View[YTD]
+SWITCH(TRUE(),
+    ISSELECTEDMEASURE([Sales Growth %], [Sales PY], [Sales Prev Month], [Sales YTD]), BLANK(),
+    ISSELECTEDMEASURE([_Actual Sales], [_Forecast Sales], [_Budget Sales], [Gross Margin], [Gross Margin %], [Average Price], [Cost per Unit], [Margin per Unit], [Sales vs Budget], [Sales vs Budget %], [Forecast vs Budget], [Forecast Error %], [Plan Status], [Budget Gap], [Share of Region], [Share of Category], [Unassigned Share], [Garden Sales], [Is Garden], [Actual Cost Rate], [Store Count], [Sales per Store], [Top 3 Product Sales]),
+        CALCULATE(CALCULATE(SELECTEDMEASURE(), 'Period View'[Period View] = "Current"), DATESYTD('Date'[Date ValueColumn])),
+    VAR AtDate =
+        (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))
+    VAR AtMonth =
+        (ISINSCOPE('Date'[Month]) || ((ISFILTERED('Date'[Month]) || ISFILTERED('Date'[Month Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month])) && HASONEVALUE('Date'[Month])))
+    VAR AtQuarter =
+        (ISINSCOPE('Date'[Quarter]) || ((ISFILTERED('Date'[Quarter]) || ISFILTERED('Date'[Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Quarter])) && HASONEVALUE('Date'[Quarter])))
+    VAR AtYear =
+        (ISINSCOPE('Date'[Year]) || ((ISFILTERED('Date'[Year]) || ISFILTERED('Date'[Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Year])) && HASONEVALUE('Date'[Year])))
+    RETURN
+        SWITCH(TRUE(),
+            AtDate, SWITCH(TRUE(), ISSELECTEDMEASURE([Unit Cost]), MAXX(CALCULATETABLE(VALUES('Date'[DateKey]), DATESYTD('Date'[Date ValueColumn])),
+                VAR k = 'Date'[DateKey]
+                RETURN CALCULATE(CALCULATE(SELECTEDMEASURE(), 'Period View'[Period View] = "Current"), REMOVEFILTERS('Date'), 'Date'[DateKey] = k)), SUMX(CALCULATETABLE(VALUES('Date'[DateKey]), DATESYTD('Date'[Date ValueColumn])),
+                VAR k = 'Date'[DateKey]
+                RETURN CALCULATE(CALCULATE(SELECTEDMEASURE(), 'Period View'[Period View] = "Current"), REMOVEFILTERS('Date'), 'Date'[DateKey] = k))),
+            AtMonth, SWITCH(TRUE(), ISSELECTEDMEASURE([Unit Cost]), MAXX(CALCULATETABLE(VALUES('Date'[Month Key]), DATESYTD('Date'[Date ValueColumn])),
+                VAR k = 'Date'[Month Key]
+                RETURN CALCULATE(CALCULATE(SELECTEDMEASURE(), 'Period View'[Period View] = "Current"), REMOVEFILTERS('Date'), 'Date'[Month Key] = k)), SUMX(CALCULATETABLE(VALUES('Date'[Month Key]), DATESYTD('Date'[Date ValueColumn])),
+                VAR k = 'Date'[Month Key]
+                RETURN CALCULATE(CALCULATE(SELECTEDMEASURE(), 'Period View'[Period View] = "Current"), REMOVEFILTERS('Date'), 'Date'[Month Key] = k))),
+            AtQuarter, SWITCH(TRUE(), ISSELECTEDMEASURE([Unit Cost]), MAXX(CALCULATETABLE(VALUES('Date'[Quarter Key]), DATESYTD('Date'[Date ValueColumn])),
+                VAR k = 'Date'[Quarter Key]
+                RETURN CALCULATE(CALCULATE(SELECTEDMEASURE(), 'Period View'[Period View] = "Current"), REMOVEFILTERS('Date'), 'Date'[Quarter Key] = k)), SUMX(CALCULATETABLE(VALUES('Date'[Quarter Key]), DATESYTD('Date'[Date ValueColumn])),
+                VAR k = 'Date'[Quarter Key]
+                RETURN CALCULATE(CALCULATE(SELECTEDMEASURE(), 'Period View'[Period View] = "Current"), REMOVEFILTERS('Date'), 'Date'[Quarter Key] = k))),
+            AtYear, SWITCH(TRUE(), ISSELECTEDMEASURE([Unit Cost]), MAXX(CALCULATETABLE(VALUES('Date'[Year Key]), DATESYTD('Date'[Date ValueColumn])),
+                VAR k = 'Date'[Year Key]
+                RETURN CALCULATE(CALCULATE(SELECTEDMEASURE(), 'Period View'[Period View] = "Current"), REMOVEFILTERS('Date'), 'Date'[Year Key] = k)), SUMX(CALCULATETABLE(VALUES('Date'[Year Key]), DATESYTD('Date'[Date ValueColumn])),
+                VAR k = 'Date'[Year Key]
+                RETURN CALCULATE(CALCULATE(SELECTEDMEASURE(), 'Period View'[Period View] = "Current"), REMOVEFILTERS('Date'), 'Date'[Year Key] = k))),
+            BLANK()))
+```
 
-- MD evaluates assignments in script order; the converter only rewrites them when every assignment on the measure has a proven DAX equivalent. Otherwise materialize the values in ETL or rewrite the measure by hand and validate it per level (validate_scope.py).
+- Period-to-date over the marked date column: DATESYTD/QTD/MTD end at the last date in the filter context, MDX ends at the current member. Equal for complete periods. Above the period level (e.g. the grand total) MDX returns empty; a measure reproduces it with the ISINSCOPE gate, elsewhere DATESYTD gives the period-to-date of the last period in context. Periods follow the calendar of the date column (and --fiscal-year-end). A filter on a column added to the date table after the conversion does not reach the period-to-date. A cube whose period attributes disagree with the dates (irregular or mislabelled fiscal periods) gives other numbers - use --time-shift positional there.
+- CurrentMember is emulated per level, deepest first: the level is current when its column is grouped (ISINSCOPE) or directly filtered to exactly one value (ISFILTERED && HASONEVALUE), so a slicer or page filter on one member behaves like an MDX WHERE member. Differences: a filter with several members is treated as the level above (MDX: an aggregate of the members); a single-value filter on a deeper level than the grouped one makes the deeper member current; a filter that leaves one value only through another column (cross-filter) is not a current member.
+- Inside a utility-dimension item, Aggregate(PeriodsToDate()) sums the cells of the current level's members from the period start, like MD (a calculated measure is evaluated per member).
+- Calculated measures that navigate time themselves ([Sales Growth %], [Sales PY], [Sales Prev Month], [Sales YTD]) return BLANK() in this item: MD evaluates them per member of the period; not reproduced (task).
 
-## SCOPE #87 (SCOPE, C, manual)
+## SCOPE #87 (SCOPE, B, pattern)
 
 ```mdx
 SCOPE([Period View].[Period View].&[4]);
@@ -753,11 +928,42 @@ THIS = ([Period View].[Period View].&[3], ParallelPeriod([Date].[Calendar].[Year
 END SCOPE
 ```
 
-Not mapped: value assignment on every measure (outside a utility dimension)
+```dax
+-- calculation item Period View[Prior Year YTD]
+SWITCH(TRUE(),
+    ISSELECTEDMEASURE([Unit Cost]), IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Month Key]), 'Date'[Month Key]))) || (ISFILTERED('Date'[Date]) && COUNTROWS(FILTERS('Date'[Date])) = 1 || ISFILTERED('Date'[DateKey]) && COUNTROWS(FILTERS('Date'[DateKey])) = 1) && HASONEVALUE('Date'[DateKey]),
+        IF(ISSELECTEDMEASURE([Unit Cost]), SELECTEDMEASURE()),
+        MAXX(SUMMARIZE('Date', 'Date'[Month Key], 'Date'[Month]),
+            CALCULATE(
+                VAR AtYear =
+                    (ISINSCOPE('Date'[Year]) || ((ISFILTERED('Date'[Year]) || ISFILTERED('Date'[Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Year])) && HASONEVALUE('Date'[Year])))
+                VAR AtQuarter =
+                    (ISINSCOPE('Date'[Quarter]) || ((ISFILTERED('Date'[Quarter]) || ISFILTERED('Date'[Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Quarter])) && HASONEVALUE('Date'[Quarter])))
+                VAR AtMonth =
+                    (ISINSCOPE('Date'[Month]) || ((ISFILTERED('Date'[Month]) || ISFILTERED('Date'[Month Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month])) && HASONEVALUE('Date'[Month])))
+                VAR AtDate =
+                    (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))
+                RETURN
+                    IF((AtYear || AtQuarter || AtMonth || AtDate), IF(ISEMPTY(DATEADD('Date'[Date ValueColumn], -1, YEAR)), BLANK(), CALCULATE(SELECTEDMEASURE(), 'Period View'[Period View] = "YTD", DATEADD('Date'[Date ValueColumn], -1, YEAR))))))),
+    IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Month Key]), 'Date'[Month Key]))) || (ISFILTERED('Date'[Date]) && COUNTROWS(FILTERS('Date'[Date])) = 1 || ISFILTERED('Date'[DateKey]) && COUNTROWS(FILTERS('Date'[DateKey])) = 1) && HASONEVALUE('Date'[DateKey]),
+        IF(ISSELECTEDMEASURE([Unit Cost]), SELECTEDMEASURE()),
+        SUMX(SUMMARIZE('Date', 'Date'[Month Key], 'Date'[Month]),
+            CALCULATE(
+                VAR AtYear =
+                    (ISINSCOPE('Date'[Year]) || ((ISFILTERED('Date'[Year]) || ISFILTERED('Date'[Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Year])) && HASONEVALUE('Date'[Year])))
+                VAR AtQuarter =
+                    (ISINSCOPE('Date'[Quarter]) || ((ISFILTERED('Date'[Quarter]) || ISFILTERED('Date'[Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Quarter])) && HASONEVALUE('Date'[Quarter])))
+                VAR AtMonth =
+                    (ISINSCOPE('Date'[Month]) || ((ISFILTERED('Date'[Month]) || ISFILTERED('Date'[Month Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month])) && HASONEVALUE('Date'[Month])))
+                VAR AtDate =
+                    (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))
+                RETURN
+                    IF((AtYear || AtQuarter || AtMonth || AtDate), IF(ISEMPTY(DATEADD('Date'[Date ValueColumn], -1, YEAR)), BLANK(), CALCULATE(SELECTEDMEASURE(), 'Period View'[Period View] = "YTD", DATEADD('Date'[Date ValueColumn], -1, YEAR))))))))
+```
 
-- MD evaluates assignments in script order; the converter only rewrites them when every assignment on the measure has a proven DAX equivalent. Otherwise materialize the values in ETL or rewrite the measure by hand and validate it per level (validate_scope.py).
+- ParallelPeriod returns the member at the same relative position n periods back; DATEADD shifts the dates in context by n periods (not PARALLELPERIOD, which returns whole periods). Above the ParallelPeriod level MDX returns an empty member, reproduced by the ISINSCOPE gate. On February 29 MDX has no cousin in a common year and returns empty, DATEADD gives February 28 (measured on Packt Sales); the same for the 31st where the month a quarter back has 30 days. In a first year without all its quarters or months the position and the date differ too (measured on AW, fiscal quarters of FY 2006).
 
-## SCOPE #92 (SCOPE, C, manual)
+## SCOPE #92 (SCOPE, B, pattern)
 
 ```mdx
 SCOPE([Period View].[Period View].&[5]);
@@ -766,11 +972,28 @@ THIS = IIF(IsEmpty([Period View].[Period View].&[1]) OR IsEmpty([Period View].[P
 END SCOPE
 ```
 
-Not mapped: value assignment on every measure (outside a utility dimension)
+```dax
+-- calculation item Period View[Var PY]
+SWITCH(TRUE(),
+    ISSELECTEDMEASURE([Plan Status]), BLANK(),
+    ISSELECTEDMEASURE([_Actual Sales], [_Forecast Sales], [_Budget Sales], [Gross Margin], [Gross Margin %], [Average Price], [Cost per Unit], [Margin per Unit], [Sales vs Budget], [Sales vs Budget %], [Forecast vs Budget], [Forecast Error %], [Budget Gap], [Sales PY], [Sales Growth %], [Sales YTD], [Sales Prev Month], [Share of Region], [Share of Category], [Unassigned Share], [Garden Sales], [Is Garden], [Actual Cost Rate], [Store Count], [Sales per Store], [Top 3 Product Sales]),
+        VAR Value1 =
+            CALCULATE(SELECTEDMEASURE(), 'Period View'[Period View] = "Current")
+        VAR Value2 =
+            CALCULATE(SELECTEDMEASURE(), 'Period View'[Period View] = "Prior Year")
+        RETURN
+            IF(ISBLANK(Value1) || ISBLANK(Value2), BLANK(), Value1 - Value2),
+    VAR Value1 =
+        CALCULATE(SELECTEDMEASURE(), 'Period View'[Period View] = "Current")
+    VAR Value2 =
+        CALCULATE(SELECTEDMEASURE(), 'Period View'[Period View] = "Prior Year")
+    RETURN
+        IF(ISBLANK(Value1) || ISBLANK(Value2), BLANK(), Value1 - Value2))
+```
 
-- MD evaluates assignments in script order; the converter only rewrites them when every assignment on the measure has a proven DAX equivalent. Otherwise materialize the values in ETL or rewrite the measure by hand and validate it per level (validate_scope.py).
+- Text measures return BLANK() here: the arithmetic is an error cell in MD and would fail the whole DAX query.
 
-## SCOPE #95 (SCOPE, C, manual)
+## SCOPE #95 (SCOPE, B, pattern)
 
 ```mdx
 SCOPE([Period View].[Period View].&[6]);
@@ -780,7 +1003,27 @@ FORMAT_STRING(THIS) = "0.0%";
 END SCOPE
 ```
 
-Not mapped: value assignment on every measure (outside a utility dimension); cell property assignment with nothing else to convert in the SCOPE
+```dax
+-- calculation item Period View[Var PY %]
+SWITCH(TRUE(),
+    ISSELECTEDMEASURE([Plan Status]), BLANK(),
+    ISSELECTEDMEASURE([_Actual Sales], [_Forecast Sales], [_Budget Sales], [Gross Margin], [Gross Margin %], [Average Price], [Cost per Unit], [Margin per Unit], [Sales vs Budget], [Sales vs Budget %], [Forecast vs Budget], [Forecast Error %], [Budget Gap], [Sales PY], [Sales Growth %], [Sales YTD], [Sales Prev Month], [Share of Region], [Share of Category], [Unassigned Share], [Garden Sales], [Is Garden], [Actual Cost Rate], [Store Count], [Sales per Store], [Top 3 Product Sales]),
+        VAR Value1 =
+            CALCULATE(SELECTEDMEASURE(), 'Period View'[Period View] = "Prior Year")
+        RETURN
+            DIVIDE(CONVERT((CALCULATE(SELECTEDMEASURE(), 'Period View'[Period View] = "Current") - Value1), DOUBLE), Value1),
+    VAR Value1 =
+        CALCULATE(SELECTEDMEASURE(), 'Period View'[Period View] = "Prior Year")
+    RETURN
+        DIVIDE(CONVERT((CALCULATE(SELECTEDMEASURE(), 'Period View'[Period View] = "Current") - Value1), DOUBLE), Value1))
+```
 
-- MD evaluates assignments in script order; the converter only rewrites them when every assignment on the measure has a proven DAX equivalent. Otherwise materialize the values in ETL or rewrite the measure by hand and validate it per level (validate_scope.py).
+- Text measures return BLANK() here: the arithmetic is an error cell in MD and would fail the whole DAX query.
+
+## MDX script assignments (SCOPE steps, B, internal)
+
+```mdx
+
+```
+
 

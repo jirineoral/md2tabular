@@ -1,0 +1,91 @@
+Members of one dimension in a tuple when the dimension has a parent-child hierarchy, Adventure Works Enterprise, 2026-12-28
+(private engines with an empty data folder, tools/parent_child_probe.py, 1 515 rows per variant).
+
+MD rule: the key and the parent-child hierarchy replace each other; the title, department and gender of the row stay. A title
+(department, its All member, its .Parent) in the tuple leaves the employee of the row. Where nothing of the dimension is left the
+cell is empty, whatever the measure is assigned. [Employee].[Employee].[All] and a user hierarchy down to the key go to the parent
+of the row's member instead of the total: refused. So is every member, level set, .Parent and shifted member of a user hierarchy
+down to the key: it replaces its other levels too (review: ([Employee Department].[Employee].&[272]) on the row Accountant is 1 092 124).
+Rows that differ on main (1ae2468): tuple-member / read-member-plain 898, read-member 898, read-member-title 903. With the first version of this change
+(only the member of the hierarchy fixed) tuple-key 892, tuple-title 855, tuple-dept 855: silent on main too, the DAX was the same.
+Left out of the comparison: names that two members share.
+acc-tuple*: 68 rows, the same as acc-none without any tuple. The refused variants compare a blank placeholder.
+
+=== Final code
+== acc-tuple-type: 304 rows, 68 differ (1 names of two members left out); total MD [12609503.0, None] Tabular [12609503.0, None]
+== read-member-plain: 1515 rows, 0 differ (20 names of two members left out); total MD [80450596.9823, 63320315.3497] Tabular [80450596.9823, 63320315.3497]
+== tuple-all-key: 1515 rows, 108 differ (20 names of two members left out); total MD [80450596.9823, 80450596.9823] Tabular [80450596.9823, None]
+== tuple-calc: 1515 rows, 0 differ (20 names of two members left out); total MD [80450596.9823, 160901193.9646, 126640630.6994] Tabular [80450596.9823, 160901193.9646, 126640630.6994]
+== tuple-key: 1515 rows, 0 differ (20 names of two members left out); total MD [80450596.9823, 1092123.8562] Tabular [80450596.9823, 1092123.8562]
+== tuple-member-all-title: 1515 rows, 0 differ (20 names of two members left out); total MD [80450596.9823, 63320315.3497] Tabular [80450596.9823, 63320315.3497]
+== tuple-member-year: 1515 rows, 0 differ (20 names of two members left out); total MD [80450596.9823, 22165521.7919] Tabular [80450596.9823, 22165521.7919]
+== tuple-sum-keys: 1515 rows, 0 differ (20 names of two members left out); total MD [80450596.9823, 10386026.8617] Tabular [80450596.9823, 10386026.8617]
+== tuple-title-dept: 1515 rows, 0 differ (20 names of two members left out); total MD [80450596.9823, 78453870.23] Tabular [80450596.9823, 78453870.23]
+== read-member-title: 1515 rows, 0 differ (20 names of two members left out); total MD [7.0, 7.0] Tabular [7.0, 7.0]
+== tuple-all-title: 1515 rows, 0 differ (20 names of two members left out); total MD [80450596.9823, 80450596.9823] Tabular [80450596.9823, 80450596.9823]
+== tuple-dept: 1515 rows, 0 differ (20 names of two members left out); total MD [80450596.9823, 80450596.9823] Tabular [80450596.9823, 80450596.9823]
+== tuple-key-title: 1515 rows, 0 differ (20 names of two members left out); total MD [80450596.9823, None] Tabular [80450596.9823, None]
+== tuple-member-dept-gender: 1515 rows, 0 differ (20 names of two members left out); total MD [80450596.9823, 23757913.5667] Tabular [80450596.9823, 23757913.5667]
+== tuple-parent: 1515 rows, 0 differ (20 names of two members left out); total MD [80450596.9823, None] Tabular [80450596.9823, None]
+== tuple-sum-titles: 1515 rows, 0 differ (20 names of two members left out); total MD [80450596.9823, 79545994.0862] Tabular [80450596.9823, 79545994.0862]
+== tuple-title-member: 1515 rows, 0 differ (20 names of two members left out); total MD [80450596.9823, 62228191.4935] Tabular [80450596.9823, 62228191.4935]
+== acc-tuple: 304 rows, 68 differ (1 names of two members left out); total MD [12609503.0, None] Tabular [12609503.0, None]
+== read-member: 1515 rows, 0 differ (20 names of two members left out); total MD [7.0, 63320315.3497] Tabular [7.0, 63320315.3497]
+== tuple-all-hierarchy: 1515 rows, 340 differ (20 names of two members left out); total MD [80450596.9823, 80450596.9823] Tabular [80450596.9823, None]
+== tuple-all-title-one: 1515 rows, 0 differ (20 names of two members left out); total MD [80450596.9823, 78453870.23] Tabular [80450596.9823, 78453870.23]
+== tuple-gender-calc: 1515 rows, 0 differ (20 names of two members left out); total MD [80450596.9823, 80450596.9823, 36205781.8148] Tabular [80450596.9823, 80450596.9823, 36205781.8148]
+== tuple-member: 1515 rows, 0 differ (20 names of two members left out); total MD [80450596.9823, 63320315.3497] Tabular [80450596.9823, 63320315.3497]
+== tuple-member-title: 1515 rows, 0 differ (20 names of two members left out); total MD [80450596.9823, 62228191.4935] Tabular [80450596.9823, 62228191.4935]
+== tuple-share: 1515 rows, 0 differ (20 names of two members left out); total MD [80450596.9823, 1.2705337384691524] Tabular [80450596.9823, 1.2705337384691524]
+== tuple-title: 1515 rows, 0 differ (20 names of two members left out); total MD [80450596.9823, 78453870.23] Tabular [80450596.9823, 78453870.23]
+
+=== Not changed by the final code, measured on the same day
+== pairs-title-dept: 1515 rows, 0 differ (20 names of two members left out); total MD [110.0] Tabular [110.0]
+== pairs-title-titles: 1515 rows, 0 differ (20 names of two members left out); total MD [335.0] Tabular [335.0]
+== pairs-gender-gender: 1515 rows, 0 differ (20 names of two members left out); total MD [44244820.1675] Tabular [44244820.1675]
+== pairs-dept-title: 1515 rows, 0 differ (20 names of two members left out); total MD [1996731.7523] Tabular [1996731.7523]
+== pairs-dept-first: 1515 rows, 0 differ (20 names of two members left out); total MD [7.0] Tabular [7.0]
+== pairs-titles-first: 1515 rows, 0 differ (20 names of two members left out); total MD [7.0] Tabular [7.0]
+== pairs-gender-first: 1515 rows, 0 differ (20 names of two members left out); total MD [7.0] Tabular [7.0]
+== pairs-one-first: 1515 rows, 0 differ (20 names of two members left out); total MD [7.0] Tabular [7.0]
+
+NULL on an All member and then a whole level still converts. With a color on rows it differs like the level alone (review: 31 rows
+for the Category level, 41 for the Subcategory level, 0 for the Product level); the report has only the general note there.
+
+=== NULL on an All member, then a member; no parent-child hierarchy (Product), 2 101 rows, year-* 6 741 rows
+MD fills only the cells above the member again, the other categories, subcategories and colors stay empty. For a member at or below
+the attribute of the All member the DAX summed the products: refused now. For a member beside it (Product, then a subcategory) the rows
+that differ are those of the assignment without any All member (product-flat-sub 9, -category 10, -color 38; note in the report).
+Numbers of the converter before the refusal:
+== null-product-Product-one: 2101 rows, 139 differ (97 names of two members left out); total MD [79883804.0143] Tabular [79883804.0143]
+== null-product-Product-category: 2101 rows, 10 differ (97 names of two members left out); total MD [5.0] Tabular [5.0]
+== null-product-Category-one: 2101 rows, 8 differ (97 names of two members left out); total MD [79883804.0143] Tabular [79883804.0143]
+== null-product-Category-category: 2101 rows, 14 differ (97 names of two members left out); total MD [14148220.4253] Tabular [14148220.4253]
+== null-product-Subcategory-one: 2101 rows, 32 differ (97 names of two members left out); total MD [79883804.0143] Tabular [79883804.0143]
+== null-product-Subcategory-category: 2101 rows, 10 differ (97 names of two members left out); total MD [5.0] Tabular [5.0]
+== null-product-Color-one: 2101 rows, 67 differ (97 names of two members left out); total MD [79883804.0143] Tabular [79883804.0143]
+== null-product-Color-category: 2101 rows, 10 differ (97 names of two members left out); total MD [5.0] Tabular [5.0]
+== null-product-Product-year: 2110 rows, 9 differ (97 names of two members left out); total MD [5.0] Tabular [5.0]
+== null-product-Product-one-years: 2101 rows, 139 differ (97 names of two members left out); total MD [79883849.0143] Tabular [79883849.0143]
+== null-product-Product-sub: 2101 rows, 9 differ (97 names of two members left out); total MD [5.0] Tabular [5.0]
+== null-product-Product-color: 2101 rows, 38 differ (97 names of two members left out); total MD [5.0] Tabular [5.0]
+== null-product-Category-sub: 2101 rows, 13 differ (97 names of two members left out); total MD [51092395.0216] Tabular [51092395.0216]
+== null-product-Category-color: 2101 rows, 38 differ (97 names of two members left out); total MD [5.0] Tabular [5.0]
+== null-product-Subcategory-sub: 2101 rows, 25 differ (97 names of two members left out); total MD [51092395.0216] Tabular [51092395.0216]
+== null-product-Subcategory-color: 2101 rows, 38 differ (97 names of two members left out); total MD [5.0] Tabular [5.0]
+== null-product-Color-sub: 2101 rows, 9 differ (97 names of two members left out); total MD [5.0] Tabular [5.0]
+== null-product-Color-color: 2101 rows, 80 differ (97 names of two members left out); total MD [51052889.881] Tabular [51052889.881]
+== null-product-Product-level: 2101 rows, 0 differ (97 names of two members left out); total MD [428756.0] Tabular [428756.0]
+== year-product-one-null: 6741 rows, 232 differ (867 names of two members left out); total MD [80450601.9823] Tabular [80450601.9823]
+== year-product-one-quantity: 6741 rows, 232 differ (867 names of two members left out); total MD [80450601.9823] Tabular [80450601.9823]
+== year-product-sub-null: 6741 rows, 9 differ (867 names of two members left out); total MD [5.0] Tabular [5.0]
+== year-product-sub-quantity: 6741 rows, 9 differ (867 names of two members left out); total MD [392135.0] Tabular [392135.0]
+== year-product-category-one-null: 6741 rows, 17 differ (867 names of two members left out); total MD [80450601.9823] Tabular [80450601.9823]
+== year-product-color-sub-null: 6741 rows, 9 differ (867 names of two members left out); total MD [5.0] Tabular [5.0]
+== year-product-category-null: 6741 rows, 23 differ (867 names of two members left out); total MD [57911373.2833] Tabular [57911373.2833]
+== year-product-one-first: 6741 rows, 0 differ (867 names of two members left out); total MD [None] Tabular [None]
+== year-product-flat: 6741 rows, 0 differ (867 names of two members left out); total MD [80450601.9823] Tabular [80450601.9823]
+
+Demo cube: of the 505 variants of tools/freeze_probe.py only pa-pos-* give other DAX than on main. TMDL of the 13 samples: only the
+measures of Adventure Works Enterprise that read a member of [Accounts] change (same numbers, compare.py 0 fail).
+

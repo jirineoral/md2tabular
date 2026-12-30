@@ -9,6 +9,7 @@ The project is then deployed with tools/deploy_md.py and converted with md2tab l
          [--database MD2TabScopeDemo] [--out samples/scope-demo/RetailPlanning] [--script <file.mdx>]
 """
 import argparse
+import json
 import datetime
 import os
 import random
@@ -240,19 +241,21 @@ def attribute(aid, table, key, name=None, usage=None, atype=None, related=(), or
     return out + "</Attribute>"
 
 
-def dimension(did, dtype, attrs, hierarchies=()):
+def dimension(did, dtype, attrs, hierarchies=(), all_member=None):
+    own = x("AllMemberName", all_member) if all_member else ""
     hs = "".join(
         f"<Hierarchy>{x('ID', h)}{x('Name', h)}<Levels>" +
         "".join(f"<Level>{x('ID', lv)}{x('Name', lv)}{x('SourceAttributeID', lv)}</Level>" for lv in levels) +
-        "</Levels></Hierarchy>" for h, levels in hierarchies)
+        f"</Levels>{own}</Hierarchy>" for h, levels in hierarchies)
     return (f'<Dimension {NS_DECL}>{x("ID", did)}{x("Name", did)}{x("Type", dtype)}'
             f'<Source xsi:type="DataSourceViewBinding"><DataSourceViewID>{DSV_ID}</DataSourceViewID></Source>'
             "<ErrorConfiguration><KeyNotFound>ReportAndStop</KeyNotFound><KeyDuplicate>IgnoreError</KeyDuplicate>"
             "<NullKeyNotAllowed>ReportAndStop</NullKeyNotAllowed></ErrorConfiguration>"
-            f"<Attributes>{''.join(attrs)}</Attributes><Hierarchies>{hs}</Hierarchies></Dimension>")
+            f"<Attributes>{''.join(attrs)}</Attributes>"
+            + (x("AttributeAllMemberName", all_member) if all_member else "") + f"<Hierarchies>{hs}</Hierarchies></Dimension>")
 
 
-def dims():
+def dims(all_store=None):
     t = "dbo_DimDate"
     yield "Date", dimension("Date", "Time", [
         attribute("Date", t, "DateKey", "DateName", "Key", "Date", ["Month"], name_value="FullDate"),
@@ -264,7 +267,7 @@ def dims():
     yield "Store", dimension("Store", "Regular", [
         attribute("Store", t, "StoreKey", "StoreName", "Key", None, ["Region"]),
         attribute("Region", t, "RegionKey", "RegionName"),
-    ], [("Geography", ["Region", "Store"])])
+    ], [("Geography", ["Region", "Store"])], all_store)
     t = "dbo_DimProduct"
     yield "Product", dimension("Product", "Regular", [
         attribute("Product", t, "ProductKey", "ProductName", "Key", None, ["Category"]),
@@ -290,7 +293,15 @@ def mg_dim(cube_dim, attr, table, column):
             "</KeyColumn></KeyColumns><Type>Granularity</Type></Attribute></Attributes></Dimension>")
 
 
-def cube_xml(script):
+def kpis_xml(kpis):
+    """[{"name", "value", "goal", "status"}] (MDX) -> the <Kpis> of the cube; the demo itself has none."""
+    return "<Kpis>" + "".join(
+        f"<Kpi>{x('ID', k['name'])}{x('Name', k['name'])}" +
+        "".join(x(tag, k[tag.lower()]) for tag in ("Value", "Goal", "Status") if k.get(tag.lower())) + "</Kpi>"
+        for k in kpis) + "</Kpis>" if kpis else ""
+
+
+def cube_xml(script, kpis=()):
     cdims = "".join(f"<Dimension>{x('ID', d)}{x('Name', d)}{x('DimensionID', d)}</Dimension>"
                     for d in ("Date", "Store", "Product", "Version", "Period View"))
     f = "dbo_FactSales"
@@ -311,7 +322,7 @@ def cube_xml(script):
             f"<Dimensions>{cdims}</Dimensions><MeasureGroups>{sales}{cost}</MeasureGroups>"
             f"<Source><DataSourceViewID>{DSV_ID}</DataSourceViewID></Source>"
             "<MdxScripts><MdxScript><ID>MdxScript</ID><Name>MdxScript</Name><Commands><Command>"
-            f"{x('Text', script)}</Command></Commands></MdxScript></MdxScripts></Cube>")
+            f"{x('Text', script)}</Command></Commands></MdxScript></MdxScripts>{kpis_xml(kpis)}</Cube>")
 
 
 def partitions_xml():
@@ -324,15 +335,15 @@ def partitions_xml():
             + part("Sales", "dbo_FactSales") + part("Unit Cost", "dbo_FactUnitCost") + "</MeasureGroups></Cube>")
 
 
-def build_project(out, script_path, server, database):
+def build_project(out, script_path, server, database, kpis=(), all_store=None):
     os.makedirs(out, exist_ok=True)
     with open(script_path, encoding="utf-8") as f:
         script = f.read()
     write(os.path.join(out, "Retail Planning DW.ds"), ds_xml(server, database))
     write(os.path.join(out, "Retail Planning DW.dsv"), dsv_xml())
-    for name, xml in dims():
+    for name, xml in dims(all_store):
         write(os.path.join(out, f"{name}.dim"), xml)
-    write(os.path.join(out, "Retail Planning.cube"), cube_xml(script))
+    write(os.path.join(out, "Retail Planning.cube"), cube_xml(script, kpis))
     write(os.path.join(out, "Retail Planning.partitions"), partitions_xml())
     write(os.path.join(out, "Retail Planning.database"),
           f'<Database {NS_DECL}>{x("ID", "Retail Planning")}{x("Name", "Retail Planning")}</Database>')
@@ -348,11 +359,17 @@ def main():
     ap.add_argument("--database", default="MD2TabScopeDemo")
     ap.add_argument("--out", default=DEFAULT_OUT)
     ap.add_argument("--script", default=DEFAULT_SCRIPT)
+    ap.add_argument("--kpis", help="JSON file with KPIs to add to the cube (kpis_xml)")
+    ap.add_argument("--all-store", help="own name of the All member of Store (the demo itself has none)")
     a = ap.parse_args()
     if a.sql:
         build_sql(a.server, a.database, a.force)
     if a.project:
-        build_project(a.out, a.script, a.server, a.database)
+        kpis = ()
+        if a.kpis:
+            with open(a.kpis, encoding="utf-8") as f:
+                kpis = json.load(f)
+        build_project(a.out, a.script, a.server, a.database, kpis, a.all_store)
 
 
 if __name__ == "__main__":

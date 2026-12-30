@@ -1,0 +1,25 @@
+KPI trends of Adventure Works Enterprise, 2026-12-28 (private engines, tools/validate_kpi_trend.py: KPITrend() on the cube against the
+converted trend expression, levels Fiscal Year / Semester / Quarter / Month, Calendar Year / Quarter: 234 rows, 12 KPIs, 2 808 cells).
+
+The guard of the templates, IsEmpty(ParallelPeriod([Fiscal Year], 1, CurrentMember)), names no measure. The measure of the cell is the
+expression itself, so MD asks for its own value a year back:
+- a trend is a number in every branch. The guard is true on FY 2005 (the first year, no member before it) and false on FY 2006 to FY 2010,
+  although there is no data before FY 2010; on FY 2010 the trend is 1 (growth from nothing), not 0. The same as "does the period exist":
+  converted when every branch of the expression is a number and the script does not assign the measure;
+- the goal of [Internet Revenue] is `Then [Sales] Else 1.10 * ([Sales], <year back>)`. On FY 2010 MD shows the sales of FY 2010, 3 222 953: the
+  goal of FY 2009 is empty. Read as "the period exists" it would be blank (12 months, 4 quarters, 2 semesters, 1 year differed).
+  Refused as before; the KPIs Revenue and Internet Revenue stay open because of their goals.
+Before: none of the 12 trends was converted ("the value depends on the current measure of the cell"), with a note in an item that read as
+done. Now all 12 expressions convert, 10 are in the model.
+
+--time-shift positional: 1 of 2 808 cells differs (Return on Assets, December 2014: MD 0, DAX -1; it reads [Amount], whose script
+assignments are not all converted, the report says so; not looked into).
+--time-shift dateadd (default): 215 cells differ, all on the levels of the Fiscal hierarchy around FY 2010 to 2012: DimDate labels
+January to June 2011 as FY 2010, MD goes by position, DATEADD by dates (docs/validation-mdx-patterns.md). Calendar levels: 0.
+
+The guard alone, review shapes: IIF(IsEmpty(x), 0, 1) for ParallelPeriod by year and by quarter, PrevMember, NextMember, Lag(2), and two CASE
+expressions, on Calendar Year / Semester / Quarter / Month and on categories with no, one, a first, or two periods in the slicer (218 rows, both
+ways of time navigation): equal, but for a branch that itself reads the shifted period, with two periods in the slicer (12 rows: MD empty,
+DAX -1 or 1; note in the report). Refused, measured to differ: PrevMember of an attribute hierarchy with attributes below it, a measure
+the script assigns (also by a SCOPE without a measure), a measure with NON_EMPTY_BEHAVIOR.
+Not measured: a calculation item with this guard, FREEZE of the measure.

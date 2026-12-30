@@ -9,4 +9,4 @@
 
 C in AW Enterprise: SCOPE quota allocation with FREEZE, SCOPE LANGUAGE, cell assignment of text "NA",
 DrillDownMember set, Large Resellers (discretized member name), KPIs Revenue and Internet Revenue (goal depends on
-the cell's current measure).
+the cell's current measure; converted since 2026-12-29, the files here are older: ../measurements/kpi-goal-2026-12-29.txt).

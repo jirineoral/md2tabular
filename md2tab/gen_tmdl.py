@@ -49,6 +49,10 @@ def q(name):
     return "'" + name.replace("'", "''") + "'"
 
 
+def _is_true(v):
+    return str(v or "").strip().lower() in ("true", "1")
+
+
 def dax_table(name):
     return "'" + name.replace("'", "''") + "'"
 
@@ -94,6 +98,7 @@ class Report:
         self.items.append(OrderedDict(
             id=f"R{len(self.items) + 1:03d}", area=area, object=obj, feature=feature,
             automation=level, status=status, detail=detail, original=original, suggestion=suggestion))
+        return self.items[-1]
 
 
 # ---------------------------------------------------------------- model objects
@@ -118,6 +123,7 @@ class Measure:
         self.annotations = OrderedDict()
         self.kpi = None
         self.format_expr = None
+        self.detail_rows = None
 
 
 class Hierarchy:
@@ -135,6 +141,7 @@ class Table:
         self.data_category = None
         self.hidden = False
         self.description = None
+        self.detail_rows = None  # default detail rows expression of the table
         self.names = UniqueNames()
         self.source = None             # SqlSource
         self.annotations = OrderedDict()
@@ -242,14 +249,13 @@ def propagate_review(gen):
         for m in measures:
             if m.name in doubtful or m.annotations.get("MD2TAB_Status") not in ("converted", "pattern"):
                 continue
-            hit = sorted(n for n in doubtful
-                         if re.search(r"(?<!')\[" + re.escape(n.replace("]", "]]")) + r"\]", m.expr or ""))
+            hit = sorted(mdx.dax_measure_refs(m.expr) & doubtful)
             if not hit:
                 continue
             doubtful.add(m.name)
             changed = True
             m.annotations["MD2TAB_Status"] = "review"
-            m.annotations["MD2TAB_ReviewBecause"] = ", ".join(hit)
+            m.annotations["MD2TAB_ReviewBecause"] = json.dumps(hit, ensure_ascii=False)
             why = [("changed by a SCOPE/assignment that is reproduced as measure steps but not proven equal"
                     if f"[{h}]" in applied else
                     "changed by a SCOPE/assignment that is not reproduced, or not equal to the cube for the "
@@ -265,8 +271,7 @@ def propagate_review(gen):
         for m in measures:
             if m.name in patterned or m.annotations.get("MD2TAB_Status") != "converted":
                 continue
-            hit = sorted(n for n in patterned
-                         if re.search(r"(?<!')\[" + re.escape(n.replace("]", "]]")) + r"\]", m.expr or ""))
+            hit = sorted(mdx.dax_measure_refs(m.expr) & patterned)
             if not hit:
                 continue
             patterned.add(m.name)
@@ -278,18 +283,35 @@ def propagate_review(gen):
                            "numbers): this measure is exact only as far as that one is.")
 
 
+class CubeNotFound(ValueError):
+    """--cube names no cube of the project."""
+
+
 class Generator:
     def __init__(self, ir, cube_name=None, target="ssas", options=None):
-        self.ir = ir
+        self.pc_columns = {}       # (table, parent attribute) -> columns of the member itself, for its All member
         self.opt = dict(parent_child_depth=6, safe_divide=False, mdx_patterns=True, fiscal_year_end=None,
                         time_shift="dateadd", current_member="slicer")
         self.opt.update(options or {})
+        if self.opt.get("role_playing") == "copy":
+            import copy   # the copy mode rewrites the IR: the caller's one stays as parsed (read gen.ir afterwards)
+            ir = copy.deepcopy(ir)
+        self.ir = ir
         self.target = target
         cubes = ir["cubes"]
-        self.cube = next((c for c in cubes if c["name"] == cube_name), cubes[0] if cubes else None)
-        self.dsv = ir["dsvs"][0]
+        want = (cube_name or "").lower()
+        if cube_name and not any(c["name"].lower() == want for c in cubes):
+            raise CubeNotFound(f"cube '{cube_name}' not found; the project has: "
+                             + (", ".join(c["name"] for c in cubes) or "no cube"))
+        self.cube = next((c for c in cubes if c["name"].lower() == want), cubes[0] if cubes else None)
+        # a project without a data source view (e.g. one that holds only data mining structures) still gets a report
+        self.dsv = ir["dsvs"][0] if ir["dsvs"] else {"id": None, "name": None, "data_source": None,
+                                                    "tables": {}, "relationships": []}
         self.ds = ir["data_sources"][0] if ir["data_sources"] else {}
         self.report = Report()
+        self.role_copies = []           # (database dimension name, [cube dimension names]) given one table per role
+        if self.opt.get("role_playing") == "copy" and self.cube:
+            self.copy_role_playing_dimensions()
         self.tables = OrderedDict()
         self.relationships = []
         self.model_measure_names = UniqueNames()
@@ -297,6 +319,7 @@ class Generator:
         self.dim_attr_cols = defaultdict(dict)  # db dim id -> attr id -> visible column name
         self.dim_attr_keycols = defaultdict(dict)  # db dim id -> attr id -> hidden key column name
         self.dim_attr_valuecols = defaultdict(dict)  # db dim id -> attr id -> ValueColumn column name
+        self.date_copies = {}   # db dim id -> hidden copy of a date key for time functions (shifted_above_its_key)
         self.cube_dims = {d["id"]: d for d in self.cube["dimensions"]} if self.cube else {}
         self.fact_tables = {}           # dsv table id -> Table
         self.mg_table = {}              # measure group id -> Table
@@ -312,10 +335,52 @@ class Generator:
         self.translation_counts = 0
         self.role_playing = []
         self.reported_refs = set()
+        self.degenerate_refs = []   # reference dimensions whose intermediate is a degenerate (fact) dimension
+        self.degenerate_inactive = []   # their relationships no fact measure group uses: inactive, bridge via USERELATIONSHIP
         self.degenerate_done = set()
+        self.degenerate_facts = defaultdict(list)   # degenerate dimension id -> fact tables that carry its columns
         self.mg_grain_guards = defaultdict(list)   # measure group id -> [(table, column)] below granularity
         self.mg_rels = defaultdict(list)           # measure group id -> relationships on its filter paths
         self._userel_reported = set()
+        self._unrelated = {}
+        self.guard_unrelated = self.opt.get("role_playing") == "copy" or bool(self.opt.get("unrelated_guard"))
+
+    # ---------- role-playing: --role-playing copy
+    def copy_role_playing_dimensions(self):
+        """One table per cube dimension for a database dimension that several cube dimensions use (MD role-playing).
+
+        The IR is rewritten before generation: the first cube dimension keeps the database dimension, every other
+        one gets a deep copy with a new id, named after the cube dimension. Tables, keys, relationships, the MDX
+        mapping spec and the guards then follow without a special case. Degenerate dimensions have no table and are
+        left alone."""
+        import copy
+        cds = self.cube["dimensions"]
+        by_id = {c["id"]: c for c in cds}
+        degenerate = {by_id[md["cube_dimension"]]["dimension_id"] for g in self.cube["measure_groups"]
+                      for md in g["dimensions"] if md["type"] == "Degenerate" and md["cube_dimension"] in by_id}
+        roles = OrderedDict()
+        for cd in cds:
+            roles.setdefault(cd["dimension_id"], []).append(cd)
+        for dim_id, group in roles.items():
+            base = self.ir["dimensions"].get(dim_id)
+            if len(group) < 2 or base is None or dim_id in degenerate:
+                continue
+            for cd in group[1:]:
+                new = copy.deepcopy(base)
+                nid, n = f"{dim_id} ({cd['name']})", 1
+                while nid in self.ir["dimensions"]:
+                    n += 1
+                    nid = f"{dim_id} ({cd['name']}) {n}"
+                new["id"], new["name"], new["copy_of"] = nid, cd["name"], dim_id
+                self.ir["dimensions"][nid] = new
+                cd["dimension_id"] = nid
+            self.role_copies.append((base["name"], [cd["name"] for cd in group]))
+            self.report.add("dimension", base["name"], "role-playing dimension (copy per role)", "A", "converted",
+                            f"Database dimension '{base['name']}' is used by {len(group)} cube dimensions "
+                            f"[{', '.join(cd['name'] for cd in group)}]: one table per cube dimension "
+                            "(--role-playing copy). Each role has its own relationship and its own filter; a filter "
+                            "on one role no longer filters the others.",
+                            suggestion="Measure groups that do not use a role ignore it (REMOVEFILTERS), as MD does.")
 
     # ---------- DSV helpers
     def dsv_output_name(self, table_id, column_id):
@@ -375,10 +440,31 @@ class Generator:
         return ASSL_TO_TABULAR_TYPE.get(di["datatype"], "string")
 
     # ---------- entry
+    def report_mining_structures(self):
+        for ms in self.ir.get("mining_structures") or []:
+            models = ms.get("models") or []
+            algos = ", ".join(f"{m['name']} ({m['algorithm']})" if m.get("algorithm") else m["name"] for m in models)
+            detail = (f"Data mining structure with {len(models)} model(s)" + (f": {algos}" if algos else "")
+                      if not ms.get("unreadable") else "Data mining structure (file not readable)")
+            self.report.add("model", ms["name"], "data mining structure", "C", "skipped",
+                            detail + ". Tabular has no data mining; the structure is not converted.",
+                            suggestion="Rebuild the models outside Analysis Services (e.g. Python or Azure ML) "
+                                       "on the converted model or its source tables.")
+
+    def report_other_cubes(self):
+        others = [c["name"] for c in self.ir["cubes"] if c is not self.cube]
+        for name in others:
+            self.report.add("model", name, "cube", "C", "skipped",
+                            f"The project has {len(others) + 1} cubes; this run converts '{self.cube['name']}' only. "
+                            f"'{name}' is not converted.", suggestion=f"Run the conversion again with --cube \"{name}\".")
+
     def build(self):
+        self.report_mining_structures()
+        self.report_other_cubes()
         if self.cube is None:
             self.report.add("model", "-", "cube", "C", "skipped", "Project has no cube; only dimensions converted.")
         self.plan_dimensions()
+        self.plan_deferred_sorts()
         self.utility, self.utility_checks = {}, []
         candidates = {}
         if self.cube and self.opt.get("mdx_patterns"):
@@ -393,11 +479,13 @@ class Generator:
             self.plan_measures()
             self.plan_mdx_script()
             self.plan_kpis()
+            import apply_mdx_map
             if self.opt.get("mdx_patterns"):
-                import apply_mdx_map
                 apply_mdx_map.apply(self, fiscal_year_end=self.opt.get("fiscal_year_end"),
                                     time_shift=self.opt.get("time_shift"),
                                     current_member=self.opt.get("current_member"))
+            else:
+                apply_mdx_map.block_dependents(self)   # apply() ends with it; a reader of a placeholder is wrong too
             propagate_review(self)
             self.plan_perspectives()
             self.plan_actions()
@@ -540,6 +628,19 @@ class Generator:
                                  (att["custom_rollup_column"], "CustomRollupColumn"),
                                  (att["custom_rollup_properties_column"], "CustomRollupPropertiesColumn"),
                                  (att["value_column"], "ValueColumn")):
+                if label == "ValueColumn" and not extra and self.shifted_above_its_key(dim, att, t.columns[key_col]):
+                    # DATEADD and DATESYTD filter the date column; as the key it is below the grain of that measure
+                    # group, whose REMOVEFILTERS (or ISFILTERED) would then drop the shifted period (measured)
+                    c = t.add_column(Column(f"{att['name']} ValueColumn", "dateTime", hidden=True))
+                    c.sql = src.add(c.name, keys[0])
+                    c.is_key = True     # the table is a date table by this column: DATEADD clears the other ones
+                    self.dim_attr_valuecols[dim["id"]][att["id"]] = c.name
+                    self.date_copies[dim["id"]] = c.name
+                    self.report.add("dimension", f"{t.name}[{att['name']}]", "date column for time navigation", "B",
+                                    "converted", "A measure group joins this dimension above the date. Its measures ignore "
+                                    "or refuse a filter on the date key, so time functions use a hidden copy of it. A "
+                                    "year-to-date of these measures on a day shows the periods up to the current one; MD "
+                                    "adds the value of the period once per day.")
                 if extra:
                     e = bound_expr(extra)
                     if e:
@@ -600,6 +701,11 @@ class Generator:
                             f"UnknownMember={dim['unknown_member']}: Tabular shows unmatched fact rows under the blank member.")
         if dim.get("translations"):
             self.translation_counts += dim["translations"]
+        if dim.get("proactive_caching"):
+            self.report.add("dimension", t.name, "ProactiveCaching", "C", "manual",
+                            "Proactive caching is switched on for the dimension; Tabular refreshes on a schedule or "
+                            "via DirectQuery, not on source notification.",
+                            suggestion="Choose a refresh schedule, or DirectQuery / a hybrid table.")
         if dim.get("writeback") == "true":
             self.report.add("dimension", t.name, "Writeback", "C", "manual", "Dimension writeback has no Tabular equivalent.")
 
@@ -743,6 +849,7 @@ class Generator:
                      f"VAR prev = {'BLANK()' if i == 1 else dax_col(t.name, levels[-1][1])}\n"
                      f"RETURN IF(ISBLANK(k), prev, nm)")
             levels.append((lname, c.name))
+        self.pc_columns[(t.name, p["name"])] = [pk.name, path.name, depth.name, *(c for _, c in levels)]
         extras = ((p.get("unary_operator_column"), "Unary Operator"),
                   (p.get("custom_rollup_column"), "Custom Rollup")) if self.opt.get("mdx_patterns") else ()
         for di, label in extras:  # used by the account rollup of the mapping layer
@@ -790,7 +897,45 @@ class Generator:
                 parts.append("table:" + (p.get("table") or tid))
         return tuple(sorted(parts)) or ("table:" + tid,)
 
+    def split_writeback_partitions(self):
+        """Writeback partitions hold the delta rows MD writes for cell writeback; they are a table of their own, not
+        more rows of the fact table. Reading them as ordinary partitions would point them at the fact query and
+        double the facts, so they are taken out of the partition list and reported as a gap. The input IR is not
+        changed: `self.cube` becomes a copy whose affected measure groups carry the real partitions and the
+        writeback ones under `writeback_partitions`."""
+        pc_hint = ("Choose a refresh schedule, or DirectQuery / a hybrid table.")
+        if self.cube.get("proactive_caching"):
+            self.report.add("cube", self.cube["name"], "ProactiveCaching", "C", "manual",
+                            "Proactive caching is switched on for the cube; Tabular refreshes on a schedule or via "
+                            "DirectQuery, not on source notification.", suggestion=pc_hint)
+        groups = []
+        for g in self.cube["measure_groups"]:
+            wb = [p for p in g["partitions"] if p.get("type") == "Writeback"]
+            if wb:
+                g = dict(g, partitions=[p for p in g["partitions"] if p.get("type") != "Writeback"],
+                         writeback_partitions=wb)
+                names = ", ".join(f"'{p['name']}'" for p in wb)
+                self.report.add("measure group", g["name"], "Writeback", "C", "manual",
+                                f"Writeback partition(s) {names} not converted: Tabular has no writeback, and the "
+                                "partition is not part of the fact rows (reading it as a fact partition would "
+                                "double the facts). Writes made in the cube are not in the model.",
+                                suggestion="Redesign the write path outside the model (SQL table, Fabric warehouse, "
+                                           "planning app) and load it into the model by refresh.")
+            if g.get("proactive_caching"):
+                self.report.add("measure group", g["name"], "ProactiveCaching", "C", "manual",
+                                "Proactive caching is switched on for the measure group; Tabular refreshes on a "
+                                "schedule or via DirectQuery, not on source notification.", suggestion=pc_hint)
+            for p in g["partitions"]:
+                if p.get("proactive_caching"):
+                    self.report.add("measure group", g["name"], "ProactiveCaching", "C", "manual",
+                                    f"Partition '{p['name']}' has proactive caching switched on; Tabular refreshes "
+                                    "on a schedule or via DirectQuery, not on source notification.",
+                                    suggestion=pc_hint)
+            groups.append(g)
+        self.cube = dict(self.cube, measure_groups=groups)
+
     def plan_facts(self):
+        self.split_writeback_partitions()
         order = sorted(self.cube["measure_groups"], key=lambda g: -len(g["measures"]))
         for g in order:
             if g.get("is_linked"):
@@ -936,6 +1081,8 @@ class Generator:
                                 suggestion="Use USERELATIONSHIP in role-specific measures, or duplicate the table per role "
                                            "if users need to slice by several roles simultaneously.")
                 self.role_playing.append((ft_name, dt_name, [(r.origin, r) for r in rels]))
+        self.deactivate_unused_degenerate_references(seen_pairs)
+        self.report_degenerate_references()   # after the roles are decided: the note names only inactive roles
 
     def add_rel(self, rel):
         for r in self.relationships:
@@ -943,6 +1090,19 @@ class Generator:
                 return r
         self.relationships.append(rel)
         return rel
+
+    def shifted_above_its_key(self, dim, att, key_column):
+        """The key of a Time dimension is a date itself and a measure group joins the dimension at another attribute."""
+        if dim["type"] != "Time" or att["usage"] != "Key" or key_column.datatype != "dateTime" or not self.cube:
+            return False
+        for g in self.cube["measure_groups"]:
+            for md in g["dimensions"]:
+                cd = self.cube_dims.get(md["cube_dimension"])
+                if cd and cd["dimension_id"] == dim["id"]:
+                    gran = self.granularity(md)
+                    if gran and gran["attribute"] != att["id"]:
+                        return True
+        return False
 
     def granularity(self, md):
         gran = [a for a in md["attributes"] if a["type"] == "Granularity"]
@@ -1005,11 +1165,22 @@ class Generator:
         it = self.dim_tables.get(icd["dimension_id"])
         gran = self.granularity(md)
         iatt_id = md.get("intermediate_granularity_attribute")
-        if it is None or gran is None or idim is None:
+        label = f"{g['name']} x {cd['name']}"
+        if idim is None or gran is None:
+            self.report.add("dimension usage", label, "reference", "C", "skipped",
+                            f"Reference dimension '{cd['name']}' via '{icd['name']}': intermediate dimension or "
+                            "granularity attribute not found in the project.")
             return
         iatt = next((a for a in idim["attributes"] if a["id"] == iatt_id), None)
         ratt = next((a for a in dim["attributes"] if a["id"] == gran["attribute"]), None)
         if iatt is None or ratt is None:
+            self.report.add("dimension usage", label, "reference", "C", "skipped",
+                            f"Reference dimension '{cd['name']}' via '{icd['name']}': attribute "
+                            f"'{iatt_id if iatt is None else gran['attribute']}' not found.")
+            return
+        if it is None:
+            # the intermediate is a fact (degenerate) dimension: its attributes are columns of a fact table
+            self.degenerate_reference(g, cd, icd, idim, iatt, dim, dt, ratt)
             return
         icol = self.dim_attr_keycols[idim["id"]].get(iatt["id"])
         rcol = self.dim_attr_keycols[dim["id"]].get(ratt["id"])
@@ -1027,6 +1198,141 @@ class Generator:
             self.reported_refs.add(key)
             self.report.add("relationship", f"{it.name} -> {dt.name}", "reference dimension", "A", "converted",
                             f"Reference dimension '{cd['name']}' via '{icd['name']}' became a snowflake relationship.")
+
+    def degenerate_reference(self, g, cd, icd, idim, iatt, dim, dt, ratt):
+        """Reference dimension whose intermediate dimension is a degenerate (fact) dimension.
+
+        Found on the LA Crime cube: the bridge measure group reaches 9 dimensions through the degenerate dimension of
+        the fact. The generator used to return without a word. Now the join is made from the fact table column that
+        holds the intermediate attribute (the same relationship the fact table has anyway), and whether the measure
+        group's own table is connected to that fact table is checked once all relationships exist."""
+        ift = None
+        for g2 in self.cube["measure_groups"]:
+            dmd = next((x for x in g2["dimensions"] if x["cube_dimension"] == icd["id"] and x["type"] == "Degenerate"), None)
+            if dmd is not None:
+                ift = self.mg_table.get(g2["id"])
+                if ift is not None:
+                    self.add_degenerate_columns(ift, icd, idim, dmd)   # idempotent; order of measure groups is free
+                break
+        icol = None
+        kc = iatt["key_columns"]
+        if ift is not None and len(kc) == 1 and (kc[0].get("binding") or {}).get("kind") == "column":
+            b = kc[0]["binding"]   # the key column, not the name column that dim_attr_cols may hold
+            icol = self.fact_column(ift, b["table"], b["column"])
+        rcol = self.dim_attr_keycols[dim["id"]].get(ratt["id"])
+        label = f"{g['name']} x {cd['name']}"
+        if ift is None or icol is None or rcol is None:
+            self.report.add("dimension usage", label, "reference", "C", "skipped",
+                            f"Reference dimension '{cd['name']}' via '{icd['name']}': '{icd['name']}' has no table of "
+                            "its own and is not a degenerate dimension of a fact, or the key column of the intermediate "
+                            "attribute (single column) or of the dimension could not be resolved.")
+            return
+        rel = self.add_rel(Relationship(ift.name, icol, dt.name, rcol, many_to_many=ratt["usage"] != "Key",
+                                        origin=cd["name"]))
+        self.mg_rels[g["id"]].append(rel)
+        self.degenerate_refs.append((g, cd, icd, ift, dt, rel))
+
+    def deactivate_unused_degenerate_references(self, seen_pairs):
+        """A relationship that exists only because a bridge reaches a dimension through the degenerate dimension is new:
+        no Regular usage of a fact measure group makes it. MD treats that dimension as unrelated to the fact measure
+        group (IgnoreUnrelatedDimensions=true: the total on every member), so an active relationship would filter the
+        fact's own measures. It is made inactive; the bridge measures get it through USERELATIONSHIP
+        (mg_userelationships; it overrides an active relationship between the same two tables inside the measure).
+        Decided here, after all measure groups were read: their order is free.
+
+        Not with --role-playing copy: there the relationship stays active and the unrelated-dimension guard
+        (mg_unrelated_reaching) removes its filter from the fact measures. Row-level security does not propagate over a
+        relationship that is inactive in the model, even when a measure activates it, so a security filter on such a
+        table would be weaker than in MD."""
+        if self.opt.get("role_playing") == "copy":
+            return
+        degenerate = {(g["id"], id(rel)) for g, _cd, _icd, _ift, _dt, rel in self.degenerate_refs}
+        elsewhere = {id(r) for rels in seen_pairs.values() for r in rels}
+        for gid, rels in self.mg_rels.items():
+            elsewhere |= {id(r) for r in rels if (gid, id(r)) not in degenerate}
+        for g, cd, icd, ift, dt, rel in self.degenerate_refs:
+            if id(rel) in elsewhere or not rel.active or any(x is rel for x in self.degenerate_inactive):
+                continue
+            rel.active = False
+            self.degenerate_inactive.append(rel)
+
+    def userel_plan(self, g):
+        """[(relationship, state)] for the inactive relationships measure group `g` needs. State: `use` (activated by
+        USERELATIONSHIP), `sibling` (an active relationship between the same tables: left alone, as before; for a
+        relationship made inactive by deactivate_unused_degenerate_references only when `g` itself uses that sibling,
+        since USERELATIONSHIP would switch it off), `pair` (another role between the same tables is activated)."""
+        out, used = [], []
+        mine = self.mg_rels.get(g["id"], [])
+        for r in mine:
+            if r.active or any(x is r for x, _ in out):
+                continue
+            sibs = [o for o in self.relationships if o is not r and o.active and
+                    (o.from_table, o.to_table) == (r.from_table, r.to_table)]
+            degenerate = any(x is r for x in self.degenerate_inactive)
+            if sibs and (not degenerate or any(o is m for o in sibs for m in mine)):
+                out.append((r, "sibling"))
+            elif any(x.from_table == r.from_table and x.to_table == r.to_table for x in used):
+                out.append((r, "pair"))
+            else:
+                used.append(r)
+                out.append((r, "use"))
+        return out
+
+    def report_degenerate_references(self):
+        """One item per (measure group, fact table): the reference dimensions reach the measure group through it."""
+        groups = {}
+        for g, cd, icd, ift, dt, rel in self.degenerate_refs:
+            groups.setdefault((g["id"], ift.name), []).append((g, cd, icd, ift, dt, rel))
+        for (_gid, _ift_name), items in groups.items():
+            g, _, icd, ift = items[0][:4]
+            gt = self.mg_table.get(g["id"])
+            names = ", ".join(f"'{x[1]['name']}'" for x in items)
+            if gt is ift or self.tables_connected(gt, ift):
+                role_note = ""
+                shared = [x for x in items if not x[5].active and sum(
+                    1 for r in self.relationships if (r.from_table, r.to_table) == (x[5].from_table, x[5].to_table)) > 1]
+                if shared:
+                    role_note = (" " + ", ".join(f"'{x[1]['name']}'" for x in shared)
+                                 + " share one table with other roles of the same dimension; Tabular reaches only "
+                                   "the active role directly, the other roles need USERELATIONSHIP or "
+                                   "a copy of the table per role.")
+                inactive = [x for x in items if any(x[5] is r for r in self.degenerate_inactive)]
+                if inactive:
+                    state = {id(r): st for r, st in self.userel_plan(g)}
+                    ok = [x for x in inactive if state.get(id(x[5])) == "use"]
+                    role_note += (" Not used by any fact measure group (MD ignores them there), so the relationships of "
+                                  + ", ".join(f"'{x[1]['name']}'" for x in inactive)
+                                  + " are inactive; the measures of '" + (gt.name if gt else g['name'])
+                                  + "' activate " + ("them" if len(ok) == len(inactive) else
+                                                     ", ".join(f"'{x[1]['name']}'" for x in ok) or "none of them")
+                                  + " with USERELATIONSHIP"
+                                  + ("." if len(ok) == len(inactive) else
+                                     " (the others cannot be activated together with a role the group uses: see the "
+                                     "review items)."))
+                    role_note += (" A row-level security filter on one of these tables does not reach the measures "
+                                  "(security items).") if self.role_filters_on({x[5].to_table for x in inactive}) else ""
+                self.report.add("dimension usage", f"{g['name']} x reference dimensions via {icd['name']}",
+                                "reference dimension via fact dimension", "A", "converted",
+                                f"{len(items)} reference dimensions ({names}) of '{g['name']}' go through the "
+                                f"degenerate dimension '{icd['name']}' of '{ift.name}': served by the relationships "
+                                f"'{ift.name}' -> dimension tables, reached from '{gt.name if gt else g['name']}' over "
+                                f"its relationship to '{ift.name}'.{role_note}",
+                                suggestion="Verify the measure group by each of these dimensions (compare.py does).")
+            else:
+                self.report.add("dimension usage", f"{g['name']} x reference dimensions via {icd['name']}",
+                                "reference dimension via fact dimension", "C", "skipped",
+                                f"{len(items)} reference dimensions ({names}) of '{g['name']}' go through the "
+                                f"degenerate dimension '{icd['name']}' of '{ift.name}', but the table of "
+                                f"'{g['name']}' has no relationship to '{ift.name}': the measures of '{g['name']}' "
+                                "cannot be sliced by these dimensions.",
+                                suggestion=f"Relate '{g['name']}' to '{ift.name}' on the intermediate key.")
+
+    def tables_connected(self, gt, ift):
+        """A filter on a table reached from `ift` gets to `gt`: relationship gt -> ift, or bidirectional."""
+        if gt is None or ift is None:
+            return False
+        return any((r.from_table == gt.name and r.to_table == ift.name) or
+                   (r.both and {r.from_table, r.to_table} == {gt.name, ift.name}) for r in self.relationships)
 
     def many_to_many(self, g, ft, cd, dim, dt, md):
         bridge_mg = next((x for x in self.cube["measure_groups"] if x["id"] == md.get("bridge_measure_group")), None)
@@ -1082,6 +1388,7 @@ class Generator:
         if key in self.degenerate_done:
             return
         self.degenerate_done.add(key)
+        self.degenerate_facts[dim["id"]].append(ft)
         for att in dim["attributes"]:
             di = att["name_column"] or (att["key_columns"][0] if len(att["key_columns"]) == 1 else None)
             b = (di or {}).get("binding") or {}
@@ -1110,12 +1417,12 @@ class Generator:
             vcol = self.dim_attr_valuecols[dim["id"]].get(att["id"])
             for c in (col, kcol, vcol):
                 if c and t.columns[c].datatype == "dateTime":
-                    cands.append((0 if att["usage"] == "Key" else 1 if att["type"] == "Date" else 2, c))
+                    cands.append((0 if att["usage"] == "Key" else 1 if att["type"] == "Date" else 2, c != vcol, c))
         if cands:
             cands.sort()
-            self.date_column = (t.name, cands[0][1])
+            self.date_column = (t.name, cands[0][2])
             if cands[0][0] == 0:
-                t.columns[cands[0][1]].is_key = True
+                t.columns[cands[0][2]].is_key = True
         return self.date_column
 
     def base_measure_expr(self, t, m, g):
@@ -1232,12 +1539,13 @@ class Generator:
                 col = self.dim_attr_keycols[dim["id"]].get(att["id"])
                 if col:
                     v = km.group(1)
-                    lit = v if t.columns[col].datatype in NUMERIC and re.fullmatch(r"-?\d+", v) else '"' + v + '"'
+                    lit = v if t.columns[col].datatype in NUMERIC and re.fullmatch(r"-?\d+", v) else '"' + v.replace('"', '""') + '"'
                     flt = f"{dax_col(t.name, col)} = {lit}"
             elif nm:
                 col = self.dim_attr_cols[dim["id"]].get(att["id"])
                 if col:
-                    flt = f"{dax_col(t.name, col)} = \"{nm.group(1)}\""
+                    lit = nm.group(1).replace('"', '""')
+                    flt = f'{dax_col(t.name, col)} = "{lit}"'
             if flt:
                 out.append((dim["id"], t.name, dax_table(t.name), flt))
                 self.report.add("dimension", f"{t.name}[{att['name']}]", "DefaultMember", "B", "converted",
@@ -1253,21 +1561,29 @@ class Generator:
 
     def mg_userelationships(self, g):
         """USERELATIONSHIP for relationships the measure group needs but that had to be inactive
-        (ambiguous paths). Role-playing pairs with an active sibling are left alone."""
+        (ambiguous paths, or a reference through the degenerate dimension that no fact group uses). Role-playing
+        pairs with an active sibling are left alone."""
         out = []
-        for r in self.mg_rels.get(g["id"], []):
-            if r.active:
-                continue
-            if any(o.active and o.from_table == r.from_table and o.to_table == r.to_table for o in self.relationships):
-                continue
-            u = f"USERELATIONSHIP({dax_col(r.from_table, r.from_col)}, {dax_col(r.to_table, r.to_col)})"
-            if u not in out:
-                out.append(u)
+        for r, state in self.userel_plan(g):
+            if state == "use":
+                out.append(f"USERELATIONSHIP({dax_col(r.from_table, r.from_col)}, {dax_col(r.to_table, r.to_col)})")
+            elif (g["id"], r.name) not in self._userel_reported and (
+                    state == "pair" or any(x is r for x in self.degenerate_inactive)):
+                self._userel_reported.add((g["id"], r.name))
+                self.report.add("measure group", g["name"], "inactive relationship not activated", "B", "review",
+                                f"'{g['name']}' needs the role '{r.origin}' and another role between "
+                                f"'{r.from_table}' and '{r.to_table}', which one DAX measure cannot activate "
+                                "together (USERELATIONSHIP switches the active one off); the role that is active "
+                                "or activated first is used.",
+                                suggestion="Convert with --role-playing copy (one table per role).")
         if out and g["id"] not in self._userel_reported:
             self._userel_reported.add(g["id"])
+            why = ("ambiguous paths or not used by a fact measure group"
+                   if any(x is r for r, st in self.userel_plan(g) if st == "use" for x in self.degenerate_inactive)
+                   else "ambiguous paths")
             self.report.add("measure group", g["name"], "inactive relationship activated in measures", "A", "converted",
-                            "Relationships inactive because of ambiguous paths are activated inside this measure "
-                            "group's measures: " + "; ".join(out))
+                            f"Relationships inactive because of {why} are activated inside this measure group's "
+                            "measures: " + "; ".join(out))
         return out
 
     def mg_default_filters(self, g):
@@ -1279,12 +1595,98 @@ class Generator:
                 related.add(cd["dimension_id"])
         return [d for d in self.default_member_filters() if d[0] in related]
 
+    def mg_unrelated_reaching(self, g):
+        """Tables of dimensions that MD treats as unrelated to measure group `g` (IgnoreUnrelatedDimensions=true: the
+        dimension is ignored) but whose filter reaches the table of `g` over active relationships in Tabular: one-to-
+        many direction or bidirectional (e.g. a date role of the fact reaching the bridge through the fact table).
+        Only with --role-playing copy: with one table per role the tables are distinct, so the guard is exact. In the
+        default mode the roles share one table that is related, and the output stays as it was."""
+        if not self.guard_unrelated:
+            return []
+        if g["id"] in self._unrelated:
+            return self._unrelated[g["id"]]
+        gt = self.mg_table.get(g["id"])
+        related = set()
+        for md in g["dimensions"]:
+            cd = self.cube_dims.get(md["cube_dimension"])
+            if cd and md["type"] in ("Regular", "Reference", "ManyToMany") and cd["dimension_id"] in self.dim_tables:
+                related.add(self.dim_tables[cd["dimension_id"]].name)
+        # the relationships as the measures of THIS group see them: active ones, plus what its USERELATIONSHIPs
+        # switch on, minus the active ones they switch off (same pair of tables)
+        plan = [r for r, st in self.userel_plan(g) if st == "use"]
+        edges = defaultdict(set)    # table -> tables its filter reaches
+        for r in self.relationships:
+            on = (r.active or any(r is x for x in plan)) and not any(
+                x is not r and (x.from_table, x.to_table) == (r.from_table, r.to_table) for x in plan)
+            if on or any(r is x for x in plan):
+                edges[r.to_table].add(r.from_table)
+                if r.both:
+                    edges[r.from_table].add(r.to_table)
+        out = []
+        for t in self.dim_tables.values():
+            if gt is None or t.name in related or t is gt:
+                continue
+            seen, todo = {t.name}, [t.name]
+            while todo:
+                for n in edges[todo.pop()]:
+                    if n not in seen:
+                        seen.add(n)
+                        todo.append(n)
+            if gt.name in seen:
+                out.append(t.name)
+        self._unrelated[g["id"]] = out
+        if out:
+            self.report.add("measure group", g["name"], "unrelated dimensions reaching the table", "A", "converted",
+                            f"IgnoreUnrelatedDimensions=true: MD ignores the cube dimensions "
+                            f"[{', '.join(repr(x) for x in out)}] in '{g['name']}', but their filter reaches "
+                            f"'{gt.name}' over active relationships. The measures of '{g['name']}' remove the "
+                            "filters of these tables (REMOVEFILTERS, on the columns of a table that has relationships "
+                            "to other tables, so that the tables behind it keep their filters).")
+        return out
+
+    def mg_remove_calls(self, g):
+        """REMOVEFILTERS calls of the 'remove' guard: the columns below the granularity (one call), then one call per
+        unrelated table. REMOVEFILTERS(table) clears the whole expanded table, i.e. also the tables behind it (a table
+        that has relationships to other tables): there only its own columns are removed."""
+        below = [dax_col(t, c) for t, c in self.mg_grain_guards.get(g["id"], [])]
+        calls = [f"REMOVEFILTERS({', '.join(below)})"] if below else []
+        for name in self.mg_unrelated_reaching(g):
+            if any(r.from_table == name for r in self.relationships):
+                calls.append("REMOVEFILTERS(" + ", ".join(dax_col(name, c) for c in self.tables[name].columns) + ")")
+            else:
+                calls.append(f"REMOVEFILTERS({dax_table(name)})")
+        return calls
+
+    def role_filters_on(self, tables):
+        """Does a role of the original filter rows of one of these tables? (roles are planned after the measures, so
+        the answer comes from the IR: dimension or cube permissions with a set on an attribute of the table's dimension)"""
+        ids = {d for d, t in self.dim_tables.items() if t.name in tables}
+        for role_perm in self._permission_dims():
+            if role_perm in ids:
+                return True
+        return False
+
+    def _permission_dims(self):
+        """Database dimension ids that have an attribute permission with an allowed or denied set."""
+        out = set()
+        for dim in self.ir["dimensions"].values():
+            for p in dim["permissions"]:
+                if any(ap.get("allowed_set") or ap.get("denied_set") for ap in p["attribute_permissions"]):
+                    out.add(dim["id"])
+        for p in (self.cube or {}).get("permissions", []):
+            for dp in p["dimension_permissions"]:
+                cd = self.cube_dims.get(dp["cube_dimension"])
+                if cd and any(ap.get("allowed_set") or ap.get("denied_set") for ap in dp["attribute_permissions"]):
+                    out.add(cd["dimension_id"])
+        return out
+
     def mg_guard(self, g):
         """MD returns empty cells below granularity / for unrelated dimensions when
         IgnoreUnrelatedDimensions=false; returns (kind, [dax refs]) to reproduce it."""
         below = [dax_col(t, c) for t, c in self.mg_grain_guards.get(g["id"], [])]
         if g.get("ignore_unrelated_dimensions", True):
-            return ("remove", below) if below else (None, [])
+            refs = below + [dax_table(t) for t in self.mg_unrelated_reaching(g)]
+            return ("remove", refs) if refs else (None, [])
         related = set()
         for md in g["dimensions"]:
             cd = self.cube_dims.get(md["cube_dimension"])
@@ -1293,6 +1695,29 @@ class Generator:
         unrelated = [dax_table(t.name) for dim_id, t in self.dim_tables.items() if t.name not in related]
         refs = below + unrelated
         return ("blank", refs) if refs else (None, [])
+
+    def shifted_days(self, g):
+        """A time function leaves its period as a filter on the hidden date column (ValueColumn), not on the date the
+        blank guard tests: one day is refused there too. Not a period that ends within a member of the granularity: the
+        last quarter of a calendar that runs up to today looks the same and has a value in MD."""
+        out = []
+        for md in g["dimensions"]:
+            cd, gran = self.cube_dims.get(md["cube_dimension"]), self.granularity(md)
+            dim = self.ir["dimensions"].get(cd["dimension_id"]) if cd else None
+            t = self.dim_tables.get(cd["dimension_id"]) if cd else None
+            if not dim or t is None or gran is None or dim["type"] != "Time":
+                continue
+            key = next((a["id"] for a in dim["attributes"] if a["usage"] == "Key"), None)
+            date = self.dim_attr_valuecols[dim["id"]].get(key)
+            if not date or gran["attribute"] == key or not self.mg_grain_guards.get(g["id"]):
+                continue
+            date = dax_col(t.name, date)
+            out.append(f"(ISFILTERED({date}) && HASONEVALUE({date}))")
+            self.report.add("measure group", g["name"], "periods below the granularity under a time function", "B", "review",
+                            f"MD is empty below the granularity. The measures are empty there and for one shifted day, but "
+                            "a year-to-date on a day, or a shifted month in a measure group by quarter, shows the value "
+                            "of the whole period of the granularity.")
+        return out
 
     def measure_name_set(self):
         if not hasattr(self, "_mnames"):
@@ -1310,22 +1735,25 @@ class Generator:
             if t is None:
                 continue
             guard_kind, guard_refs = self.mg_guard(g)
-            if guard_kind:
+            n_reach = len(self._unrelated.get(g["id"], [])) if guard_kind == "remove" else 0
+            if guard_kind and len(guard_refs) > n_reach:
                 self.report.add("measure group", g["name"], "granularity / unrelated dimensions", "A", "converted",
                                 f"IgnoreUnrelatedDimensions={g.get('ignore_unrelated_dimensions', True)}: measures "
                                 + ("return BLANK() when filtered below grain or by unrelated tables"
                                    if guard_kind == "blank" else "ignore filters below the granularity attribute")
-                                + f" ({len(guard_refs)} columns/tables).")
+                                + f" ({len(guard_refs) - n_reach} columns/tables).")
             for m in g["measures"]:
                 expr, level, note = self.base_measure_expr(t, m, g)
                 if expr is None:
                     self.report.add("measure", m["name"], "base measure", level, "skipped", note)
                     continue
                 if guard_kind == "blank":
-                    cond = " || ".join(f"ISFILTERED({r})" for r in guard_refs)
+                    cond = " || ".join([f"ISFILTERED({r})" for r in guard_refs] + self.shifted_days(g))
                     expr = f"IF(\n    {cond},\n    BLANK(),\n    {expr}\n)"
                 elif guard_kind == "remove":
-                    expr = f"CALCULATE(\n    {expr},\n    REMOVEFILTERS({', '.join(guard_refs)})\n)"
+                    # REMOVEFILTERS takes columns or ONE table: a call per unrelated table
+                    calls = self.mg_remove_calls(g)
+                    expr = f"CALCULATE(\n    {expr},\n    " + ",\n    ".join(calls) + "\n)"
                 userel = self.mg_userelationships(g)
                 if userel:
                     expr = f"CALCULATE(\n    {expr},\n    " + ",\n    ".join(userel) + "\n)"
@@ -1357,14 +1785,30 @@ class Generator:
         names = [m.name for t in self.tables.values() for m in t.measures]
         names += list(self.measure_by_mdname.keys())
 
+        def degenerate_lookup(dim, attr_name):
+            """Attribute of a degenerate (fact) dimension: a column of its fact table. A member key such as
+            &[Night] compares with that column only when the column holds the key (no separate name column)."""
+            ft = self.degenerate_facts[dim["id"]][0]
+            att = next((a for a in dim["attributes"] if a["name"].lower() == attr_name.lower()), None)
+            col = self.dim_attr_cols.get(dim["id"], {}).get(att["id"]) if att else None
+            if col is None or col not in ft.columns or len(att["key_columns"]) != 1:
+                return None
+            kb = (att["key_columns"][0].get("binding") or {})
+            nb = ((att["name_column"] or {}).get("binding") or {})
+            if att["name_column"] is not None and nb != kb:
+                return None
+            return (ft.name, col, ft.columns[col].datatype in NUMERIC, "key")
+
         def attr_lookup(dim_name, attr_name):
             cd = next((c for c in self.cube_dims.values() if c["name"].lower() == dim_name.lower()), None)
             if cd is None:
                 return None
             dim = self.ir["dimensions"].get(cd["dimension_id"])
             t = self.dim_tables.get(cd["dimension_id"])
-            if dim is None or t is None:
-                return None
+            if dim is not None and t is None and len(self.degenerate_facts.get(dim["id"], [])) == 1:
+                return degenerate_lookup(dim, attr_name)
+            if dim is None or t is None or any(x[0] == t.name for x in self.pc_columns):
+                return None     # parent-child: what a member clears is another rule, see Translator.around_tree()
             att = next((a for a in dim["attributes"] if a["name"].lower() == attr_name.lower()), None)
             if att is None:
                 return None
@@ -1379,7 +1823,9 @@ class Generator:
             return t.name if t else None
 
         md = (self.cube.get("default_measure") or "").strip()
-        dm = mdx.unbracket(md.split(".")[-1]) if md else None
+        # a dot inside [..] is part of the name; so is a space in a name written without brackets
+        parts = [p for p in re.findall(r"\[(?:[^\]]|\]\])*\]|[^.\[\]]+", md) if p.strip()]
+        dm = mdx.unbracket(parts[-1]) if parts else None
         return mdx.TranslationContext(names, attr_lookup, dm, dim_lookup)
 
     def plan_mdx_script(self):
@@ -1454,7 +1900,7 @@ class Generator:
             status, level, reason = "placeholder", "B", e.reason
         if home is None:
             refs = re.findall(r"\[Measures\]\.\[((?:[^\]]|\]\])+)\]", s["expression"], re.I)
-            for r in refs:
+            for r in (x.replace("]]", "]") for x in refs):
                 if r in self.measure_by_mdname:
                     home = self.measure_by_mdname[r][0]
                     break
@@ -1536,7 +1982,8 @@ class Generator:
                         t, m = self.measure_by_mdname[nm]
                         members[t.name]["measures"].append(m.name)
             for cname in p["calculations"]:
-                nm = mdx.unbracket(cname.split("].[")[-1] if "].[" in cname else cname).rstrip("]")
+                tokens = re.findall(r"\[(?:[^\]]|\]\])*\]", cname)   # the name is the last [..], `]` in it is doubled
+                nm = mdx.unbracket(tokens[-1] if tokens else cname)
                 if nm in self.measure_by_mdname:
                     t, m = self.measure_by_mdname[nm]
                     members[t.name]["measures"].append(m.name)
@@ -1545,8 +1992,41 @@ class Generator:
                             f"{len(members)} tables; KPIs ({len(p['kpis'])}) and actions ({len(p['actions'])}) not carried.")
 
     def plan_actions(self):
+        import drillthrough
+        details = (self.ir.get("drillthrough") or {}).get(self.cube["id"], {})
+        known = {a["id"]: drillthrough.facts(self, a, details[a["id"]]) for a in self.cube["actions"]
+                 if "DrillThrough" in (a.get("kind") or "") and a["id"] in details}
         for a in self.cube["actions"]:
             kind = (a.get("kind") or "").replace("DrillThroughAction", "Drillthrough")
+            if "Drillthrough" in kind and a["id"] in details:
+                f = known[a["id"]]
+                # an action whose target cannot be read may cover any measure group: a rival of every one
+                rivals = [known[b["id"]] for b in self.cube["actions"] if b["id"] in known and (
+                    b["id"] == a["id"] or known[b["id"]]["measure_group"] == f["measure_group"]
+                    or not drillthrough.named_group(b))]
+                why = drillthrough.kept_back(self, a, f, rivals)
+                f["written"] = None if why else drillthrough.write(self, a, f)
+                f["not_written"] = why
+                f["limits"] = drillthrough.limit(self, f)
+                lost = [c for c in f["columns"] if "problem" in c]
+                text = "Drillthrough action: " + (f"{f['problem']}." if f["problem"] else
+                       f"rows of '{f['table']}' behind {len(f['measures'])} measures of '{f['measure_group']}', "
+                       f"{len(f['columns'])} columns" + (f", {len(lost)} without a DAX: " + "; ".join(
+                           f"{c['name']} ({c['problem']})" for c in lost) if lost else "") + ".")
+                text += "".join(f" Note: {n}." for n in f["notes"])
+                if f["written"]:
+                    text += (f" Written as {f['written']}. The pattern was compared with DRILLTHROUGH on a sample cube, "
+                             "not on your data (tools/compare_drillthrough.py).")
+                    status, suggestion = "converted", None
+                else:
+                    text += f" Not written: {why}."
+                    status = "manual"
+                    suggestion = ("detailRowsDefinition of the measures (compare it with tools/compare_drillthrough.py)"
+                                  + (f":\n```dax\n{f['expression']}\n```" if f["expression"] else "."))
+                text += f" {f['limits']}" if f["limits"] else ""
+                self.report.add("action", a["name"], kind, "B", status, text, original=a.get("condition"),
+                                suggestion=suggestion)["drillthrough"] = f
+                continue
             lvl = "B" if "Drillthrough" in kind else "C"
             self.report.add("action", a["name"], kind or "action", lvl, "manual",
                             "Actions are not part of the Tabular model (except drillthrough).",
@@ -1567,11 +2047,32 @@ class Generator:
         for dim in self.ir["dimensions"].values():
             for p in dim["permissions"]:
                 perms[p["role"]].append(("dimension", dim, p))
+        cube_readers = {p["role"] for p in (self.cube or {}).get("permissions", [])
+                        if (p.get("read") or "None") != "None"}
         for rid, rname in role_names.items():
             role = {"name": rname, "filters": defaultdict(list), "members": []}
             src_role = next(r for r in self.ir["roles"] if r["id"] == rid)
             role["members"] = src_role["members"]
+            db_perms = [p for scope, _, p in perms.get(rid, []) if scope == "database"]
+            if any(_is_true(p.get("administer")) for p in db_perms):
+                # MD: Administer on the database = full control, dimension and cell security do not apply to it
+                role["permission"] = "administrator"
+                self.report.add("security", rname, "Administer on the database", "A", "converted",
+                                "DatabasePermission Administer=true -> modelPermission administrator. Tabular "
+                                "administrators are not restricted by row filters either, so no filters are generated.")
+                if role["members"]:
+                    self.report.add("security", rname, "role members", "A", "manual",
+                                    f"{len(role['members'])} members not scripted (environment-specific): "
+                                    + ", ".join(role["members"][:5]))
+                self.roles.append(role)
+                continue
+            can_process = any(_is_true(p.get("process")) for p in db_perms)
             for scope, dim, p in perms.get(rid, []):
+                if scope in ("cube", "dimension") and _is_true(p.get("process")):
+                    self.report.add("security", rname, f"Process on a {scope} permission", "C", "manual",
+                                    f"Process=true on a {scope} permission has no Tabular equivalent (modelPermission "
+                                    "is per model, refresh is not per object) and is not carried over.",
+                                    suggestion="Give the role Process on the database if it may refresh the whole model.")
                 aps = []
                 if scope == "dimension":
                     aps = [(dim, ap) for ap in p["attribute_permissions"]]
@@ -1585,15 +2086,39 @@ class Generator:
                         self.report.add("security", rname, "cell security", "C", "manual",
                                         "Cell-level security has no Tabular equivalent.",
                                         original=json.dumps(p["cell_permissions"]),
-                                        suggestion="Object-level security (hide measures) or measure-level USERPRINCIPALNAME logic.")
+                                        suggestion="Tabular has no explicit measure security; a measure is secured only indirectly through object-level security on a column or table it references, or by measure-level USERPRINCIPALNAME logic.")
                 for d, ap in aps:
                     t = self.dim_tables.get(d["id"])
                     att = next((a for a in d["attributes"] if a["id"] == ap["attribute"]), None)
                     if t is None or att is None:
                         continue
+                    if ap.get("default_member"):
+                        role["incomplete"] = True
+                        self.report.add("security", f"{rname} / {t.name}", "DefaultMember in role", "C", "manual",
+                                        "A role-specific default member has no Tabular equivalent: the default of "
+                                        "the attribute is not changed for this role.", original=ap["default_member"],
+                                        suggestion="Report-level default (slicer / bookmark) or a measure that reads "
+                                                   "the intended member.")
+                    if not ap.get("allowed_set") and not ap.get("denied_set"):
+                        continue  # an attribute listed without sets restricts nothing (not a closed table)
                     expr = self.set_to_dax(t, d, att, ap.get("allowed_set"), ap.get("denied_set"))
                     both = ap.get("allowed_set") and ap.get("denied_set")
                     source = " / ".join(x for x in (ap.get("allowed_set"), ap.get("denied_set")) if x)
+                    if expr is None and ap.get("allowed_set") and not ap.get("denied_set"):
+                        dyn = self.dynamic_set_to_dax(t, d, att, ap["allowed_set"])
+                        if dyn:
+                            role["filters"][t.name].append(dyn[0])
+                            self.report.add("security", f"{rname} / {t.name}", "dimension data security (dynamic)",
+                                            "B", "review", dyn[1], original=source, suggestion=dyn[0])
+                            if ap.get("visual_totals") in ("true", "1"):
+                                self.report.add("security", f"{rname} / {t.name}", "VisualTotals", "C", "info",
+                                                "VisualTotals=true: Tabular RLS always shows visual totals "
+                                                "(filtered rows only).")
+                            else:
+                                self.report.add("security", f"{rname} / {t.name}", "VisualTotals=false", "C", "review",
+                                                "MD shows true totals for secured members; Tabular RLS totals include "
+                                                "only allowed rows. Behavior change.")
+                            continue
                     if expr and both:
                         role["filters"][t.name].append(expr)
                         self.report.add("security", f"{rname} / {t.name}", "AllowedSet and DeniedSet together", "B",
@@ -1621,15 +2146,202 @@ class Generator:
                         self.report.add("security", f"{rname} / {t.name}", "VisualTotals=false", "C", "review",
                                         "MD shows true totals for secured members; Tabular RLS totals include only "
                                         "allowed rows. Behavior change.")
+            reads = self.cube is None or rid in cube_readers
+            if can_process:
+                role["permission"] = "readRefresh" if reads else "refresh"
+                self.report.add("security", rname, "Process on the database", "A", "converted",
+                                "DatabasePermission Process=true -> modelPermission "
+                                + ("readRefresh (reads the cube and may refresh)." if reads
+                                   else "refresh (may refresh, reads no data), as the original role has no Read on the cube."))
+            elif not reads:
+                role["permission"] = "none"   # never more rights than the original: the role exists but reads nothing
+            if self.cube is not None and rid not in cube_readers:
+                self.report.add("security", rname, "role has no read access to this cube in the original", "C", "review",
+                                "The original gives this role no Read permission on the cube (no CubePermission with "
+                                "Read Allowed): the engine answers that the cube does not exist. The generated role "
+                                f"has modelPermission {role['permission']}, so it reads nothing in this model.",
+                                suggestion="Change modelPermission to read only if the access is meant to be widened.")
             if role.get("incomplete"):
                 self.report.add("security", rname, "role not equivalent to the original", "C", "review",
-                                "Part of this role (cell security or a set expression that could not be translated) "
+                                "Part of this role (cell security, a role default member or a set expression that could not be translated) "
                                 "is not enforced in Tabular. Do not deploy the role before the open rules are ported.")
             if role["members"]:
                 self.report.add("security", rname, "role members", "A", "manual",
                                 f"{len(role['members'])} members not scripted (environment-specific): "
                                 + ", ".join(role["members"][:5]))
             self.roles.append(role)
+        for rel in getattr(self, "degenerate_inactive", []):   # (tests build a bare Generator)
+            if self.role_filters_on({rel.to_table}):
+                self.report.add("security", rel.to_table, "row filter on a table behind an inactive relationship", "B",
+                                "review",
+                                f"'{rel.to_table}' has a row filter in a role, but its relationship to "
+                                f"'{rel.from_table}' is inactive (no fact measure group uses it) and only the bridge "
+                                "measures activate it with USERELATIONSHIP. Row-level security does not propagate over "
+                                "an inactive relationship, so the filter does not restrict these measures.",
+                                suggestion="Convert with --role-playing copy (the relationship stays active and the "
+                                           "fact measures remove its filter), or secure the fact table directly.")
+
+    # ---- dynamic allowed set: members that have a row in a bridge measure group for the current user
+    _NAME = r"(?:\[(?:[^\]]|\]\])+\]|[A-Za-z_][A-Za-z0-9_]*)"
+
+    @staticmethod
+    def _squeeze(s):
+        """Drops whitespace outside strings and brackets and comments, so that spelling differences do not matter."""
+        s = re.sub(r"/\*.*?\*/|//[^\n]*|--[^\n]*", " ", s or "", flags=re.S)
+        out, quote, br = [], None, False
+        for ch in s:
+            if quote:
+                out.append(ch)
+                quote = None if ch == quote else quote
+            elif br:
+                out.append(ch)
+                br = ch != "]"
+            elif ch in "\"'":
+                out.append(ch)
+                quote = ch
+            elif ch == "[":
+                out.append(ch)
+                br = True
+            elif not ch.isspace():
+                out.append(ch)
+        return "".join(out)
+
+    @staticmethod
+    def _unbracket(n):
+        return n[1:-1].replace("]]", "]") if n.startswith("[") else n
+
+    def dynamic_set_to_dax(self, t, dim, att, allowed):
+        """Row filter for the pattern "members of this attribute that have a row in a bridge measure group for the
+        user", or None. Returns (DAX, note). Recognised, whitespace and case insensitive:
+
+            NonEmpty(D.A.Members, (StrToMember("[U].[UA].[" + UserName() + "]"), [Measures].[BridgeCount]))
+            Exists(D.A.Members, StrToMember("[U].[UA].[" + UserName() + "]"), "Bridge measure group")
+
+        Anything that is not exactly this (other functions, a calculated measure, a measure that is not a row count,
+        a bridge that does not have exactly these two dimensions, related on their key attributes through active
+        single-direction relationships) gives None, so the caller keeps its placeholder. The filter is meant never to
+        let more through than the original: the user is found by the name column (unique by construction when the name
+        is the key; otherwise exactly one member must have the name), the bridge is a plain row count and the
+        relationships are the ones the converter built; collation differences between MD and the Tabular model are not
+        checked."""
+        s = self._squeeze(allowed)
+        if s.startswith("{") and s.endswith("}"):
+            s = s[1:-1]
+        m = self._match_set_pattern(s)
+        if m is None:
+            return None
+        set_dim, set_attr, user_dim, user_attr, measure_name, mg_name = m
+        if not self.cube or att["usage"] != "Key":
+            return None
+        pn = self._unbracket
+        if pn(set_attr).lower() != att["name"].lower():
+            return None
+        target_cd = self._cube_dim_by_name(pn(set_dim))
+        user_cd = self._cube_dim_by_name(pn(user_dim))
+        if target_cd is None or user_cd is None or target_cd["dimension_id"] != dim["id"]:
+            return None
+        udim = self.ir["dimensions"].get(user_cd["dimension_id"])
+        if udim is None or udim["id"] == dim["id"]:
+            return None
+        uatt = next((a for a in udim["attributes"] if a["name"].lower() == pn(user_attr).lower()), None)
+        if uatt is None or uatt["usage"] != "Key":
+            return None
+        ut = self.dim_tables.get(udim["id"])
+        ucol = self.dim_attr_cols[udim["id"]].get(uatt["id"])
+        if ut is None or ucol is None or ut.columns[ucol].datatype != "string":
+            return None
+        ukey = self.dim_attr_keycols[udim["id"]].get(uatt["id"])
+        if ukey is None:
+            return None
+        # name = key: the name is unique by construction. Name != key: the name can repeat (several members with the
+        # same name), and MD then takes ONE of them (measured: the first, i.e. the one with the lowest key in the
+        # source; engine behaviour that is not specified), so the filter looks the user up by name, requires exactly
+        # one such member and filters the bridge by the key relationship; with duplicates it lets nothing through.
+        name_is_key = ukey == ucol
+        # the bridge measure group: found by its measure (NonEmpty) or by its name (Exists)
+        cands = [g for g in self.cube["measure_groups"]
+                 if (mg_name is not None and g["name"].lower() == mg_name.lower())
+                 or (measure_name is not None and any(x["name"].lower() == measure_name.lower() for x in g["measures"]))]
+        if len(cands) != 1:
+            return None
+        g = cands[0]
+        if len(g["dimensions"]) != 2:
+            return None   # other dimensions would bring their default members or relationships into the MD tuple
+        if measure_name is not None:   # NonEmpty tests the measure: only a plain row count is the same as "has a row"
+            ms = [x for x in g["measures"] if x["name"].lower() == measure_name.lower()]
+            if len(ms) != 1 or ms[0]["aggregate_function"] != "Count" or ms[0].get("measure_expression") \
+                    or ((ms[0]["source"] or {}).get("binding") or {}).get("kind") != "row":
+                return None   # a sum or a count of a nullable column could skip rows that exist in MD
+        bt = self.mg_table.get(g["id"])
+        if bt is None:
+            return None
+        for cd, d, tab, a in ((target_cd, dim, t, att), (user_cd, udim, ut, uatt)):
+            usage = [md for md in g["dimensions"] if md["cube_dimension"] == cd["id"]]
+            if len(usage) != 1 or usage[0]["type"] != "Regular":
+                return None
+            gran = self.granularity(usage[0])
+            if gran is None or gran["attribute"] != a["id"]:
+                return None
+            keycol = self.dim_attr_keycols[d["id"]].get(a["id"])
+            rels = [r for r in self.relationships if r.from_table == bt.name and r.to_table == tab.name]
+            if len(rels) != 1:
+                return None
+            r = rels[0]
+            if not r.active or r.both or r.many_to_many or r.to_col != keycol or r.origin != cd["name"]:
+                return None
+        # a case-sensitive MD collation would not find "Anna" for "anna" while the Tabular comparison does
+        if "_cs" in ((self.ir.get("database") or {}).get("collation") or "").lower():
+            return None
+        fn = self.opt.get("security_user_function") or "USERPRINCIPALNAME()"
+        by_name = f"{dax_col(ut.name, ucol)} = u"
+        expr = f"CALCULATE(COUNTROWS({dax_table(bt.name)}), {by_name}) > 0"
+        if not name_is_key:
+            # counted over ALL() as a table function, outside any filter context: neither the secured row (context
+            # transition) nor a cross filter through a bidirectional relationship can narrow duplicates down to one
+            expr = (f"IF(COUNTROWS(FILTER(ALL({dax_table(ut.name)}), {by_name})) = 1, "
+                    f"{expr}, FALSE())")
+        # DAX treats BLANK() = "" as true: an empty user name must not match users with an empty or missing name
+        expr = f"VAR u = {fn} RETURN IF(LEN(u) = 0, FALSE(), {expr})"
+        note = (f"The dynamic allowed set (members with a row in '{g['name']}' for the user) became a row filter that "
+                f"looks the user up in {dax_table(bt.name)} through {dax_table(ut.name)}. It is equivalent when the "
+                f"values of {dax_col(ut.name, ucol)} have the form that {fn} returns for the signed-in user (MD "
+                "UserName() is DOMAIN\\user; USERPRINCIPALNAME() is the UPN, USERNAME() is DOMAIN\\user on an on-premises "
+                "engine). If the form differs the role returns no rows. An empty user name matches nobody. Role members are not scripted. "
+                "Condition: MD ignores trailing blanks when it compares names (Trimming=Right), the DAX comparison does not "
+                "trim; a case-sensitive database collation is not converted.")
+        if not name_is_key:
+            note += (f" The user attribute '{uatt['name']}' has a key column other than its name column: the user is found "
+                     f"by the name ({dax_col(ut.name, ucol)}) and the bridge is filtered through the key relationship. "
+                     "Equivalent while the user names are unique. If a name belongs to several members MD takes one "
+                     "of them (measured: the one with the lowest key; not a documented rule) and this filter lets "
+                     "nothing through instead of guessing. Holds for USERPRINCIPALNAME() and USERNAME() and a case-insensitive collation.")
+        return expr, note
+
+    def _cube_dim_by_name(self, name):
+        hit = [cd for cd in self.cube_dims.values() if cd["name"].lower() == name.lower()]
+        return hit[0] if len(hit) == 1 else None
+
+    def _match_set_pattern(self, s):
+        """(set dim, set attr, user dim, user attr, measure or None, measure group or None) of the two patterns."""
+        nm = self._NAME
+        user = (r"StrToMember\((?P<q>['\"])(?P<prefix>.*?)(?P=q)\+UserName\(\)\+(?P=q)(?P<suffix>.*?)(?P=q)\)")
+        mem = rf"(?P<m>\[Measures\]\.{nm}|Measures\.{nm})"
+        setref = rf"(?P<d>{nm})\.(?P<a>{nm})\.Members"
+        pats = [rf"NonEmpty\({setref},\({user},{mem}\)\)", rf"NonEmpty\({setref},\({mem},{user}\)\)",
+                rf"Exists\({setref},{user},(?P<mg>(?P<q2>['\"]).*?(?P=q2))\)"]
+        for pat in pats:
+            m = re.fullmatch(pat, s, re.I)
+            if not m:
+                continue
+            pm = re.fullmatch(rf"(?P<d>{nm})\.(?P<a>{nm})\.\[", m.group("prefix"))
+            if not pm or m.group("suffix") != "]":
+                return None
+            mname = m.group("m") if "m" in m.groupdict() and m.group("m") else None
+            if mname:
+                mname = self._unbracket(re.sub(r"^\[?Measures\]?\.", "", mname, flags=re.I))
+            mg = m.group("mg")[1:-1] if m.groupdict().get("mg") else None
+            return m.group("d"), m.group("a"), pm.group("d"), pm.group("a"), mname, mg
+        return None
 
     def set_to_dax(self, t, dim, att, allowed, denied):
         def members(s):
@@ -1718,14 +2430,9 @@ class Generator:
             else:
                 accepted = trial
 
-    def plan_misc(self):
-        for cd in self.cube_dims.values():
-            if cd.get("translations"):
-                self.translation_counts += cd["translations"]
-        if self.translation_counts:
-            self.report.add("model", "-", "translations", "B", "manual",
-                            f"{self.translation_counts} caption translations found; not generated in v1.",
-                            suggestion="Generate cultures/*.tmdl (linguisticMetadata + translations) from IR.")
+    def plan_deferred_sorts(self):
+        """Sort columns of attributes ordered by another attribute, once every dimension column exists. Before the MDX
+        script: an expression that clears the attribute has to clear its sort column too."""
         for d, t, vis, att in self.deferred_sorts:
             col = (self.dim_attr_keycols if att["order_by"] == "AttributeKey" else self.dim_attr_cols)[d["id"]].get(att["order_by_attribute"])
             if col and col != vis.name:
@@ -1735,6 +2442,15 @@ class Generator:
                 sc.sort_base = t.columns[col].sql
                 vis.sort_by = sc.name
                 self.pending_sort_checks.append((t.name, vis.name, sc.name))
+
+    def plan_misc(self):
+        for cd in self.cube_dims.values():
+            if cd.get("translations"):
+                self.translation_counts += cd["translations"]
+        if self.translation_counts:
+            self.report.add("model", "-", "translations", "B", "manual",
+                            f"{self.translation_counts} caption translations found; not generated in v1.",
+                            suggestion="Generate cultures/*.tmdl (linguisticMetadata + translations) from IR.")
         self.sort_ragged_levels()
         self.date_ref()
         if self.target == "pbi":

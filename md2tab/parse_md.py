@@ -222,6 +222,8 @@ def parse_permission_list(parent, list_name, item_name):
             "allowed_row_set": text(p, "AllowedRowsExpression"),
             "attribute_permissions": [], "dimension_permissions": [], "cell_permissions": [],
         }
+        if child(p, "Administer") is not None:   # only present on database permissions; kept out otherwise so
+            perm["administer"] = text(p, "Administer")   # that the IR (and its fingerprint) of other projects stays
         for ap in children(child(p, "AttributePermissions"), "AttributePermission"):
             perm["attribute_permissions"].append({
                 "attribute": text(ap, "AttributeID"),
@@ -248,6 +250,12 @@ def parse_permission_list(parent, list_name, item_name):
     return out
 
 
+def proactive_enabled(el):
+    """True when the object carries a ProactiveCaching element that is switched on (Enabled=true)."""
+    pc = child(el, "ProactiveCaching")
+    return pc is not None and (text(pc, "Enabled", "false") or "").lower() == "true"
+
+
 def parse_dim(path):
     r = parse_xml(path)
     dim = {
@@ -262,6 +270,7 @@ def parse_dim(path):
         "dsv": text(child(r, "Source"), "DataSourceViewID"),
         "storage_mode": text(r, "StorageMode"),
         "writeback": text(r, "WriteEnabled"),
+        "proactive_caching": proactive_enabled(r),
         "translations": count_translations(r),
         "attributes": [],
         "hierarchies": [],
@@ -338,6 +347,7 @@ def parse_cube(path):
         "file": os.path.basename(path),
         "default_measure": text(r, "DefaultMeasure"),
         "translations": count_translations(r),
+        "proactive_caching": proactive_enabled(r),
         "dimensions": [],
         "measure_groups": [],
         "mdx_script": "",
@@ -378,6 +388,7 @@ def parse_cube(path):
             "is_linked": xsi_type(child(mg, "Source") or ET.Element("x")) is not None and
                          "Linked" in (xsi_type(child(mg, "Source")) or ""),
             "translations": count_translations(mg),
+            "proactive_caching": proactive_enabled(mg),
             "measures": [],
             "dimensions": [],
             "partitions": [],
@@ -478,7 +489,28 @@ def parse_cube(path):
             "default": text(a, "Default"),
             "drillthrough_columns": len(list(children(child(a, "Columns"), "Column"))),
         })
+    cube["drillthrough"] = parse_drillthrough(r)     # parse_project moves it beside the cubes
     return cube
+
+
+def parse_drillthrough(root):
+    """{action ID: {"maximum_rows", "columns"}} of the drillthrough actions of a cube."""
+    out = {}
+    for a in children(child(root, "Actions"), "Action"):
+        if xsi_type(a) != "DrillThroughAction":
+            continue
+        cols = []
+        for c in children(child(a, "Columns"), "Column"):
+            kind = xsi_type(c) or ""
+            if kind.endswith("MeasureBinding"):
+                cols.append({"kind": "measure", "measure": text(c, "MeasureID")})
+            elif kind.endswith("CubeAttributeBinding"):
+                cols.append({"kind": "attribute", "cube_dimension": text(c, "CubeDimensionID"),
+                             "attribute": text(c, "AttributeID")})
+            else:
+                cols.append({"kind": "unknown", "text": kind})
+        out[text(a, "ID")] = {"maximum_rows": text(a, "MaximumRows"), "columns": cols}
+    return out
 
 
 def parse_partitions(path, cube):
@@ -499,6 +531,9 @@ def parse_partitions(path, cube):
                 "query": text(src, "QueryDefinition"),
                 "storage_mode": text(p, "StorageMode"),
                 "slice": text(p, "Slice"),
+                "type": text(p, "Type", "Data"),
+                "db_table": text(src, "DbTableName"),
+                "proactive_caching": proactive_enabled(p),
             })
         g["aggregation_designs"] += len(children(child(mg, "AggregationDesigns"), "AggregationDesign"))
 
@@ -536,16 +571,35 @@ def project_items(dwproj):
     for el in root.iter():
         if el.tag.rsplit("}", 1)[-1] == "FullPath" and el.text:
             names.add(os.path.basename(el.text.strip().replace("\\", "/")).lower())
-    if not any(n.endswith((".cube", ".dim", ".dsv")) for n in names):
+    if not any(n.endswith((".cube", ".dim", ".dsv", ".dmm")) for n in names):
         return None
     return names
 
 
-def resolve_project_folder(path):
-    """Return the folder that holds the project files (.dwproj, .dsv, .cube, .dim).
+_SKIP_DIRS = {"backup", "backups", "bin", "obj", ".git", "node_modules"}
+_MAX_DEPTH = 6   # folders below the given path that are searched for .dwproj files
 
-    Accepts the project folder itself, a path to a .dwproj file, or a solution folder with
-    exactly one project below it. Raises ValueError with the candidates otherwise.
+
+def _project_folders_below(path):
+    """Folders (up to _MAX_DEPTH levels down) that hold a .dwproj; backup and build folders are not searched."""
+    found = []
+    path = os.path.normpath(os.path.abspath(path))
+    for root, dirs, files in os.walk(path):
+        dirs[:] = sorted(d for d in dirs if d.lower() not in _SKIP_DIRS)
+        rel = os.path.relpath(root, path)
+        if rel != "." and rel.count(os.sep) + 1 >= _MAX_DEPTH:
+            dirs[:] = []
+        if any(f.lower().endswith(".dwproj") for f in files):
+            found.append(root)
+    return sorted(found)
+
+
+def resolve_project_folder(path):
+    """Return the folder that holds the project files (.dwproj, .dsv, .cube, .dim, .dmm).
+
+    Accepts the project folder itself, a path to a .dwproj file, or a repository / solution folder with
+    exactly one project somewhere below it (up to six levels; backup and build folders are not searched).
+    Raises ValueError with the candidates otherwise.
     """
     if os.path.isfile(path) and path.lower().endswith(".dwproj"):
         return os.path.dirname(os.path.abspath(path))
@@ -553,18 +607,29 @@ def resolve_project_folder(path):
         path = os.path.dirname(os.path.abspath(path))
     if not os.path.isdir(path):
         raise ValueError(f"project folder not found: {path}")
-    if any(glob.glob(os.path.join(glob.escape(path), f"*.{ext}")) for ext in ("dwproj", "dsv", "cube", "dim")):
+    if any(glob.glob(os.path.join(glob.escape(path), f"*.{ext}")) for ext in ("dwproj", "dsv", "cube", "dim", "dmm")):
         return path
-    base = glob.escape(path)
-    below = sorted({os.path.dirname(f) for depth in ("*", os.path.join("*", "*"))  # solution layouts: 1-2 levels
-                    for f in glob.glob(os.path.join(base, depth, "*.dwproj"))})
+    below = _project_folders_below(path)
     if len(below) == 1:
         print(f"NOTE: no project files in {path}; using the project folder {below[0]}", file=sys.stderr)
         return below[0]
     if below:
         raise ValueError(f"{path} holds {len(below)} Multidimensional projects; pass one of them:\n  "
                          + "\n  ".join(below))
-    raise ValueError(f"no Multidimensional project (.dwproj, .dsv, .cube, .dim) in {path}")
+    raise ValueError(f"no Multidimensional project (.dwproj, .dsv, .cube, .dim, .dmm) in {path}")
+
+
+def parse_mining_structure(path):
+    """Name, models and algorithms of a data mining structure (.dmm). Never raises: an unreadable file is
+    still listed by its file name, so the report can say what was skipped."""
+    fallback = os.path.splitext(os.path.basename(path))[0]
+    try:
+        r = parse_xml(path)
+    except (ET.ParseError, OSError, ValueError):
+        return {"name": fallback, "models": [], "unreadable": True}
+    models = [{"name": text(m, "Name") or "?", "algorithm": text(m, "Algorithm")}
+              for m in children(child(r, "MiningModels"), "MiningModel")]
+    return {"name": text(r, "Name") or fallback, "models": models}
 
 
 def parse_project(folder):
@@ -614,6 +679,15 @@ def parse_project(folder):
         if os.path.exists(pf):
             parse_partitions(pf, c)
         proj["cubes"].append(c)
+    # beside the cubes and only when there are any: it feeds report items, the fingerprint leaves it out
+    drill = {c["id"]: c.pop("drillthrough") for c in proj["cubes"] if "drillthrough" in c}
+    if any(drill.values()):
+        proj["drillthrough"] = {k: v for k, v in drill.items() if v}
+    # data mining structures have no Tabular counterpart; listed so the generator can report them.
+    # The key exists only when the project has any, so fingerprints of other projects do not change.
+    mining = [parse_mining_structure(f) for f in files("dmm")]
+    if mining:
+        proj["mining_structures"] = mining
     return proj
 
 

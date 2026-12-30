@@ -15,16 +15,12 @@ import sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import tom  # noqa: E402
+from tom import port  # noqa: E402
 
 NOW_YEAR = re.compile(r'FORMAT\s*\(\s*(?:DATEADD\s*\(\s*"y"\s*,\s*-1\s*,\s*NOW\s*\(\s*\)\s*\)|NOW\s*\(\s*\))\s*,\s*"yyyy"\s*\)',
                       re.I)
 MEASURE = re.compile(r"^\tmeasure ('(?:[^']|'')+'|\S+) = (?:```\n(.*?)\n\s*```|(.*?))\n(.*?)(?=^\tmeasure |^\tcolumn |\Z)",
                      re.S | re.M)
-
-
-def port(folder):
-    with open(os.path.join(ROOT, "data", folder, "port.txt"), encoding="utf-8-sig") as f:
-        return "localhost:" + f.read().strip()
 
 
 def measures():

@@ -1,0 +1,51 @@
+KPI goals of Adventure Works Enterprise that ask for themselves a year back, 2026-12-29 (private engines, fresh databases)
+
+The goals of [Revenue] and [Internet Revenue]: IsEmpty(ParallelPeriod([Fiscal Year], 1, CurrentMember)) ? [Sales] : k * ([Sales], <year back>).
+The guard names no measure, so MD asks for the goal itself a year back (kpi-trend-2026-12-28.txt):
+  G(y) = S(y) when G(y-1) is empty, else k * S(y-1).
+
+The rule suggested first, "the goal is empty where the sales are", is wrong when the data have a gap: sales, a year without, sales again.
+The goal of the year without is k * sales, so the goal of the third year is k * nothing = empty, not its sales.
+MD against three readings of the guard, computed from the cube's own cells ([Internet Sales Amount], goal as a query member):
+                                             rows    period exists   sales are empty   recursion
+  city x fiscal year                         5 870             291                10           0
+  city x fiscal quarter                     21 132           1 076               116           0
+  city x month                              70 440           2 895                17           0
+  whole cube, subcategory, product, promotion (year, quarter, month): 0 wrong for the last two; [Sales Amount] by reseller: the same.
+
+Converted (goal_is_empty() in md2tab/mdx_map.py): the measure looks at S in every year back to the start of the calendar. Two years
+in a row that both have data, or both have none, or the end of the calendar settle the goal there; each year with data between
+that one and y-1 turns the answer around. A unit test compares the rule with the recursion for all patterns of 0 to 8 years.
+
+tools/validate_kpi_trend.py --part goal, KPIGoal() on the cube against the converted goal, levels Fiscal Year / Semester / Quarter / Month,
+Calendar Year / Quarter. Before: "not translated: ['Internet Revenue', 'Revenue']". Now, --time-shift positional (hierarchy order):
+  whole cube                         234 rows x 2 goals: 0 cells differ
+  --by Product.Subcategory         8 658 rows x 2 goals: 0
+  --by Product.Product            99 918 rows x 2 goals: 0 (77 names under several keys left out)
+  --by Reseller.Reseller         163 098 rows x 2 goals: 0 (2 names left out)
+  --by Customer.City             127 062 rows, Internet Revenue: 0 (19 names left out). Revenue: 27 839 differ, not because of the goal:
+                                 [Sales Amount] itself differs for 299 of 587 cities. Its measure group has no customer; MD repeats
+                                 the total, the model shows nothing in cities without internet sales. As before this change.
+  the same goal written on [Date].[Calendar] and on [Date].[Fiscal], every level to the month, alone and x city: 0
+  3 652 days, both hierarchies, both measures: 0
+  one or two fiscal years in the slicer (7 cases): equal, two existing years give an empty goal in MD and here
+The other KPIs of the tool differ as before (Return on Assets and Growth in Customer Base: text next to numbers; Channel Revenue: the
+quota SCOPE is not converted).
+
+--time-shift dateadd (default): Calendar hierarchy 0 cells on year to month, alone and x city; 1 of 3 652 days (February 29; Fiscal: 366 days, the shifted value differs too).
+Fiscal hierarchy: 20 of 184 cells per goal; the shifted value itself differs in all of them. 19 lie in FY 2011 and FY 2012: DimDate labels
+January to June 2011 as FY 2010. The other is the year FY 2014, which has 184 days in the calendar: DATEADD takes the same half of FY 2013,
+MD the whole year. x city (108 008 rows, the 19 names left out of the comparison included) 2 265 differ; in 725 of them the shifted value agrees and the guard alone decides otherwise,
+because the years before are found by dates too.
+
+Status and trend of the two KPIs, positional: trend 0 of 468 cells differ, status 1 of 468: Revenue on CY 2012, value / goal = 1, KPIStatus()
+gives 1 ("> 1"), the same comparison as a query member gives 0, as the model does (rounding of the sums in MD).
+
+Regression, model converted with the defaults: compare.py 3 463 pass, 0 fail; validate_patterns.py 80 checks, 60 exact, 20 explained.
+The TMDL changes only by the two KPIs and their goal measures.
+
+Cost: the goal reads its measure once per year of the calendar and cell (10 here); by day with position columns defined in the query 76 s.
+
+Refused as before: any other shape (another index, a quarter or PrevMember, an expression around the goal, a factor 0), a measure
+that is not a plain sum, one the script assigns, in a SCOPE or outside, by name or in a target that names no measure or all of them (Measures.Members).
+Not measured: --current-member grouping, a measure whose rows are all NULL (MD: 0 or empty by NullProcessing, DAX: blank).

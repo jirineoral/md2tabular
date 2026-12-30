@@ -1,0 +1,64 @@
+Detail rows written by the converter against DRILLTHROUGH of the cube, 2026-12-28, private engines on SQL Server
+2025 binaries over LocalDB, empty data folder. tools/compare_drillthrough.py; compared: number of rows, every column,
+whole rows without their order. No expression was added or edited by hand.
+
+WHAT IS WRITTEN (final rules)
+The action is the only one or the only default one of its measure group (an action with an unreadable target is a rival
+on every group), has no condition, no measure with a MeasureExpression among its columns, only many-to-many columns
+without a DAX, no USERELATIONSHIP / REMOVEFILTERS on the measures, aggregations Sum / Count / None / ByAccount only, no
+note, every Regular / Reference dimension of the group related in the model, every many-to-many one through active
+relationships of its bridge to the fact table and to the dimension, and on a shared fact table an
+active relationship of the group to every dimension it uses and no filtering dimension it does not use.
+  Adventure Works Enterprise: Finance Details only. Reseller, Internet and Sales Summary Details are NOT written: their
+    columns have measures with a MeasureExpression (see DIFFERENT). Same with --role-playing copy.
+  Adventure Works Standard: Reseller, Internet, Sales Summary Details.
+  Tutorial Lessons 8, 9, 10: the one action.
+
+The comparisons below were run before the final rules, on models that also had the Enterprise expressions of Reseller,
+Internet and Sales Summary. What the final rules changed is which actions are written, not the expressions; the engines were
+not run again after it.
+
+EQUAL (0 differences)
+  Adventure Works Enterprise, roles merged: total; Date CY 2012; Bikes in Canada; Scenario Budget; Sales Reason Price;
+    Sales Reason Price in CY 2012; Reseller business type Warehouse; Customer country France; Promotion type Volume
+    Discount; Employee title Sales Representative; CY 2013 and Scenario Actual  (all 4 actions);
+    accounts 50 and 58  (all 4 actions; on Finance the DAX filter of a parent-child member is
+    FILTER(ALL('Account'), PATHCONTAINS('Account'[Accounts Path], 50)), 662 and 11 715 rows).
+    Destination Currency Euro: Finance Details only (5 609 rows).
+  Enterprise, --role-playing copy: total; Ship Date CY 2012; Delivery Date CY 2013 with Date CY 2012  (all 4 actions).
+  Standard: total; CY 2012; Bikes in Canada  (3 actions).
+  Tutorial Lesson 10: total; Date CY 2012; Product Line Mountain  (1 action, 5 columns; it has no measure among them,
+    the tool now takes the measure it runs for the MDX cell).
+  gap_check.py --gap drillthrough --strict: exit 0 on the four converted folders.
+
+DIFFERENT
+  Destination Currency Euro, Reseller, Internet and Sales Summary Details: the same rows, but MD returns the money
+    columns converted by the MeasureExpression. The converter does not convert the currency conversion, so the
+    measures of the model show the unconverted amounts as well. Said in the report item.
+    These three are no longer written.
+  A many-to-many column through a bridge multiplies the rows in MD: Internet Details returns 64 515 rows with the Sales
+    Reason column and 60 398 without it (with Destination Currency Code: 60 398). The comparisons above leave the column
+    out on both sides; the written rows list each fact row once. Said in the report item, repeated by gap_check.py, and compare_drillthrough.py
+    warns about it.
+
+A CONDITION on an action (Internet Details, Calendar Year is 2012), MD only:
+  the action is listed (MDSCHEMA_ACTIONS) on a cell of 2012 and not on a cell of 2013; DRILLTHROUGH returns rows on both,
+  with RETURN and without it (without RETURN it takes the columns of the default action although the condition is false).
+  So the condition only controls what the client offers. A detail rows expression has none: such an action stays a
+  proposal.
+
+A COUNT MEASURE as a column, MD only:
+  row count (Internet and Reseller Transaction Count): 1 on every row, the cell total is the number of rows;
+  count of a column that is empty on every row (CarrierTrackingNumber of Internet Sales, added for the test): 0 on every
+    row, cell total 0.
+  The converter still writes no DAX for a Count column, so such an action stays a proposal.
+  Unexplained: with the row count added to the default action of Reseller Sales AND a second action on the same measure
+  group (and the Internet changes above), every measure column of DRILLTHROUGH on Reseller Sales came back empty (cells
+  and attribute columns right), twice. With only one of the two changes to Reseller Sales the values were there.
+
+Two actions on one measure group (MD only): DRILLTHROUGH without RETURN returns the columns of the default one.
+
+Not measured: a measure group with USERELATIONSHIP / REMOVEFILTERS in its measures, Min / Max / semi-additive /
+distinct count measure groups, a dimension joined above its key, roles and object-level security on the columns of the
+detail rows, Excel double-click itself (DETAILROWS was run instead), --target pbi (same expression, not deployed),
+Tutorial Lessons 8 and 9 (converted and written, not deployed).

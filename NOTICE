@@ -43,4 +43,5 @@ and keeps its attribution.
 
 Tested but not included (download them yourself): WideWorldImporters Multidimensional
 (github.com/microsoft/sql-server-samples, MIT) and the Packt Sales cube ("Adv Works - DW") from a Packt book
-sample repository.
+sample repository (MIT, Copyright (c) 2019 Packt). One role expression of that cube is quoted in
+tests/test_security_roles_equivalent.py.

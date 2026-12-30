@@ -1,13 +1,18 @@
 # Start a private, user-mode Analysis Services (Tabular) engine for testing - no admin rights, no service.
 # Uses the msmdsrv.exe binary of the local SQL Server 2025 AS install
-# with its own config/data folders under data\as. Connect with: Data Source=localhost:<Port>
+# with its own config/data folders under data\as (tabular) or data\as-md. Connect with: Data Source=localhost:<Port>
+# -DataRoot (or the environment variable MD2TAB_DATA_ROOT, which the other tools read too) puts both folders
+# elsewhere: an empty one gives an engine without old databases, which make every AMO connection slow.
 param(
     [int]$Port = 0,
-    [ValidateSet('tabular', 'multidimensional')][string]$Mode = 'tabular'
+    [ValidateSet('tabular', 'multidimensional')][string]$Mode = 'tabular',
+    [string]$DataRoot = $env:MD2TAB_DATA_ROOT
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$asDir = Join-Path $root ($(if ($Mode -eq 'tabular') { 'data\as' } else { 'data\as-md' }))
+if (-not $DataRoot) { $DataRoot = Join-Path $root 'data' }
+$DataRoot = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($DataRoot)   # absolute, may not exist yet
+$asDir = Join-Path $DataRoot ($(if ($Mode -eq 'tabular') { 'as' } else { 'as-md' }))
 $cfgDir = Join-Path $asDir 'config'
 $dataDir = Join-Path $asDir 'data'
 New-Item -ItemType Directory -Force $cfgDir, $dataDir | Out-Null
@@ -50,7 +55,7 @@ function Get-EnginePort($procId, $logSkip) {
 }
 $logSkip = if (Test-Path $logFile) { @(Get-Content $logFile -ErrorAction SilentlyContinue).Count } else { 0 }
 
-$running = Get-CimInstance Win32_Process -Filter "Name='msmdsrv.exe'" | Where-Object { $_.CommandLine -like "*$cfgDir*" }
+$running = Get-CimInstance Win32_Process -Filter "Name='msmdsrv.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine.Contains("`"$cfgDir`"") }
 if ($running) {
     $port = Get-EnginePort $running[0].ProcessId 0
     if (-not $port -and (Test-Path (Join-Path $asDir 'port.txt'))) { $port = Get-Content (Join-Path $asDir 'port.txt') }

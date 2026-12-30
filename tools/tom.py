@@ -9,6 +9,14 @@ _LIB = os.path.join(_HERE, "lib", "microsoft.analysisservices.netcore.retail.amd
 _loaded = False
 
 
+def port(mode):
+    """"localhost:<port>" of a private engine started by start_as.ps1; mode: "as" (Tabular) or "as-md". The folder is
+    <repo>/data, or MD2TAB_DATA_ROOT (start_as.ps1 -DataRoot)."""
+    root = os.environ.get("MD2TAB_DATA_ROOT") or os.path.join(os.path.dirname(_HERE), "data")
+    with open(os.path.join(root, mode, "port.txt"), encoding="utf-8-sig") as f:
+        return "localhost:" + f.read().strip()
+
+
 def load():
     global _loaded
     if _loaded:
@@ -25,6 +33,11 @@ def load():
 
 _ADOMD = os.path.join(_HERE, "lib", "microsoft.analysisservices.adomdclient.netcore.retail.amd64", "lib",
                       "netcoreapp3.0", "Microsoft.AnalysisServices.AdomdClient.dll")
+
+
+def ref(name):
+    """[name] in a DAX or MDX query; a closing bracket inside the name is doubled."""
+    return "[" + name.replace("]", "]]") + "]"
 
 
 def query(server, database, text):
@@ -51,6 +64,34 @@ def query(server, database, text):
         return cols, rows
     finally:
         cn.Close()
+
+
+def query_cells(server, database, mdx):
+    """Run an MDX query on a multidimensional cube; returns [(state, value or error text)] per cell, in cell order.
+
+    `query` reads through a data reader, which shows a cell whose calculation failed as None, the same as an empty
+    cell. A client (Excel, SSMS) shows #Error there. state: "value", "empty" or "error"."""
+    load()
+    import clr
+    clr.AddReference(_ADOMD)
+    from Microsoft.AnalysisServices.AdomdClient import AdomdConnection, AdomdCommand
+    cn = AdomdConnection(f"Data Source={server};Catalog={database}")
+    cn.Open()
+    try:
+        cs = AdomdCommand(mdx, cn).ExecuteCellSet()
+        return [cell_state(cs.Cells[i]) for i in range(cs.Cells.Count)]
+    finally:
+        cn.Close()
+
+
+def cell_state(cell):
+    """("value", v) / ("empty", None) / ("error", first line of the message) of an ADOMD cell: reading `Value` of a
+    cell in error raises."""
+    try:
+        v = cell.Value
+    except Exception as ex:
+        return "error", str(ex).splitlines()[0].strip()
+    return ("empty", None) if v is None else ("value", v if isinstance(v, (int, float, str, bool)) else str(v))
 
 
 def validate_tmdl(folder):

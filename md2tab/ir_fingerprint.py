@@ -4,11 +4,14 @@ import hashlib
 import json
 import os
 
+REPORT_ONLY = ("project_folder", "mining_structures", "drillthrough")
+
 
 def of_ir(ir):
     """Hash of the project content; the folder and the spelling of the project file path are left out,
     so the same project gives the same fingerprint however its path was typed."""
-    data = {k: v for k, v in ir.items() if k != "project_folder"}
+    # these only feed report items; leaving them out keeps fingerprints of older sql-checks.json valid
+    data = {k: v for k, v in ir.items() if k not in REPORT_ONLY}
     if data.get("project_file"):
         data["project_file"] = os.path.basename(data["project_file"].replace("\\", "/"))
     return _hash(data)
@@ -16,7 +19,7 @@ def of_ir(ir):
 
 def legacy_of_ir(ir):
     """Fingerprint written before 2026-11-10: the project file path as it was typed then."""
-    return _hash({k: v for k, v in ir.items() if k != "project_folder"})
+    return _hash({k: v for k, v in ir.items() if k not in REPORT_ONLY})
 
 
 def matches(fingerprint, ir, previous_ir=None):

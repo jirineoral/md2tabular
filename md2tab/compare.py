@@ -78,6 +78,90 @@ def scope_excuses(scope_text, names, mg_measures, applied):
             if n not in applied and mdx.targets_measure(scope_text, n, mg_measures)}
 
 
+def writeback_excuses(cube):
+    """measure -> reason for the stored measures of a measure group with writeback partitions: MD adds the cell writes
+    (rows of the writeback table) to the values, the conversion does not carry them. The reason is only an excuse
+    where the difference fits the size of the writes (`writeback_check`)."""
+    return {m["name"]: "measure group has writeback (not converted): MD includes the cell writes"
+            for g in cube["measure_groups"] if g.get("writeback_partitions") for m in g["measures"]}
+
+
+def writeback_check(bad, info, agg):
+    """Can the writes explain the differences of one comparison? `bad` holds (member, MD value, Tabular value),
+    `info` the entry of the measure in sql-checks.json (`writeback`: rows and sum of |value| of the writeback table).
+    "within": every difference is at most the sum of |writes|, so the writes can account for it. "exceeds": at least
+    one is larger, the writeback table is empty, or (without SQL numbers) the Tabular value is about a whole
+    multiple (2x, 3x...) of MD, the signature of a fact read twice. The bound holds for Sum measures only."""
+    if info is not None and "abs_sum" in info:
+        if not info.get("rows") or not info["abs_sum"]:
+            return "exceeds"
+        limit = info["abs_sum"] if agg == "Sum" else None
+    else:
+        limit = None
+    for _, md, tab in bad:
+        m, t = num(md), num(tab)
+        t = 0.0 if t is None else t
+        m = 0.0 if m is None else m
+        if limit is not None:
+            if abs(m - t) > limit * (1 + 1e-9) + 1e-9:
+                return "exceeds"
+        elif m and abs(t / m - round(t / m)) < 0.02 and round(t / m) >= 2:
+            return "exceeds"
+    return "within"
+
+
+def dependency_excuses(because, base):
+    """measure -> reason for the measures that read, directly or through a chain, a measure in `base`.
+    `because` maps a measure to the measures that made the generator mark it `review` (annotation
+    MD2TAB_ReviewBecause). Their differences are as unproven as the measure they read; whether that holds for a
+    given attribute is decided in `settle_gaps` (the measure read must not pass there)."""
+    out, root, changed = {}, dict(base), True    # root: measure -> the reason at the start of its chain
+    while changed:
+        changed = False
+        for m, hit in because.items():
+            if m in root:
+                continue
+            src = next((h for h in hit if h in root), None)
+            if src is not None:
+                root[m] = root[src]
+                out[m] = f"reads [{src}], whose difference is not reproduced ({root[src]})"
+                changed = True
+    return out
+
+
+def parse_because(value):
+    """MD2TAB_ReviewBecause: a JSON list (older output: names joined by ', ')."""
+    try:
+        v = json.loads(value)
+        if isinstance(v, list):
+            return [str(x) for x in v]
+    except ValueError:
+        pass
+    return [x.strip() for x in value.split(", ")]
+
+
+def read_tmdl_measures(tdir):
+    """(status, patterns, because) per measure name from the table files of a TMDL folder (agents edit placeholders
+    in place, so the files, not the generator, say what a measure is now)."""
+    status, patterns, because = {}, {}, {}
+    for fn in os.listdir(tdir):
+        cur = None
+        for line in open(os.path.join(tdir, fn), encoding="utf-8"):
+            mm = re.match(r"\tmeasure ('(?:[^']|'')+'|[^ =]+)", line)
+            if mm:
+                cur = mm.group(1).strip("'").replace("''", "'")
+            ms_ = re.match(r"\t\tannotation MD2TAB_Status = (\S+)", line)
+            if ms_ and cur:
+                status[cur] = ms_.group(1)
+            mb = re.match(r"\t\tannotation MD2TAB_ReviewBecause = (.+)$", line)
+            if mb and cur:
+                because[cur] = parse_because(mb.group(1).strip())
+            mp = re.match(r"\t\tannotation MD2TAB_Patterns = (.+)$", line)
+            if mp and cur:
+                patterns[cur] = mp.group(1)
+    return status, patterns, because
+
+
 def resolve_pins(const, cube, ir):
     """`const` with its pinned dimensions as lower-cased cube dimension names (the script may use the name or an ID).
     None when a pinned dimension is unknown, has a default member or a non-aggregatable attribute: a query without
@@ -142,9 +226,14 @@ def settle_gaps(results):
     for r in results:
         attr, meas, scope = r.pop("_attr_reason", None), r.pop("_meas_reason", None), r.pop("_scope_reason", None)
         check = r.pop("_scope_check", None)
+        wb, wb_check = r.pop("_wb_reason", None), r.pop("_wb_check", None)
         if r.get("status") != "fail":
             continue
-        if scope and check == "explained":
+        if wb and not scope and wb_check == "within":
+            r["status"], r["reason"] = "unverified", wb
+        elif wb and not scope and wb_check == "exceeds":
+            r["reason"] = f"not excused: {wb}, but the difference is larger than the writes (or the write table is empty)"
+        elif scope and check == "explained":
             r["status"], r["reason"] = "known-gap", f"{scope}: MD shows the assigned value on every differing member"
         elif scope and check == "contradicted":
             r["reason"] = f"not excused: {scope}, but MD does not show the assigned value on every differing member"
@@ -156,6 +245,48 @@ def settle_gaps(results):
             r["status"], r["reason"] = "known-gap", meas
         elif attr:
             r["reason"] = (f"not excused: {attr}, but the measure also differs on attributes without a known gap")
+    # readers of an unproven measure: unverified only where the measure they read does not pass on the same
+    # attribute (if it passes there, their own difference has another cause); repeated along chains of readers
+    changed = True
+    while changed:
+        changed = False
+        seen = {(r.get("dimension"), r["attribute"], r["measure"]): r["status"] for r in results
+                if "measure" in r and "attribute" in r}
+        for r in results:
+            dep = r.pop("_dep", None) if r.get("status") != "fail" else r.get("_dep")
+            if r.get("status") != "fail" or not dep or "attribute" not in r:
+                continue
+            reason, hits = dep
+            if any((r.get("dimension"), r["attribute"], h) in seen
+                   and seen[(r.get("dimension"), r["attribute"], h)] not in ("pass", "skipped") for h in hits):
+                r["status"], r["reason"] = "unverified", reason
+                changed = True
+    for r in results:
+        r.pop("_dep", None)
+
+
+def md_errors(names, cells):
+    """{measure: reason} of the measures that show no value and at least one cell in error. `cells` are the
+    (state, value) pairs of tom.query_cells with the measures `names` on the columns axis."""
+    out = {}
+    for i, name in enumerate(names):
+        column = cells[i::len(names)]
+        errors = [v for state, v in column if state == "error"]
+        if errors and not any(state == "value" for state, _ in column):
+            out[name] = (f"MD returns no value: {len(errors)} of {len(column)} cells are errors, "
+                         f"{len(column) - len(errors)} empty; first error: {errors[0]}")
+    return out
+
+
+def read_md_errors(names, server, database, q_mdx):
+    """(reasons as md_errors, reason or None when the cells could not be read). A failed read must not end the run
+    before validation.json is written, and it proves nothing about the cells either."""
+    if not names:
+        return {}, None
+    try:
+        return md_errors(names, tom.query_cells(server, database, q_mdx)), None
+    except Exception as ex:
+        return {}, "MD shows no value and its cells could not be checked for errors: " + " ".join(str(ex).splitlines()[:1])[:300]
 
 
 def exit_code(counts):
@@ -175,6 +306,9 @@ def main():
     ap.add_argument("--tab", required=True)
     ap.add_argument("--tab-db", required=True)
     ap.add_argument("--max-members", type=int, default=400)
+    ap.add_argument("--role-playing", choices=["merge", "copy"], default=None,
+                    help="as in `convert`; default: the mode `convert` recorded in conversion-report.json. A mode that "
+                         "differs from the recorded one is refused (the tables would not match)")
     ap.add_argument("--cube", help="cube converted with `convert --cube`; default: first cube of the project")
     a = ap.parse_args()
 
@@ -182,9 +316,18 @@ def main():
         ir = parse_md.parse_project(a.project)
     except ValueError as e:
         ap.error(str(e))
-    if a.cube and a.cube not in [c["name"] for c in ir["cubes"]]:
+    if a.cube and a.cube.lower() not in [c["name"].lower() for c in ir["cubes"]]:
         ap.error(f"no cube named {a.cube!r} in the project")
-    gen = gen_tmdl.Generator(ir, cube_name=a.cube).build()
+    recorded = "merge"
+    try:
+        with open(os.path.join(a.out_dir, "conversion-report.json"), encoding="utf-8") as f:
+            recorded = json.load(f).get("role_playing") or "merge"
+    except (OSError, ValueError):
+        pass
+    if a.role_playing and a.role_playing != recorded:
+        ap.error(f"--role-playing {a.role_playing} but {a.out_dir} was converted with --role-playing {recorded}")
+    gen = gen_tmdl.Generator(ir, cube_name=a.cube, options={"role_playing": recorded}).build()
+    ir = gen.ir   # the copy mode works on its own copy of the IR (copied dimensions)
     cube = gen.cube
     md_measure_names = {m["name"] for g in cube["measure_groups"] for m in g["measures"]}
     calc_names = set()
@@ -213,6 +356,7 @@ def main():
                 gap_measures[m["name"]] = "MeasureExpression"
     scope_measures.update(scope_excuses(scope_text, md_measure_names | calc_names, mg_measures, applied))
     script = mdx.parse_script(cube.get("mdx_script") or "")
+    wb_measures, wb_info = writeback_excuses(cube), {}
     scope_consts = {n: resolve_pins(mdx.constant_assignment(script, n, mg_measures), cube, ir) for n in scope_measures}
     gap_attrs, gap_dims = {}, {}
     for dim in ir["dimensions"].values():
@@ -224,6 +368,7 @@ def main():
     sqlc = os.path.join(a.out_dir, "sql-checks.json")
     if os.path.exists(sqlc):
         chk = json.load(open(sqlc, encoding="utf-8"))
+        wb_info = chk.get("writeback") or {}
         for x in chk.get("attribute_relationships", []):
             if not x.get("violations"):
                 continue
@@ -264,20 +409,8 @@ def main():
                     dim_gap.setdefault((tname, cdim["name"]), "many-to-many dimension (not auto-wired)")
 
     # measure status as currently in the TMDL folder (agents edit placeholders in place)
-    tmdl_status, tmdl_patterns = {}, {}
-    tdir = os.path.join(a.out_dir, "tmdl", "tables")
-    for fn in os.listdir(tdir):
-        cur = None
-        for line in open(os.path.join(tdir, fn), encoding="utf-8"):
-            mm = re.match(r"\tmeasure ('(?:[^']|'')+'|[^ =]+)", line)
-            if mm:
-                cur = mm.group(1).strip("'").replace("''", "'")
-            ms_ = re.match(r"\t\tannotation MD2TAB_Status = (\S+)", line)
-            if ms_ and cur:
-                tmdl_status[cur] = ms_.group(1)
-            mp = re.match(r"		annotation MD2TAB_Patterns = (.+)$", line)
-            if mp and cur:
-                tmdl_patterns[cur] = mp.group(1)
+    tmdl_status, tmdl_patterns, tmdl_because = read_tmdl_measures(os.path.join(a.out_dir, "tmdl", "tables"))
+    dep_measures = dependency_excuses(tmdl_because, scope_measures)
 
     # measures to test, grouped by home table
     tests = collections.OrderedDict()
@@ -359,6 +492,12 @@ def main():
             dxv = {norm_caption(row[0]): [num(v) for v in row[1:]] for row in drows}
             if "(blank)" in dxv and "Unknown" in mdv and "(blank)" not in mdv:
                 dxv["Unknown"] = dxv.pop("(blank)")
+            silent = [src for i, (src, _) in enumerate(ms)
+                      if src in calc_names and all(v[i] is None for v in mdv.values())]
+            axis0 = ", ".join(f"[Measures].{mdx_name(s)}" for s in silent)
+            errors, unread = read_md_errors(
+                silent, a.md, a.md_db, f"SELECT {{{axis0}}} ON 0, {mdx_name(cd_name)}.{mdx_name(att_name)}."
+                                       f"{mdx_name(att_name)}.MEMBERS ON 1 FROM {mdx_name(cube['name'])}")
             for i, (src, tm) in enumerate(ms):
                 keys = set(k for k, v in mdv.items() if v[i] not in (None, 0.0)) | \
                        set(k for k, v in dxv.items() if v[i] not in (None, 0.0))
@@ -372,7 +511,11 @@ def main():
                             if m["name"] == src), "calc")
                 status = "pass" if not bad else ("grain" if dup and all(b[0] in dup for b in bad) else "fail")
                 reason, all_bad = None, bad
-                if status == "fail":
+                if src in errors:
+                    # decided before any excuse: every excuse explains a difference between two numbers, and MD has
+                    # none. The data reader shows the errors as empty, so an empty Tabular column is no proof either.
+                    status, reason = ("fail" if bad else "unverified"), errors[src]
+                elif status == "fail":
                     # explain member by member; only unexplained members keep the comparison failing
                     why = set()
                     rest = []
@@ -399,17 +542,28 @@ def main():
                         status = leftover_status(rest, dup, agg)
                         if status == "grain" and why:   # the excused members stay visible on the row
                             reason = "; ".join(sorted(why))
+                unchecked = bool(unread) and src in silent
+                if unchecked:
+                    # an excuse needs a number in MD and nobody knows whether these cells hold errors: a difference
+                    # stays `fail`, everything else is unproven, and the row always says why
+                    status = "fail" if status == "fail" else "unverified"
+                    reason = f"{unread}; {reason}" if reason else unread
                 row_ = {"dimension": cd_name, "attribute": att_name, "fact": ft, "measure": src,
                         "aggregate": agg, "members": len(keys), "status": status, "reason": reason,
                         "not_duplicated": [b[0] for b in all_bad if b[0] not in dup][:20],
                         "excused": len(all_bad) - len(bad),
                         "mismatches": len(bad), "examples": bad[:3]}
-                if status == "fail":  # excuses are settled after all comparisons (settle_gaps)
+                if status == "fail" and src not in errors and not unchecked:  # excuses are settled after all comparisons (settle_gaps)
                     row_["_attr_reason"] = (gap_attrs.get((dim_id, att_name)) or dim_gap.get((ft, cd_name))
                                             or table_gap.get(ft))
                     row_["_meas_reason"] = gap_measures.get(src)
                     row_["_scope_reason"] = scope_measures.get(src)
                     row_["_scope_check"] = scope_value_check(scope_consts.get(src), cd_name, bad, seen)
+                    if src in wb_measures:
+                        row_["_wb_reason"] = wb_measures[src]
+                        row_["_wb_check"] = writeback_check(bad, wb_info.get(src), agg)
+                    if src in dep_measures:
+                        row_["_dep"] = (dep_measures[src], tmdl_because[src])
                 results.append(row_)
     settle_gaps(results)
     elapsed = time.time() - t0
@@ -428,14 +582,15 @@ def main():
          f"elapsed {elapsed:.0f}s",
          "- `grain`: unexplained differences only on member captions that are duplicated in MD (composite key, "
          "Tabular merges by name); other differing members are counted in `excused` with their reason.", "",
-         "- `unverified`: difference on a measure changed by an unconverted SCOPE; neither explained nor passed "
-         "(see the section below).",
+         "- `unverified`: difference on a measure changed by an unconverted SCOPE, or a measure whose MD cells are "
+         "errors (nothing to compare with); neither explained nor passed (see the section below).",
          "- `known-gap`: difference explained by a reported conversion gap (ByAccount, discretization, an "
          "unconverted SCOPE whose assigned value MD shows on every differing member, "
          "default member, currency conversion).", "",
          "## Per measure", "", "| measure | aggregate | pass | fail | unverified | known-gap | grain | errors |",
          "|---|---|---|---|---|---|---|---|"]
-    aggs = {r["measure"]: r["aggregate"] for r in results if "measure" in r}
+    aggs = {r["measure"]: r["aggregate"] for r in results
+                if "measure" in r and "attribute" in r}
     for m, c in sorted(by_measure.items()):
         L.append(f"| {m} | {aggs[m]} | {c['pass']} | {c['fail']} | {c['unverified']} | {c['known-gap']} | {c['grain']} | "
                  f"{c['mdx_error'] + c['dax_error']} |")
@@ -449,10 +604,11 @@ def main():
         for r in unver:
             by_m[r["measure"]].append(r)
         L += ["", f"## Unverified: {len(unver)} comparisons of {len(by_m)} measures", "",
-              "These differ between MD and Tabular and the measure is changed by a SCOPE/assignment that the "
-              "conversion did not reproduce. The difference is probably that SCOPE, but this is **not proven** for "
-              "the members it covers. They are not counted as known gaps and not as passed.", "",
-              "| measure | comparisons | reason |", "|---|---|---|"]
+              "Either MD and Tabular differ and the measure is changed by a SCOPE/assignment that the conversion did "
+              "not reproduce (the difference is probably that SCOPE, but this is **not proven** for the members it "
+              "covers), or the cube returns an error for the measure, so there is no number to compare with (the "
+              "reason says which). They are not counted as known gaps and not as passed.", "",
+              "| measure | comparisons | reason (first comparison) |", "|---|---|---|"]
         for m, rs in sorted(by_m.items()):
             L.append(f"| {m} | {len(rs)} | {rs[0]['reason']} |")
     fails = [r for r in results if r["status"] == "fail"]
@@ -461,6 +617,7 @@ def main():
               "|---|---|---|---|"]
         for r in fails[:60]:
             ex = "; ".join(f"{k}: {mv} vs {dv}" for k, mv, dv in r["examples"])
+            ex += f" ({r['reason']})" if r.get("reason") else ""
             L.append(f"| {r['measure']} | {r['dimension']}.{r['attribute']} | {r['mismatches']}/{r['members']} | {ex} |")
     errs = [r for r in results if r["status"] in ("mdx_error", "dax_error", "skipped")]
     if errs:

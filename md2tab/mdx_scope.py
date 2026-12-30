@@ -6,9 +6,13 @@ MD semantics reproduced here were measured on the synthetic demo cube (samples/s
   the assigned cells with the measure's aggregate function; cells below it (a more detailed related attribute is
   current) keep their previous value. Attributes the subcube does not name are not restricted and not aggregated:
   the expression is evaluated per cell. Non-aggregatable attributes (no All member) only restrict.
-- Inside <expr> other measures and other cells see the final state of the script; THIS, or the cell itself, is the
-  value before this assignment. Overlapping assignments: the later one wins.
-- FREEZE(<subcube>) keeps those cells at their value from before the statement for the rest of the script.
+- Inside <expr> other measures and other cells see the final state of the script; the cell itself (the assigned measure
+  or [Measures].CurrentMember) is the value before this assignment. Overlapping assignments: the later one wins.
+- THIS inside <expr> is an error cell in MD, not the value before the assignment: refused (docs/this-right-side.md).
+- FREEZE(<subcube>) keeps those cells at their value from before the statement when later assignments change the
+  cells below them, inside a SCOPE or on its own (measured on both engines with tools/freeze_probe.py: a FREEZE before
+  an assignment keeps the frozen totals; FREEZE(THIS) pins the subcube of its SCOPE). A later assignment that writes a
+  frozen cell directly still changes it: after a whole-measure replacement every cell shows the new value.
 
 DAX: a physical measure with assignments keeps its name; its stored aggregation moves to the hidden measure
 '<name> Base' and every assignment becomes a hidden step measure '<name> Step <n>' that returns the previous step
@@ -17,10 +21,12 @@ member and are filled by SCOPE (a time/utility dimension) becomes a calculation 
 What cannot be reproduced exactly is refused with the reason (class C); the steps of a measure are only applied
 when every assignment on that measure converts.
 """
+import functools
 import re
 
 import mdx
 import mdx_map
+import utility_cells
 from mdx_map import LEVEL_B, LEVEL_C, Node, Unsupported, Translator, _ci, dc, lit, mref, parse, result
 
 AGGX = {"sum": "SUMX", "count": "SUMX", "max": "MAXX", "min": "MINX"}
@@ -93,11 +99,14 @@ class Subcube:
         for k, p in other.parts.items():
             # attribute overwrite (measured on MD): naming an attribute resets the outer restrictions on the
             # attributes below it in the same dimension (a nested SCOPE on a year drops an outer month grain)
+            # (not the key of a dimension with a parent-child hierarchy: both restrictions stay, measured, nest-*)
             for k2, q2 in list(parts.items()):
-                if k2 != k and q2.a["table"] == p.a["table"] and q2.a["column"] in (p.a.get("below") or []):
+                if k2 != k and q2.a["table"] == p.a["table"] and q2.a["column"] in (p.a.get("below") or []) and \
+                        not is_parent_child_key(q2.dim, q2.a):
                     del parts[k2]
             q = parts.get(k)
-            if q is None or q.kind == "level":
+            # a level inside the All member takes its place, in any dimension (measured, nest-all-keys, nest-product)
+            if q is None or q.kind == "level" or q.kind == "all" and p.kind == "level":
                 parts[k] = p
             elif p.kind == "level":
                 continue
@@ -108,8 +117,31 @@ class Subcube:
         return Subcube(ms, parts)
 
 
-def is_all_member(r):
-    return r.kind == "all" or (r.kind == "member" and r.by != "key" and str(r.value).lower() in ("all", "(all)"))
+def parent_child(dim, table):
+    """The parent attributes (parent-child hierarchies) of a dimension table."""
+    return [a for a in dim["attributes"].values() if a.get("path_column") and a["table"] == table]
+
+
+def is_parent_child_key(dim, a):
+    """The key attribute of a dimension with a parent-child hierarchy, or the hierarchy itself (the same members). In
+    such a dimension MD does not set the other attributes from the key: on the row of an employee [Title] is still at its
+    All member, on the row of a store [Region] is not (measured, all-freeze-parent-child-2026-12-27.txt)."""
+    return any(a["key_column"] == x["key_column"] for x in parent_child(dim, a["table"]))
+
+
+def below(dim, a):
+    """Attributes whose current member also sets a member of attribute `a`."""
+    return [x for x in dim["attributes"].values() if x["table"] == a["table"] and
+            x["column"] in (a.get("below") or ()) and not is_parent_child_key(dim, x)]
+
+
+def without_idle_alls(sc):
+    """The subcube without the All members above a level or a member of the same dimension. They say nothing: MD assigns
+    the stores of `[Region].[All], [Store].Members` and sums them up to the regions (measured, ra-region-stores,
+    -one-store), and a FREEZE pins the same cells with them and without (fa-*)."""
+    named = {q.id for q in sc.parts.values() if q.kind in ("level", "members")}
+    return Subcube(sc.measures, {k: p for k, p in sc.parts.items() if p.kind != "all" or
+                                 not any((x["table"], x["column"]) in named for x in below(p.dim, p.a))})
 
 
 def subcube(tr, spec, inner):
@@ -118,6 +150,14 @@ def subcube(tr, spec, inner):
 
     def add_measures(ms):
         sc.measures = ms if sc.measures is None else sc.measures + [m for m in ms if m not in sc.measures]
+
+    def own_level(r, a):
+        """A title or a department through a user hierarchy down to the key of a parent-child dimension is not the member of the
+        attribute hierarchy: MD leaves rows of employees and of their managers alone that a step would write (measured, review of
+        2026-12-28: 65 to 80 of 1 515 rows). The key level and the All member are the same as without the hierarchy."""
+        through = tr.user_hierarchy(r)
+        if through and a.get("usage") != "Key":
+            tr.no_tree_key(through, "a level above the key")
 
     def add(node):
         if node.t in ("set", "tuple"):
@@ -151,14 +191,20 @@ def subcube(tr, spec, inner):
             r = tr.resolve(node.a[1][0].a[0])
             if r.kind != "member" or r.pc:
                 raise Unsupported("Descendants() of something other than a member of a regular hierarchy")
+            own_level(r, r.attr)
             p = Part(r.dim, r.attr, "subtree", {r.value}, "key" if r.by == "key" else "name")
+            if (sc.parts.get(p.id) or p).kind == "all":
+                raise Unsupported("set of one attribute mixes its All member with a level or a subtree")
             sc.parts[p.id] = p
             return
         if node.t == "prop" and node.a[1] in ("MEMBERS", "ALLMEMBERS", "CHILDREN") and node.a[0].t == "path":
             r = tr.resolve(node.a[0].a[0])
             if r.kind == "level":
                 a = _ci(r.dim["attributes"], r.level["attribute"])
+                own_level(r, a)
                 p = Part(r.dim, a, "level")
+                if (sc.parts.get(p.id) or p).kind == "all":
+                    raise Unsupported("set of one attribute mixes its All member with a level or a subtree")
                 sc.parts[p.id] = p
                 return
             if r.kind == "hier" and r.hier.get("attribute_hierarchy"):
@@ -168,13 +214,17 @@ def subcube(tr, spec, inner):
             raise Unsupported(f"{node.a[1].title()} of a {r.kind} in a SCOPE")
         if node.t == "path":
             parts = node.a[0]
-            if len(parts) in (3, 4) and parts[-1][0] == "ident" and parts[-1][1].lower() in ("all", "(all)") and                     (len(parts) == 3 or parts[2][1].lower() == "(all)"):
+            if len(parts) in (3, 4) and tr.resolve(parts).kind == "all":    # [All], [(All)].[All] or its own name
                 h = tr.resolve(parts[:2])
                 if h.kind != "hier":
                     raise Unsupported("All member of an unknown hierarchy")
                 for lv in h.hier["levels"]:
                     a = _ci(h.dim["attributes"], lv["attribute"])
                     p = Part(h.dim, a, "all")
+                    q = sc.parts.get(p.id)
+                    if q is not None and q.kind != "all":
+                        raise Unsupported("set of one attribute mixes its All member with members, a level or a "
+                                          "subtree")
                     sc.parts[p.id] = p
                 return
             r = tr.resolve(parts)
@@ -183,12 +233,15 @@ def subcube(tr, spec, inner):
             if r.kind == "member":
                 if r.pc:
                     raise Unsupported("parent-child member in a SCOPE value assignment")
+                own_level(r, r.attr)
                 by = "key" if r.by == "key" else "name"
                 p = Part(r.dim, r.attr, "members", {r.value}, by)
                 p.path = [x[1].lower() for x in parts[:-1] if x[0] == "ident"]
                 q = sc.parts.get(p.id)
                 if q is not None and q.kind == "members" and q.by != by:
                     raise Unsupported("set of one attribute mixes member names and keys")
+                if q is not None and q.kind != "members":
+                    raise Unsupported("set of one attribute mixes members with its All member, a level or a subtree")
                 if q is not None and q.kind == "members":
                     q.values = q.values | p.values
                 else:
@@ -196,7 +249,10 @@ def subcube(tr, spec, inner):
                 return
             if r.kind == "level":
                 a = _ci(r.dim["attributes"], r.level["attribute"])
+                own_level(r, a)
                 p = Part(r.dim, a, "level")
+                if (sc.parts.get(p.id) or p).kind == "all":
+                    raise Unsupported("set of one attribute mixes its All member with a level or a subtree")
                 sc.parts[p.id] = p
                 return
             raise Unsupported(f"{r.kind} in a SCOPE")
@@ -236,9 +292,13 @@ class Cond:
     def __init__(self, tr, spec, sc):
         self.tr, self.spec, self.sc = tr, spec, sc
 
-    def lc(self, a):
+    def lc(self, a, one="column"):
         """Level condition of attribute a written out (not a VAR of the translated expression)."""
-        return self.tr.inline(self.tr.level_cond(a))
+        return self.tr.inline(self.tr.level_cond(a, one))
+
+    def on_cell(self):
+        """Parts tested on the cell itself: All members and members of a non-aggregatable attribute."""
+        return [p for p in self.sc.parts.values() if p.kind == "all" or p.kind == "members" and not self.aggregatable(p)]
 
     @staticmethod
     def values(p):
@@ -270,10 +330,53 @@ class Cond:
             out.append(p)
         return out
 
+    def beside(self, p):
+        """Columns of the attributes of p's table that are neither p's attribute nor above or below it: color beside
+        category, day name beside month. Their filters do not make a cell lie below the granularity - MD assigns every
+        cell of the level beside them and adds those up. The date column of the date table is never among them: time
+        intelligence filters it, and a period that ends inside a month does lie below."""
+        low = set(p.a.get("below") or []) | {p.a["column"], p.a["key_column"], p.a.get("copy"),
+                                             mdx_map.any_sort(p.a)}
+        date = self.spec.get("date") or {}
+        if date.get("table") == p.a["table"]:
+            low.add(date.get("column"))
+        out = []
+        for a in p.dim["attributes"].values():
+            if a["table"] != p.a["table"] or a.get("usage") in ("Key", "Parent"):
+                continue
+            cols = [c for c in (a["column"], a["key_column"], mdx_map.any_sort(a)) if c]
+            if not low & set(cols) and p.a["column"] not in (a.get("below") or []):   # else a is above p
+                out += cols
+        return [dc(p.a["table"], c) for c in dict.fromkeys(out)] + self.filtering_tables(p, low)
+
+    def filtering_tables(self, p, low):
+        """ALLEXCEPT arguments for the tables that filter p's table through many-to-one relationships, also over further
+        tables: REMOVEFILTERS of the table would drop their filters on one side of the comparison only. A table that
+        holds attributes of p's own dimension is judged column by column, like p's table."""
+        reached, todo = [], [p.a["table"]]
+        while todo:
+            t = todo.pop()
+            for many, one in self.spec.get("table_rels") or ():
+                if many == t and one != p.a["table"] and one not in reached:
+                    reached.append(one)
+                    todo.append(one)
+        out = []
+        for t in reached:
+            own = [a for a in p.dim["attributes"].values() if a["table"] == t]
+            if not own:
+                out.append(mdx_map.dq(t))
+                continue
+            for a in own:
+                cols = [c for c in (a["column"], a["key_column"], mdx_map.any_sort(a)) if c]
+                if a.get("usage") != "Key" and not low & set(cols) and p.a["column"] not in (a.get("below") or []):
+                    out += [dc(t, c) for c in cols]
+        return list(dict.fromkeys(out))
+
     def below_grain(self):
         """The cell lies below the granularity -> it keeps its previous value. MD knows the level of every cell; in
         DAX the cell is below a grain attribute when the filter context covers only part of the rows of the grain
-        members it touches (one day of a month, a period-to-date that ends inside a month, a date range)."""
+        members it touches (one day of a month, a period-to-date that ends inside a month, a date range), or when one
+        member of a lower attribute is selected: the only store of a region covers all of it (ue-regions-only)."""
         conds = []
         for p in self.grain():
             if not p.a.get("below"):
@@ -283,17 +386,51 @@ class Cond:
             if key is None or key is p.a:
                 continue
             k, g = dc(key["table"], key["key_column"]), dc(p.a["table"], p.a["key_column"])
-            conds.append(f"COUNTROWS(VALUES({k})) < COUNTROWS(CALCULATETABLE(VALUES({k}), "
-                         f"REMOVEFILTERS({mdx_map.dq(p.a['table'])}), TREATAS(VALUES({g}), {g})))")
+            if not is_parent_child_key(p.dim, key):    # else the row of an employee is not below its title
+                # all rows of the members under the filters beside them: those stay
+                t, kept = mdx_map.dq(p.a["table"]), self.beside(p)
+                clear = f"ALLEXCEPT({t}, {', '.join(kept)})" if kept else f"REMOVEFILTERS({t})"
+                conds.append(f"COUNTROWS(VALUES({k})) < COUNTROWS(CALCULATETABLE(VALUES({k}), "
+                             f"{clear}, TREATAS(VALUES({g}), {g})))")
+            for a in below(p.dim, p.a):
+                # FILTERS: one member selected, not several of which one lies in the region (a slicer)
+                kc = dc(a["table"], a["key_column"])
+                one = " || ".join(f"ISFILTERED({c}) && COUNTROWS(FILTERS({c})) = 1"
+                                  for c in dict.fromkeys([dc(a["table"], a["column"]), kc]))
+                conds.append(f"({one}) && HASONEVALUE({kc})")
         return list(dict.fromkeys(conds))
+
+    def off_parent_child(self, p):
+        """Conditions that no member of a parent-child hierarchy is current: its rows are the level columns of the
+        naturalized hierarchy, a tuple member filters the path."""
+        out = []
+        for a in parent_child(p.dim, p.a["table"]):
+            cols = a.get("member_columns") or []
+            levels = cols[cols.index(a["path_column"]) + 2:]          # ..., path, depth, level 1, level 2, ...
+            out.append(f"NOT ISFILTERED({dc(a['table'], a['path_column'])})")
+            out += [f"NOT {self.lc({'table': a['table'], 'column': c, 'key_column': c})}" for c in levels]
+        return out
 
     def cell_conditions(self):
         """Conditions on the cell itself (not on the iterated grain): non-aggregatable members, All members."""
         out = []
-        for p in self.sc.parts.values():
+        for p in self.on_cell():
             if p.kind == "all":
-                out.append(f"NOT {self.lc(p.a)}")
-            elif p.kind == "members" and not self.aggregatable(p):
+                # a member of an attribute below has a member of this one too: the row of a store lies in its region.
+                # One entry per part (cell_in pairs them); an attribute with a part of its own tests itself
+                rigid = next((n for n, a in p.dim["attributes"].items() if a.get("path_column") and
+                              a["table"] == p.a["table"] and not a.get("is_aggregatable", True)), None)
+                if rigid:
+                    raise Unsupported(f"All member of an attribute in a dimension whose parent-child hierarchy [{rigid}] "
+                                      "has no All member: MD assigns the rows of the hierarchy too, but leaves a cell "
+                                      "empty where the row does not meet the default member of the hierarchy (measured "
+                                      "on [Account]: 51 of 99 account numbers); the measure step would show the value there")
+                own = {q.a["column"] for q in self.sc.parts.values() if q.kind == "all" and q.a["table"] == p.a["table"]}
+                out.append(" && ".join(
+                    [f"NOT {self.lc(p.a)}"] +
+                    [f"NOT {self.lc(a, 'key_column')}" for a in below(p.dim, p.a) if a["column"] not in own] +
+                    (self.off_parent_child(p) if is_parent_child_key(p.dim, p.a) else [])))
+            else:
                 # the default member only when the attribute is not filtered; several selected members (no All
                 # member in MD) are not one cell of the subcube
                 d = self.default_value(p) if p.by == "key" else None
@@ -301,8 +438,8 @@ class Cond:
                 sel = f"IF(ISFILTERED({col}), SELECTEDVALUE({col}), {d})" if d is not None else \
                     f"SELECTEDVALUE({col})"
                 out.append(f"{sel} IN {{{self.values(p)}}}")
-            elif p.kind in ("level", "subtree") and not self.aggregatable(p):
-                raise Unsupported("level of a non-aggregatable attribute in a SCOPE")
+        if any(p.kind in ("level", "subtree") and not self.aggregatable(p) for p in self.sc.parts.values()):
+            raise Unsupported("level of a non-aggregatable attribute in a SCOPE")
         return out
 
     def row_conditions(self):
@@ -328,8 +465,7 @@ class Cond:
 
     def cell_in(self):
         """The cell lies in the subcube (for FREEZE): cell conditions + current members of restricted attributes."""
-        out = [c for p, c in zip([q for q in self.sc.parts.values() if q.kind == "all" or
-                                  q.kind == "members" and not self.aggregatable(q)], self.cell_conditions())
+        out = [c for p, c in zip(self.on_cell(), self.cell_conditions())
                if not p.a.get("utility")]  # a measure always sees the default member of a utility dimension
         grain = {p.id for p in self.grain()}
         for p in self.sc.parts.values():
@@ -388,21 +524,475 @@ def flatten_block(spec, blk):
             if ch.get("kind") == "scope_block":
                 rec(ch, cur, err, known)
             else:
-                out.append((ch, cur, err, known))
+                # a check of the cells must not count the All members that say nothing
+                out.append((ch, without_idle_alls(cur) if cur is not None else None, err, known))
 
     rec(blk, None, None, None)
     return out
 
 
-def plan(spec, blocks, loose=()):
+# ---------------------------------------------------------------- FREEZE with no effect
+
+NO_EFFECT_NOTE = ("FREEZE has no effect: a later assignment replaces the whole measure with a constant and MD shows it "
+                  "in every cell, frozen or not (measured shapes only, docs/freeze-outside-scope.md). Not carried over.")
+CONSTANT = r"(?:NULL|-?\d+(?:\.\d+)?)"
+
+
+def in_attribute_hierarchy(node, part):
+    """The member or All member is written as [Dimension].[Attribute].x, not through a user hierarchy or a shorter
+    path."""
+    name = next((n for n, a in part.dim["attributes"].items() if a is part.a), None)
+    path = [value.lower() for kind, value in node.a[0] if kind == "ident"]
+    if part.kind == "all":
+        path = path[:-1]
+    return name is not None and len(path) == 2 and path[1] == name.lower()
+
+
+def plain_items(spec, texts):
+    """(measure or None, [Part]) when every text is a plain path naming one stored measure or one member of an
+    attribute hierarchy, else None."""
+    measure, parts = None, []
+    for text in texts:
+        try:
+            node = parse(text.strip())
+            if node.t != "path":
+                return None
+            sc = subcube(Translator(spec), spec, text.strip())
+        except Unsupported:
+            return None
+        if sc.measures is not None:
+            if measure is not None or sc.parts or len(sc.measures) != 1:
+                return None
+            measure = sc.measures[0]
+            if not measure.get("group") or not measure.get("name"):
+                return None
+        elif len(sc.parts) == 1 and in_attribute_hierarchy(node, next(iter(sc.parts.values()))):
+            parts += sc.parts.values()
+        else:
+            return None
+    return measure, parts
+
+
+def freeze_shape(spec, args):
+    """(shape, measure name) of a measured FREEZE argument, else None. Shapes: "whole" (the measure alone), "all" (and
+    the All member of a key attribute), "member" (and one member of it by key), "every" (the All member, no measure)."""
+    args = args.strip()
+    texts = mdx.split_top_level(args)
+    if len(texts) != 1:
+        return None                       # a comma list without parentheses was not measured
+    if args.startswith("(") and args.endswith(")"):
+        texts = mdx.split_top_level(args[1:-1])
+    got = plain_items(spec, texts)
+    if got is None:
+        return None
+    measure, parts = got
+    if not parts:
+        return ("whole", measure["name"]) if measure else None
+    p = parts[0]
+    if len(parts) > 1 or not key_attribute(p):
+        return None
+    if p.kind == "all":
+        return ("all", measure["name"]) if measure else ("every", None)
+    if measure and p.kind == "members" and p.by == "key" and len(p.values) == 1:
+        return "member", measure["name"]
+    return None
+
+
+def key_attribute(p):
+    """The aggregatable key attribute of its dimension, nothing below it."""
+    return p.a.get("usage") == "Key" and not p.a.get("below") and p.a.get("is_aggregatable", True)
+
+
+def summed(m):
+    """A stored Sum measure: the only kind a FREEZE with no effect was measured on."""
+    return bool(m.get("group") and m.get("name")) and (m.get("aggregate") or "sum").lower() == "sum"
+
+
+# a calculated member property that changes no value
+LOOK = {"FORMAT_STRING", "VISIBLE", "DISPLAY_FOLDER", "ASSOCIATED_MEASURE_GROUP"}
+READER = (r"\s*\(?\s*(?:\[Measures\]|Measures)\s*\.\s*(\[[^\]]*\]|[A-Za-z_]\w*)"
+          r"(?:\s*\*\s*\d+(?:\.\d+)?)?\s*\)?\s*")
+
+
+def idle_freezes(spec, statements):
+    """{statement index of a FREEZE: model names of the measures whose whole replacement it does not hold back}.
+    An allowlist over the whole script (docs/freeze-outside-scope.md): the FREEZE is dropped only when EVERY statement
+    is recognized as one of the measured forms; anything else, understood or not, keeps the rules of plan(). Nothing
+    with a confirmed utility dimension: the variants pv-* with a FREEZE were not measured again since the calculation
+    items show the constant."""
+    if spec.get("utility") or not statements:
+        return {}
+    kinds = [s["kind"] for s in statements]
+    if kinds.count("scope") != kinds.count("end_scope"):
+        return {}
+    stored = {m["name"]: m for m in spec["measures"].values() if summed(m)}
+
+    def measure_of(texts):
+        """(measure name, [Part]) of plain texts naming one stored Sum measure and members, else (None, [])."""
+        got = plain_items(spec, texts)
+        if got is None or got[0] is None or got[0]["name"] not in stored:
+            return None, []
+        return got[0]["name"], got[1]
+
+    def reader_of(expression):
+        """Model name of the stored Sum measure an expression reads in a measured form, else None."""
+        m = re.fullmatch(READER, expression or "", re.I)
+        if not m:
+            return None
+        return measure_of([f"[Measures].{m.group(1)}" if m.group(1).startswith("[") else
+                           f"[Measures].[{m.group(1)}]"])[0]
+
+    freezes, replaced, partial, readers, calcs = [], {}, [], [], []
+    for item in mdx_map.scope_blocks(statements):
+        kind, index = item["kind"], item["index"]
+        if kind == "calculate":
+            if index != statements[0]["index"]:
+                return {}
+        elif kind == "freeze":
+            m = re.fullmatch(r"FREEZE\s*\((.*)\)", item["text"].strip(), re.I | re.S)
+            shape = freeze_shape(spec, m.group(1)) if m else None
+            if shape is None or shape[1] is not None and shape[1] not in stored:
+                return {}
+            freezes.append((index, *shape))
+        elif kind == "create_member":
+            path = item.get("member_path") or []
+            read = reader_of(item.get("expression"))
+            if len(path) != 2 or not item.get("is_measure") or read is None or \
+                    set(item.get("properties") or ()) - LOOK or \
+                    item["name"].lower() in {k.lower() for k, m in spec["measures"].items() if m.get("group")}:
+                return {}
+            calcs.append((index, read))
+        elif kind == "scope_block":
+            m = re.fullmatch(r"SCOPE\s*\((.*)\)", item["scope"]["text"].strip(), re.I | re.S)
+            children = item["children"]
+            if not m or not children or any(c["kind"] == "scope_block" for c in children):
+                return {}
+            head = mdx.split_top_level(m.group(1))
+            name, parts = measure_of(head)
+            if name is None:
+                return {}
+            texts = [c["text"].strip() for c in children]
+            frozen = [bool(re.fullmatch(r"FREEZE\s*\(\s*THIS\s*\)", t, re.I)) for t in texts]
+            value = None if frozen[-1] else re.fullmatch(r"THIS\s*=(.*)", texts[-1], re.I | re.S)
+            constant = value and re.fullmatch(rf"\s*(?:{CONSTANT}|\(\s*{CONSTANT}\s*\))\s*", value.group(1), re.I)
+            member = len(parts) == 1 and parts[0].kind == "members" and parts[0].by == "key" and \
+                len(parts[0].values) == 1 and key_attribute(parts[0])
+            if len(head) == 1 and constant and (len(texts) == 1 or len(texts) == 2 and frozen[0]):
+                if name in replaced:
+                    return {}
+                replaced[name] = children[-1]["index"]
+                if len(texts) == 2:
+                    freezes.append((children[0]["index"], "inside", name))
+            elif len(head) == 1 and value and len(texts) == 1 and reader_of(value.group(1)):
+                readers.append((children[0]["index"], name, reader_of(value.group(1))))
+            elif member and texts and frozen == [True]:
+                freezes.append((children[0]["index"], "scope", name))
+            elif member and constant and len(texts) == 1:
+                partial.append((children[0]["index"], name))
+            else:
+                return {}
+        else:
+            return {}                             # a set, KPI, cell calculation, ALTER CUBE, anything unknown
+    if len(freezes) != 1:
+        return {}                                 # two FREEZEs were not measured together
+    i, shape, name = freezes[0]
+    targets = [target for _, target, _ in readers]
+    if len(set(targets)) != len(targets) or set(targets) & (set(replaced) | {n for _, n in partial}):
+        return {}
+    if shape == "every":
+        if readers or partial or not replaced or any(n < i for n in replaced.values()) or \
+                any(n < max(replaced.values()) or read not in replaced for n, read in calcs):
+            return {}
+        return {i: set(replaced)}
+    if name not in replaced or replaced[name] < i:
+        return {}
+    if any(n != name or shape != "whole" or index > i for index, n in partial):
+        return {}
+    if any(read != name for _, read in calcs):
+        return {}
+    if any(read != name or target == name or shape != "inside" and index < i for index, target, read in readers):
+        return {}
+    return {i: {name}}
+
+
+# every measure, calculated ones included (measured, gp-am-*; [Measures].Members leaves them out, gp-mm-whole)
+EVERY_MEASURE = re.compile(r"(?:\[measures\]|\bmeasures)\s*(?:\.\s*(?:\[measureslevel\]|measureslevel\b|levels\s*\(\s*0\s*\))"
+                           r"\s*)?\.\s*allmembers\b", re.I)
+# a string may give any set (measured, gp-str-*); counts only when the argument names no measure itself
+FROM_STRING = re.compile(r"\bstrto(?:set|member|tuple)\s*\(", re.I)
+MEASURES_NAMED = re.compile(r"\[measures\]|(?<![\w\[])measures\s*\.|measuregroupmeasures", re.I)
+# functions whose arguments after the first only filter, order or remove (measured for Filter and TopCount), IIF, whose
+# first one only chooses, and NonEmptyCrossJoin, whose sets after the count only filter (both measured, gp-iif, gp-necj)
+NARROWING = re.compile(r"\b(filter|order|(?:top|bottom)(?:count|sum|percent)|nonempty|exists|except|head|tail|subset|iif|"
+                       r"nonemptycrossjoin)\s*\(", re.I)
+
+
+def call_arguments(bare, start):
+    """[(start, end)] of the arguments of a call whose text begins at `start`, after its bracket. `bare`: masked()."""
+    depth, spans = 0, [start]
+    for i in range(start, len(bare)):
+        if bare[i] in "({":
+            depth += 1
+        elif bare[i] in ")}":
+            depth -= 1
+            if depth < 0:
+                break
+        elif bare[i] == "," and not depth:
+            spans.append(i + 1)
+    else:
+        i = len(bare)
+    return [(b, e - 1) for b, e in zip(spans, spans[1:])] + [(spans[-1], i)]
+
+
+def subject(text):
+    """MDX without the conditions and ordering of its set functions: a measure named only there is not in the set. The
+    MDX inside a string (StrToSet) is cut the same way."""
+    text = mdx.strip_comments(text)
+    bare = mdx_map.masked(text)
+    out = list(text)
+    for m in NARROWING.finditer(bare):
+        args = call_arguments(bare, m.end())
+        kept, name = args[:1], m.group(1).lower()
+        if name == "iif":
+            kept = args[1:]
+        elif name == "nonemptycrossjoin":       # without a count every set is in the result
+            count = bare[slice(*args[-1])].strip("() \t\r\n")
+            kept = args[:int(count)] if count.isdecimal() else args
+        for b, e in args:
+            if (b, e) not in kept:
+                out[b:e] = " " * (e - b)
+
+    def inside(m):
+        if not m["string"] or not NARROWING.search(m["string"]):
+            return m.group()
+        quote = m["string"][0]
+        return quote + subject(m["string"][1:-1].replace(quote * 2, quote)).replace(quote, quote * 2) + quote
+    return STRING_OR_NAME.sub(inside, "".join(out))
+
+
+def adds_calculated_measures(text):
+    """AddCalculatedMembers() over a set of measures."""
+    bare = mdx_map.masked(text)
+    for m in re.finditer(r"\baddcalculatedmembers\s*\(", bare, re.I):
+        depth, end = 1, m.end()
+        while end < len(bare) and depth:
+            depth += {"(": 1, ")": -1}.get(bare[end], 0)
+            end += 1
+        if MEASURES_NAMED.search(text[m.end():end]):
+            return True
+    return False
+
+
+def unquoted_set(text):
+    """CREATE SET ... AS '<expression>' with the expression out of its quotes: subject() has to see inside."""
+    text = mdx.strip_comments(text)
+    # the first AS outside brackets and strings: a set name may hold one ([Same as 'x'])
+    m = re.search(r"\bAS\b\s*(?=')", mdx_map.masked(text), re.I)
+    quoted = m and re.compile(r"'((?:[^']|'')*)'").match(text, m.end())
+    if not quoted:
+        return text
+    return text[:m.end()] + quoted.group(1).replace("''", "'") + text[quoted.end():]
+
+
+# a string or a bracketed name, whichever starts first: a bracket inside a string opens no name, an apostrophe inside a
+# name ([O'Neil]) no string; a doubled closing character stays inside
+STRING_OR_NAME = re.compile(r"""(?P<string>"(?:[^"]|"")*"|'(?:[^']|'')*')|"""
+                            r"""(?P<key>&?)(?P<measure>(?:\[measures\]\.)?)\[(?P<name>(?:[^\]]|\]\])*)\]""")
+
+
+@functools.lru_cache(maxsize=8192)
+def mentions(text):
+    """(names that may mean a named set, names that may mean a calculated member of another dimension) in lower-case
+    MDX. A member is not a key (&[1]), a measure ([Measures].[name]) or a function (name()). The inside of a string is
+    read on its own: StrToSet("[MS]") or a quoted definition names what it holds. One pass over the text: a pattern per
+    name took minutes on large scripts."""
+    sets, members, bare, end = set(), set(), [], 0
+    for m in STRING_OR_NAME.finditer(text):
+        bare.append(text[end:m.start()])
+        end = m.end()
+        if m["string"]:
+            quote = m["string"][0]
+            inner = mentions(m["string"][1:-1].replace(quote * 2, quote))
+            sets |= inner[0]
+            members |= inner[1]
+            continue
+        name = m["name"].replace("]]", "]")
+        sets.add(name)
+        if not m["key"] and not m["measure"]:
+            members.add(name)
+    bare = " ".join(bare + [text[end:]])
+    sets.update(re.findall(r"(?<![\w&])\w+", bare))
+    members.update(re.findall(r"(?<![\w&])\w+(?![\w(])(?!\s*\()", bare))
+    return frozenset(sets), frozenset(members)
+
+
+def followed(text, sets, members=None):
+    """Lower-cased text followed by the MDX of the named sets and calculated members of other dimensions it reaches,
+    directly or through them. `sets`, `members`: {lower-case name: [MDX]}."""
+    chunks, seen, i = [text.lower()], set(), 0
+    while i < len(chunks):
+        for kind, (table, found) in enumerate(zip((sets, members or {}), mentions(chunks[i]))):
+            for name in found:
+                if name in table and (kind, name) not in seen:
+                    seen.add((kind, name))
+                    chunks += table[name]
+        i += 1
+    return "\n".join(chunks)
+
+
+def enclosing_scopes(statements, top, index):
+    """Texts of the SCOPE statements open at statement `index` of the block that starts at `top`, outermost first."""
+    stack = []
+    for s in statements:
+        if top <= s["index"] < index:
+            if s["kind"] == "scope":
+                stack.append(s["text"])
+            elif s["kind"] == "end_scope" and stack:
+                stack.pop()
+    return stack
+
+
+def stale_readers(spec, statements, by_block, steps, calc_reads, frozen_by, default_pinned=(), idle=()):
+    """{model name of a stored measure with steps, or of a calculated measure: reason}: a FREEZE pins it, and something
+    it reads (directly or through other measures) is assigned after that FREEZE. MD keeps the old value, the DAX chain
+    or formula would show the new one. `default_pinned`: indexes of the FREEZEs that name the default member of every
+    utility dimension. `idle`: indexes of the FREEZEs that hold nothing back (idle_freezes)."""
+    reads = {n: set(calc_reads.get(n, ())) for n in calc_reads}
+    for n, c in steps.items():
+        reads[n] = reads.get(n, set()).union(*[st["reads"] for st in c["steps"]])
+    known = {k.lower(): m.get("name") for k, m in spec["measures"].items() if m.get("name")}
+
+    def named(text):
+        return {known[n] for n in mdx_map.measure_names_in(text, known)}
+
+    utility = spec.get("utility") or {}
+    sets = {name: unquoted_set(text) for name, text in (spec.get("_set_mdx") or {}).items()}
+    # each definition is cut to what is in it before it is followed: a set named only in a condition is not in the set
+    kept = {name: [subject(text).lower()] for name, text in sets.items()}
+    sets = {name: [text.lower()] for name, text in sets.items()}
+    # a formula also reads what the calculated members of other dimensions it names read (gp-od-*), through sets too
+    members = {}
+    for found in (spec.get("_created_members") or {}).values():
+        for name, expr in found:
+            members.setdefault(name.lower(), []).append(expr.lower())
+
+    for n, formula in (spec.get("_calc_mdx") or {}).items():
+        reads[n] = reads.get(n, set()) | named(followed(formula, sets, members))
+
+    @functools.lru_cache(maxsize=None)
+    def reached(text):
+        """A FREEZE argument or a SCOPE head with the sets it holds."""
+        return followed(subject(text), kept)
+
+    @functools.lru_cache(maxsize=None)
+    def pinned(text):
+        """Measures a FREEZE argument or a SCOPE head reaches, also through named sets; calculated ones too."""
+        text = reached(text)
+        if EVERY_MEASURE.search(text) or adds_calculated_measures(text):
+            return set(known.values())
+        found = named(text)
+        return set(known.values()) if not found and FROM_STRING.search(text) else found
+
+    def every_calculated(index, texts):
+        """A FREEZE that says nothing about measures pins every one, the calculated too (measured, gp-every-between);
+        the stored ones are refused by plan() itself."""
+        if index in idle or any(MEASURES_NAMED.search(reached(t)) for t in texts):
+            return set()
+        return set(calc_reads)
+
+    def other_member(sc):
+        """Utility dimension whose non-default member the assignment fills (a time calculation), else None."""
+        if sc is None:
+            return None
+        try:
+            part = utility_part(sc, utility)
+        except Unsupported:
+            return None
+        return part[0] if part and not on_default(spec, sc, utility) else None
+
+    # (statement index, measure name, other_member()); measure None = any; frozen_by also has a FREEZE that names no measure
+    pins, assigned = [(i, n) for i, names in frozen_by.items() for n in names], []
+    for top, items in by_block.items():
+        for st, sc, _, known_sc in items:
+            text = st["text"].strip()
+            names = {m.get("name") for m in sc.measures} if sc is not None and sc.measures is not None else None
+            if re.match(r"FREEZE\b", text, re.I):
+                if re.fullmatch(r"FREEZE\s*\(\s*THIS\s*\)", text, re.I):
+                    own = names
+                    # the innermost SCOPE head that names measures; a set or AllMembers there may hold more than the
+                    # resolved subcube, which knows no calculated measure
+                    head = None if sc is None else next(
+                        (h for h in reversed(enclosing_scopes(statements, top, st["index"])) if pinned(h)), None)
+                    if head and (not own or reached(head) != subject(head).lower() or EVERY_MEASURE.search(head)
+                                 or adds_calculated_measures(head)):
+                        own = set(pinned(head)) | (own or set())
+                else:
+                    own = pinned(re.sub(r"^FREEZE\b", "", text, flags=re.I)) or names
+                if not own and sc is None:   # unreadable SCOPE: the outer subcube, else what the SCOPE heads name
+                    own = {m.get("name") for m in known_sc.measures or ()} if known_sc is not None else set()
+                    own = own or {n for h in enclosing_scopes(statements, top, st["index"]) for n in pinned(h)}
+                own = own or every_calculated(st["index"], enclosing_scopes(statements, top, st["index"]) + [text])
+                pins += [(st["index"], n) for n in own or ()]
+            elif not mdx_map.CELL_PROPERTY.match(mdx_map.assignment_body(text)):
+                assigned += [(st["index"], n, other_member(sc)) for n in names or [None]]
+    for s in statements:
+        if s["kind"] == "freeze" and s.get("scope_depth", 0) == 0:
+            arg = re.sub(r"^FREEZE\b", "", s["text"].strip(), flags=re.I)
+            pins += [(s["index"], n) for n in pinned(arg) or every_calculated(s["index"], [arg])]
+        elif s.get("scope_depth", 0) == 0 and mdx_map.assigns_cells(s):   # not VISIBLE(), CAPTION(), an action
+            # the IF condition only reads; a target without a measure name (a tuple, a set name) may be any measure
+            target = mdx_map.assignment_target(s["text"]) if s["kind"] == "create_cell_calculation" \
+                else mdx_map.assignment_left(s["text"])
+            try:      # a readable target on another member of a utility dimension counts like the same SCOPE
+                sc = subcube(Translator(spec), spec, target)
+            except Unsupported:
+                sc = None
+            assigned += [(s["index"], n, other_member(sc)) for n in named(target) or [None]]
+    out, seen_by, dims_by = {}, {}, {}
+    for i, x in pins:
+        calculated = x in calc_reads      # also with steps of its own: the formula under them would show new values
+        if x not in steps and not calculated:
+            continue
+        # a FREEZE that converts names the default member: assignments on the other members do not touch its frozen
+        # cells or what they read there (scope-demo, SC14 before SC17), unless a formula names the dimension
+        if x not in seen_by:
+            seen_by[x] = closure(reads, x) | {x}
+        seen = seen_by[x]
+        if utility and x not in dims_by:
+            text = " ".join([(spec.get("_calc_mdx") or {}).get(n) or "" for n in seen] +
+                            [st["text"] for items in by_block.values() for st, sc, _, _ in items
+                             if sc is None or sc.measures is None or {m.get("name") for m in sc.measures} & seen
+                             if other_member(sc) is None])
+            text = followed(text, sets, members)
+            dims_by[x] = mdx_map.mentioned_utility(spec, re.sub(r"FREEZE\s*\((?:[^()]|\([^()]*\))*\)", " ", text,
+                                                                flags=re.I))
+        named_dims = dims_by.get(x, set())
+        # a FREEZE of a calculated measure never converts: without the default member it pins the other members too
+        every_member = calculated and i not in default_pinned
+        later = sorted({n for n in seen - {x} for j, a, dim in assigned if j > i and a in (n, None)
+                        and (dim is None or every_member or dim in named_dims)})
+        if later:
+            out[x] = (f"a FREEZE pins it before {', '.join(f'[{n}]' for n in later)}, which it reads, is assigned: MD "
+                      "keeps the old value")
+    return out
+
+
+def plan(spec, blocks, loose=(), loose_freezes=(), statements=()):
     """Plan the SCOPE blocks with value assignments (top-level blocks of mdx_map.scope_blocks, script order). `loose`:
     value assignments outside SCOPE; none converts, but each changes cells like a refused SCOPE statement.
+    `loose_freezes`: FREEZE statements outside SCOPE; they pin cells against the later assignments exactly like a FREEZE
+    inside a SCOPE, so they are planned in script order with the blocks.
     Returns {"results": {top block index: result}, "steps": {measure model name: {"base", "steps", "measure"}},
-    "groups": [utility calculation groups], "loose": {statement index: what it refuses}}."""
+    "groups": [utility calculation groups], "loose": {statement index: what it refuses},
+    "freezes": {statement index: result of a FREEZE outside SCOPE},
+    "stale_calc": {model name of a calculated measure a FREEZE holds back: reason},
+    "uneven": function (stored measure, dimension, attribute, subcube that reads it): its cells do not add up along the attribute}. The last one
+    is also left in spec["_uneven"] for the expressions translated after it."""
     utility = spec.get("utility") or {}
     by_block = {b["index"]: flatten_block(spec, b) for b in blocks if b.get("kind") == "scope_block"}
-    out = {"results": {}, "steps": {}, "groups": [], "loose": {}}
-    tainted = set()
+    out = {"results": {}, "steps": {}, "groups": [], "loose": {}, "freezes": {}, "groups_refused": {},
+           "stale_calc": {}, "uneven": None}
+    tainted = {}                 # measure name -> reason of the first refused statement that may assign it
     measure_steps = {}           # md measure name -> [step]
     freezes = {}                 # md measure name -> [(cell condition, step index before freeze)]
     group_items = {}             # utility dim -> {member key: [steps]}
@@ -440,7 +1030,7 @@ def plan(spec, blocks, loose=()):
         ms = plain and [known[n] for n in mdx_map.measure_names_in(target, known)] or \
             (sc.measures if sc is not None and sc.measures is not None else spec["measures"].values())
         names = {m["name"] for m in ms if m.get("name")}
-        tainted.update(names)
+        tainted.update(dict.fromkeys(names - set(tainted), reason))
         # an assignment that names no measure reaches the stored ones only (Measures.Members has no calculated member)
         every = not (plain and mdx_map.measure_names_in(target, known)) and (sc is None or sc.measures is None)
         info["writes"] |= {m["name"] for m in ms if m.get("name") and (m.get("group") or not every)}
@@ -455,7 +1045,62 @@ def plan(spec, blocks, loose=()):
             info["notes"].append(note)
         info["lost"] = True
 
-    for top, items in by_block.items():
+    frozen_by = {}               # statement index of a FREEZE -> model names of the measures it pins
+    deferred = []                # refused FREEZE outside SCOPE: (info, reason, index, its subcube text)
+    default_pinned = set()       # statement index of a FREEZE that names the default member of every utility dimension
+
+    idle = idle_freezes(spec, statements)
+
+    def freeze(info, st, sc):
+        """FREEZE inside a SCOPE (sc = its subcube) or on its own (sc = None): the pinned cells keep the step before
+        it. A form that cannot be reproduced is refused with the measures it may pin."""
+        text = st["text"].strip()
+        if st["index"] in idle:          # pins nothing: not attached to any step
+            info.setdefault("idle", {})[st["index"]] = idle[st["index"]]
+            return
+        try:
+            args = scope_args(text, "FREEZE")
+            tr = Translator(spec)
+            if re.fullmatch(r"\s*\(?\s*THIS\s*\)?\s*", args, re.I):
+                if sc is None:
+                    raise Unsupported("FREEZE(THIS) outside a SCOPE")
+                fz = sc
+            else:
+                fz = without_idle_alls(subcube(tr, spec, args))
+            ms = fz.measures if fz.measures is not None else sc.measures if sc is not None else None
+            if ms is None:
+                raise Unsupported("FREEZE on every measure")
+            for dname, u in utility.items():
+                p = next((q for q in fz.parts.values() if q.a.get("utility") == dname), None)
+                if p is None or p.kind != "members" or {str(v) for v in p.values} != {str(u["default"])}:
+                    raise Unsupported(f"FREEZE on cells of every member of [{dname}]: MD also pins the "
+                                      "values of the frozen cells in its other members (time calculations) "
+                                      "by script pass order; restrict the FREEZE to the default member "
+                                      f"&[{u['default']}] or rewrite by hand")
+            default_pinned.add(st["index"])
+            for m in ms:
+                if not m.get("group"):
+                    raise Unsupported("FREEZE on a calculated measure")
+            for m in ms:
+                freezes.setdefault(m_key(m), []).append((fz, len(measure_steps.get(m_key(m), [])), st["index"]))
+            frozen_by[st["index"]] = {m["name"] for m in ms if m.get("name")}
+            info["patterns"].add("FREEZE -> frozen cells keep the earlier step")
+        except Unsupported as e:
+            if sc is not None:
+                refuse(info, e.reason, sc)
+            else:   # decided after all statements: a FREEZE only matters to the assignments after it
+                deferred.append((info, e.reason, st["index"], re.sub(r"^\s*FREEZE\b", "", text, flags=re.I)))
+
+    events = sorted([(top, "block") for top in by_block] + [(s["index"], "freeze") for s in loose_freezes])
+    for top, what in events:
+        if what == "freeze":
+            st = next(s for s in loose_freezes if s["index"] == top)
+            info = block_info.setdefault(top, {"reasons": [], "targets": set(), "patterns": set(), "notes": [],
+                                               "dims": {}, "measures": set(), "writes": set(),
+                                               "text": st["text"].lower()})
+            freeze(info, st, None)
+            continue
+        items = by_block[top]
         info = block_info.setdefault(top, {"reasons": [], "targets": set(), "patterns": set(), "notes": [],
                                            "dims": {}, "measures": set(), "writes": set(),
                                            "text": scope_text(next(b for b in blocks if b.get("index") == top)).lower()})
@@ -497,26 +1142,7 @@ def plan(spec, blocks, loose=()):
                 keep_look(info, text)
                 continue
             if st["kind"] == "freeze" or re.match(r"FREEZE\b", text, re.I):
-                try:
-                    tr = Translator(spec)
-                    fz = subcube(tr, spec, scope_args(text, "FREEZE"))
-                    ms = fz.measures if fz.measures is not None else sc.measures
-                    if ms is None:
-                        raise Unsupported("FREEZE on every measure")
-                    for dname, u in utility.items():
-                        p = next((q for q in fz.parts.values() if q.a.get("utility") == dname), None)
-                        if p is None or p.kind != "members" or {str(v) for v in p.values} != {str(u["default"])}:
-                            raise Unsupported(f"FREEZE on cells of every member of [{dname}]: MD also pins the "
-                                              "values of the frozen cells in its other members (time calculations) "
-                                              "by script pass order; restrict the FREEZE to the default member "
-                                              f"&[{u['default']}] or rewrite by hand")
-                    for m in ms:
-                        if not m.get("group"):
-                            raise Unsupported("FREEZE on a calculated measure")
-                        freezes.setdefault(m_key(m), []).append((fz, len(measure_steps.get(m_key(m), [])), st["index"]))
-                    info["patterns"].add("FREEZE -> frozen cells keep the earlier step")
-                except Unsupported as e:
-                    refuse(info, e.reason, sc)
+                freeze(info, st, sc)
                 continue
             m = re.match(r"THIS\s*=\s*(.+)$", text, re.I | re.S)
             if not m:
@@ -563,6 +1189,13 @@ def plan(spec, blocks, loose=()):
                     {"m": mm, "sc": sc, "expr": expr, "index": st["index"], "top": top,
                      "freezes": list(freezes.get(m_key(mm), []))})
                 info["targets"].add(mm["name"])
+    for info, reason, idx, target in deferred:
+        later = any(s["index"] > idx for steps in measure_steps.values() for s in steps) or \
+            any(st["index"] > idx for st in loose) or any(top > idx for top in by_block)
+        if later:   # the subcube may be unreadable: its text says which measures it may pin
+            refuse(info, reason, None, unread=True, target=target)
+        else:
+            info["reasons"].append(reason + " (no assignment follows it, nothing else is affected)")
     for st in loose:
         target = mdx_map.assignment_target(st["text"])
         info = {"reasons": [], "dims": {}, "measures": set(), "writes": set(), "text": st["text"].lower()}
@@ -579,17 +1212,46 @@ def plan(spec, blocks, loose=()):
     # a format overwrites no value, so only the value assignments of the items count
     first_utility = {d: min(v) for d, v in ((d, [s["index"] for items in mem.values() for s in items if "format" not in s])
                                             for d, mem in group_items.items()) if v}
+    by_name = {steps[0]["m"]["name"]: steps for steps in measure_steps.values()}
+    spec["_assigned"] = out["assigned"] = set(by_name) | {
+        mm.get("name") for mem in group_items.values() for items in mem.values() for s in items if "format" not in s
+        for mm in (spec["measures"].values() if s["sc"].measures is None else s["sc"].measures)}
+    values = {d: {k: [s for s in v if "format" not in s] for k, v in mem.items()} for d, mem in group_items.items()}
+    even = utility_cells.Evenness(spec, by_name, values)
+
+    def uneven(n, dim, a, at=None):
+        """The final cells of stored measure n do not add up along attribute a: a sum over its members has to visit each
+        of them, one filter over the set gives another number. The same question as for an assignment of some members.
+        `at`: subcube of the assignment that reads it; assignments on another version do not reach its cells
+        (not an attribute of the same table: the members of the set overwrite it)."""
+        if not a.get("is_aggregatable", True):    # one member at a time in MD; a step sees several as no member of its own
+            return bool(a.get("utility")) or n in by_name    # a calculation group has no key column to filter
+        part = Part(dim, a, "members", set())
+        parts = {i: p for i, p in (at.parts if at else {}).items()
+                 if not p.a.get("is_aggregatable", True) and p.a["table"] != a["table"]}
+        return not even.adds_along(n, {"sc": Subcube(None, parts | {part.id: part}), "expr": "0", "index": None})
+
+    spec["_uneven"] = out["uneven"] = uneven
     for key, steps in measure_steps.items():
         m = steps[0]["m"]
         base = f"{m['name']} Base"
         prev = base
         built = []
         try:
+            for s in steps:                  # first: the reason that explains the cells MD shows
+                if mdx_map.names_this(s["expr"]):
+                    raise Unsupported(mdx_map.THIS_IN_EXPRESSION)
             for i, s in enumerate(steps):
                 for dname, first in first_utility.items():
                     if s["index"] > first:  # a step never names a utility member: that one is refused or an item
                         raise Unsupported(f"assignment after the [{dname}] assignments: in MD it also overwrites the "
                                           "time calculations of the measure (pass order); move it before them")
+                before = even.blocks(m["name"], steps[:i], s) if m.get("group") else None
+                s["alls"] = {p.a["table"] for e in steps[:i] for p in e["sc"].parts.values() if p.kind == "all"}
+                if before:
+                    raise Unsupported(f"assignment of some members after statement #{before['index']} gave the "
+                                      "measure values that do not add up: MD recalculates only the totals above those "
+                                      "members and leaves the others as they are")
                 name = m["name"] if i == len(steps) - 1 else f"{m['name']} Step {i + 1}"
                 dax, pats, notes, reads, self_reads = step_measure(spec, s, prev, m)
                 check_reads(self_reads, s, steps[i + 1:])
@@ -616,21 +1278,28 @@ def plan(spec, blocks, loose=()):
         hit = reads_limit(spec, c, limits, calc_reads)
         if hit and n not in bad_measures:
             bad_measures[n] = (c["steps"][0]["top"], f"reads the cells of {hit}, which a refused assignment changes")
+    for n, reason in stale_readers(spec, statements, by_block, out["steps"], calc_reads, frozen_by,
+                                   default_pinned, idle).items():
+        if n in calc_reads:                        # a calculated measure: mdx_map refuses the member itself,
+            out["stale_calc"][n] = reason          # its own assignments (steps) go with it
+        if n in out["steps"] and n not in bad_measures:
+            bad_measures[n] = (out["steps"][n]["steps"][0]["top"], reason)
     for n in tainted:
         if n in out["steps"] and n not in bad_measures:
             bad_measures[n] = (out["steps"][n]["steps"][0]["top"],
-                               "a SCOPE that may assign it is not convertible (see its reason)")
+                               f"a SCOPE that may assign it is not convertible (see its reason): {tainted[n]}")
     spread = True
     while spread:
         spread = False
         for n, c in out["steps"].items():
             reads = set().union(*[closure(calc_reads, r) | {r} for st in c["steps"] for r in st["reads"]] or [set()])
-            hit = sorted((reads & set(bad_measures)) - {n})
+            hit = sorted((reads & (set(bad_measures) | set(out["stale_calc"]))) - {n})
             if hit and n not in bad_measures:
                 bad_measures[n] = (c["steps"][0]["top"], f"reads [{hit[0]}], which is not converted")
                 spread = True
     for n, (top, reason) in bad_measures.items():
         out["steps"].pop(n, None)
+        block_info[top].setdefault("refused", {})[n] = reason
         block_info[top]["reasons"].append(f"[{n}]: {reason}")
         # every other block that assigns this measure is not applied either
         for k, steps in measure_steps.items():
@@ -643,13 +1312,30 @@ def plan(spec, blocks, loose=()):
         bi = block_info[st["top"]]
         bi["patterns"].update(st["patterns"])
         bi["notes"] += [x for x in st["notes"] if x not in bi["notes"]]
+    known = {k.lower(): m["name"] for k, m in spec["measures"].items() if m.get("name")}
     # utility dimensions -> calculation groups (not at all when one statement on its members is refused)
     for dname, members in group_items.items():
         try:
+            lost = {**dict.fromkeys(tainted, ""), **bad_measures, **out["stale_calc"]}
+            for k, steps in values[dname].items():
+                for s in steps:
+                    direct = {known[x] for x in mdx_map.measure_names_in(s["expr"], known)}
+                    read = set().union(direct, *[closure(calc_reads, n) for n in direct]) & set(lost)
+                    if read:
+                        raise Unsupported(f"the assignment of [{dname}].&[{k}] reads "
+                                          + ", ".join(f"[{n}]" for n in sorted(read)) + ", which is not converted")
+            if len([d for d, mem in values.items() if any(mem.values())]) > 1 and any(values[dname].values()):
+                raise Unsupported("the script assigns members of more than one utility dimension ("
+                                  + ", ".join(f"[{d}]" for d in sorted(values)) + "): in MD the later assignment wins where "
+                                  "they meet and each reaches every member of the other one, nested calculation items do not "
+                                  "(not measured)")
             if dname in group_failed:
                 raise Unsupported(f"[{dname}] is not converted: a statement on one of its members is not "
                                   f"convertible ({group_failed[dname]})")
-            g = utility_group(spec, dname, utility[dname], members)
+            g = utility_group(spec, dname, utility[dname], members,
+                              {n: steps for n, steps in by_name.items() if n in out["steps"]}, even)
+            g["statements"] = sorted({s["index"] for k, steps in members.items() for s in steps
+                                      if str(k) != str(utility[dname]["default"])})
             out["groups"].append(g)
             for it in g["items"]:
                 for top in it["tops"]:
@@ -657,6 +1343,7 @@ def plan(spec, blocks, loose=()):
                     bi["patterns"].update(it["patterns"])
                     bi["notes"] += [x for x in it["notes"] if x not in bi["notes"]]
         except Unsupported as e:
+            out["groups_refused"][dname] = e.reason
             for items in members.values():
                 for s in items:
                     block_info[s["top"]]["reasons"].append(e.reason)
@@ -664,17 +1351,36 @@ def plan(spec, blocks, loose=()):
                     add_cells(block_info[s["top"]]["dims"], dname,
                               {mdx_map.key_text(k) for k, steps in members.items()
                                if any("format" not in x for x in steps)} - {mdx_map.key_text(utility[dname]["default"])})
+    used_freezes = {f[2] for c in out["steps"].values() for s in measure_steps.get(m_key(c["measure"]), [])
+                    for f in s["freezes"]}
     for top in order:
         info = block_info[top]
+        own = {i for i in frozen_by if i in {st["index"] for st, *_ in by_block[top]}}
+        if own and not info["targets"] and not own & used_freezes and not info["reasons"]:
+            info["reasons"].append("FREEZE with no converted later assignment on the frozen measures")
+        for i in own & used_freezes:
+            info["targets"] |= {n for n in frozen_by[i] if n in out["steps"]}
+        dropped = set().union(*info.get("idle", {}).values()) if info.get("idle") else set()
+        left = sorted(dropped - set(out["steps"]))
+        if left:
+            info["reasons"].append(idle_not_converted(left))
         if info.get("lost") and not info["targets"] and not info["patterns"]:
             info["reasons"].append("cell property assignment with nothing else to convert in the SCOPE")
         stmt_text = next(b for b in blocks if b.get("index") == top)
         original = scope_text(stmt_text)
         obj = f"SCOPE #{top}"
+        if dropped and not info["reasons"]:
+            info["notes"] += [NO_EFFECT_NOTE] if NO_EFFECT_NOTE not in info["notes"] else []
         if info["reasons"]:
             out["results"][top] = result("SCOPE", obj, LEVEL_C, "manual", "measure", original=original,
                                          reason="; ".join(dict.fromkeys(info["reasons"])),
                                          notes=SCOPE_C_NOTES) | refused_fields(info)
+            if info.get("refused"):               # the exact reason per measure, for the conversion report
+                out["results"][top]["measures_refused"] = info["refused"]
+        elif dropped and not info["targets"]:       # the block is only the FREEZE
+            out["results"][top] = result("SCOPE", obj, LEVEL_B, "dropped", "none", original=original,
+                                         notes=info["notes"]) | {"no_effect": sorted(dropped),
+                                                                 "freezes": sorted(info["idle"])}
         else:
             parts = [f"-- measure [{s['name']}] (statement #{s['index']})\n{s['dax']}"
                      for c in out["steps"].values() for s in c["steps"] if s["top"] == top]
@@ -684,7 +1390,43 @@ def plan(spec, blocks, loose=()):
                                          "measure steps / calculation items (" + ", ".join(sorted(info["targets"]))
                                          + ")", original=original, patterns=sorted(info["patterns"]),
                                          notes=info["notes"], dax="\n\n".join(parts) or None)
+            if dropped:
+                out["results"][top] |= {"no_effect": sorted(dropped), "freezes": sorted(info["idle"])}
+    for st in loose_freezes:
+        idx, info = st["index"], block_info[st["index"]]
+        obj, original = f"statement #{idx}", st["text"]
+        pinned = frozen_by.get(idx, set())
+        applied = sorted(n for n, c in out["steps"].items() if n in pinned and
+                         any(f[2] == idx for s in measure_steps.get(m_key(c["measure"]), []) for f in s["freezes"]))
+        left = sorted(idle.get(idx, set()) - set(out["steps"]))
+        if left:
+            info["reasons"].append(idle_not_converted(left))
+        if idx in idle and not left:
+            r = result("FREEZE", obj, LEVEL_B, "dropped", "none", original=original, notes=[NO_EFFECT_NOTE])
+            r |= {"no_effect": sorted(idle[idx]), "freezes": [idx]}
+        elif info["reasons"]:
+            r = result("FREEZE", obj, LEVEL_C, "manual", "measure", original=original,
+                       reason="; ".join(dict.fromkeys(info["reasons"])), notes=SCOPE_C_NOTES) | refused_fields(info)
+        elif applied:
+            r = result("FREEZE", obj, LEVEL_B, "pattern", "measure steps (" + ", ".join(applied) + ")",
+                       original=original, patterns=sorted(info["patterns"]),
+                       notes=["The frozen cells keep the step before the FREEZE in the later steps of the measure."])
+        else:
+            # pins nothing that a converted step changes later; a refused later statement on the measure keeps it C
+            later = sorted(n for n in pinned if n in bad_measures or n in tainted)
+            r = result("FREEZE", obj, LEVEL_C, "manual", "ETL or redesign", original=original,
+                       reason=(f"FREEZE pins values between script passes; the frozen measure "
+                               f"{', '.join(f'[{n}]' for n in later)} is not converted" if later else
+                               "FREEZE with no later converted assignment on the frozen measures: nothing to "
+                               "convert, it pins cells only against later script passes"))
+        r["statements"], r["pinned"] = [idx], applied
+        out["freezes"][idx] = r
     return out
+
+
+def idle_not_converted(names):
+    return ("FREEZE would have no effect on a whole replacement, but " + ", ".join(f"[{n}]" for n in names) +
+            " is not converted")
 
 
 def refused_fields(info):
@@ -698,11 +1440,23 @@ SCOPE_C_NOTES = ["MD evaluates assignments in script order; the converter only r
                  "the measure by hand and validate it per level (validate_scope.py)."]
 
 
+class AllAsMember(Translator):
+    """Reads `[Dim].[Attribute].[All]` as a member named All: as a default member it replaces the default of the
+    project, so it must not look like "no default set"."""
+
+    def resolve(self, parts):
+        r = super().resolve(parts)
+        if r.kind != "all" or not r.hier.get("attribute_hierarchy"):
+            return r
+        return mdx_map.Ref("member", dim=r.dim, attr=_ci(r.dim["attributes"], r.hier["levels"][0]["attribute"]),
+                           by="ident", value="All", pc=False)
+
+
 def script_default(spec, attr):
     """(known, default): `known` is False when an ALTER CUBE default member cannot be read (a dynamic expression, a
     quoted string, an unknown member), since it may be the default of any attribute. `default` is (by, lower-cased
     value) of the last default the script sets on the attribute, None when it sets none."""
-    tr = Translator(spec)
+    tr = AllAsMember(spec)
     default = None
     for text in spec.get("_script_defaults") or []:
         try:
@@ -729,7 +1483,7 @@ def default_keys(spec, dname, u):
     script sets. Defaults of other dimensions do not count. `certain` is False when a default of this dimension cannot
     be read: a dynamic expression whose ALTER CUBE names the dimension, a member of another attribute, an unknown
     caption."""
-    tr = Translator(spec)
+    tr = AllAsMember(spec)
     keys, certain = {mdx_map.key_text(u["default"])}, True
     members = (u.get("members") or {}).items()
     for text in spec.get("_script_defaults") or []:
@@ -920,21 +1674,66 @@ def caption_part(sc, utility):
 # ---------------------------------------------------------------- one measure step
 
 
+def filled_without_data(node):
+    """The expression may give a value where every measure it reads is empty: a number added, CoalesceEmpty() with one,
+    a branch that is one."""
+    f = filled_without_data
+    if node.t in ("num", "bool", "str", "is"):
+        return True
+    if node.t == "paren":
+        return f(node.a[0])
+    if node.t == "un":
+        return f(node.a[1])
+    if node.t == "bin":
+        op, a, b = node.a
+        if op == "*":
+            return f(a) and f(b)
+        return f(a) if op == "/" else f(a) or f(b)        # MDX: a value over an empty divisor is an infinity
+    if node.t == "case":
+        return any(f(r) for _, r in node.a[1]) or node.a[2] is not None and f(node.a[2])
+    if node.t == "call":
+        name, args = node.a
+        if name == "IIF" and len(args) == 3:
+            return f(args[1]) or f(args[2])
+        if name == "ISEMPTY":
+            return True
+        return name in ("COALESCEEMPTY", "ABS", "INT", "ROUND", "EXP", "SQRT", "DIVIDE") and any(map(f, args))
+    return False
+
+
+def reaches_blank_row(cond):
+    """The granularity is a whole level or members of an attribute above the key: rows without a value of another
+    attribute of the dimension lie in it."""
+    return any(p.kind == "level" or p.a.get("below") for p in cond.grain())
+
+
+CONSTANT_ON_LEVEL = ("A constant assigned to a level or to members above the key: MD also writes it to the unknown member of the attribute, "
+                     "hidden or not, and counts it in the totals; the Tabular table has only the values of its rows (a "
+                     "blank one where a row has none, which MD does not show while the unknown member is hidden). Totals "
+                     "above the level and the blank row can differ by that constant (measured on [Product]: color total 77 "
+                     "in MD, 70 in Tabular).")
+
+
 def step_measure(spec, s, prev, m):
     """DAX of one assignment step on a physical measure."""
-    sc, expr = s["sc"], s["expr"]
-    tr = Translator(spec, "custom_member")
+    sc, text = s["sc"], s["expr"]
+    tr = Translator(spec if m.get("group") else dict(spec, _calc_member="assigned"), "custom_member")
+    tr.at = sc
     cond = Cond(tr, spec, sc)
-    text = re.sub(r"\bTHIS\b", "[Measures].CurrentMember", expr, flags=re.I)
     reads, self_reads = set(), []
     if re.fullmatch(r"\s*NULL\s*", text, re.I):
         subtree = [p for p in sc.parts.values() if p.kind == "subtree"]
         if subtree:
+            if s["freezes"]:
+                raise Unsupported("THIS = NULL on Descendants() after a FREEZE of the same measure")
             return null_subtree(tr, cond, subtree, prev, m), ["THIS = NULL on Descendants() -> KEEPFILTERS(NOT ...)"], \
                 [], reads, []
         value = "BLANK()"
         g = cond.grain()
+        # not over a value on the All member of the dimension: with a filter left the previous step still shows that one
+        # (measured, seq-all-one-then-null)
         if len(g) == 1 and g[0].kind == "members" and not g[0].a.get("below") and not s["freezes"] and \
+                g[0].a["table"] not in s.get("alls", ()) and \
                 (m.get("aggregate") or "").lower() in ("sum", "count") and m.get("group") and \
                 len([p for p in sc.parts.values() if p.kind in ("members", "level", "subtree")
                      and cond.aggregatable(p)]) == 1:
@@ -951,6 +1750,10 @@ def step_measure(spec, s, prev, m):
         value = tr.translate(text)
         reads = {r for r in measure_refs(spec, value) if r != m["name"]}
         value = replace_measure(value, m["name"], mref(prev)).replace(mdx_map.CURRENT_MEASURE, mref(prev))
+        value = value.replace(mdx_map.OWN_FORMULA, mref(prev_name(m, 0)))
+    if value != "BLANK()" and reaches_blank_row(cond) and \
+            (filled_without_data(parse(text)) or not reads and mref(prev) not in value):
+        tr.notes.append(CONSTANT_ON_LEVEL)
     if not m.get("group"):
         # calculated measure: MD evaluates it per cell; the assignment applies only to cells at the subcube's
         # granularity (measured: no aggregation above it, cells below keep the formula)
@@ -967,6 +1770,16 @@ def step_measure(spec, s, prev, m):
         raise Unsupported(f"measure aggregate {m.get('aggregate')} cannot be re-aggregated above the SCOPE grain")
     dax = step_dax(cond, value, mref(prev), aggx or "SUMX")
     for fz, before, _ in s["freezes"]:
+        # measured shape only (tools/freeze_probe.py): the FREEZE pins the [All] member of an attribute this assignment
+        # restricts to members or a level, so its frozen cells lie above the assigned ones and only aggregate them. A
+        # later assignment that writes frozen cells directly still changes them in MD (whole-measure variant): refused.
+        mine = s["sc"].parts
+        # only the key attribute of its table (nothing below it): an [All] of a higher attribute (Region, Year) does
+        # not contain the cells below its members in MD (measured for an assignment, never for a FREEZE)
+        if not any(p.kind == "all" and not p.a.get("below") and p.id in mine and mine[p.id].kind in ("members", "level")
+                   for p in fz.parts.values() if not p.a.get("utility")):
+            raise Unsupported("FREEZE whose cells a later assignment may write or aggregate other than from below "
+                              "an [All] member; MD lets a direct assignment change frozen cells (not reproduced)")
         fcond = Cond(tr, spec, fz)
         fc = fcond.cell_in() + [f"NOT ({c})" for c in fcond.below_grain()]  # MD freezes the subcube's cells only
         frozen = prev_name(m, before)
@@ -976,8 +1789,13 @@ def step_measure(spec, s, prev, m):
            "the expression, above it the cells at that granularity aggregated with the measure's aggregate function, "
            "below it the previous step (MD keeps lower cells). DAX has no member levels: a cell counts as below the "
            "granularity when its filter covers only part of the rows of a granularity member (some days of a "
-           "month). Limits: a filter on an unrelated attribute of the same table (weekday, color) also covers part "
-           "of a member and keeps the previous step, where MD evaluates the expression; several selected members of "
+           "month). A filter on an attribute beside the granularity (weekday, color) does not: the expression is evaluated "
+           "under it, as in MD. Limits: a filter on a column of the table that is no attribute still keeps the previous "
+           "step, and so does a value that another measure reads through a time shift under a filter beside the "
+           "granularity (the shift drops that filter and leaves a part of a period). A selection that covers only a part "
+           "of a period keeps the previous step on the total; a row beside it shows the assigned value when all of its "
+           "dates are selected (MD itself gives different numbers for WHERE and for a subselect there); several "
+           "selected members of "
            "a non-aggregatable attribute (no All member in MD) are not a cell of the subcube; several selected "
            "members of a hierarchy count as its All member (like an MDX subselect, not like a WHERE set).")
     return dax, tr.patterns, tr.notes, reads, self_reads
@@ -1015,6 +1833,7 @@ NAV_PROPS = {"PARENT", "PREVMEMBER", "NEXTMEMBER", "LAG", "LEAD", "FIRSTCHILD", 
 NAV_CALLS = {"PARALLELPERIOD", "ANCESTOR", "COUSIN", "OPENINGPERIOD", "CLOSINGPERIOD", "YTD", "QTD", "MTD",
              "PERIODSTODATE", "DESCENDANTS"}
 ANY = "*"
+ALL = "(All)"    # the All member: its cell holds the cells of every member, so it may lie in any subcube
 
 
 def same_measure_reads(tr, node, m):
@@ -1040,6 +1859,8 @@ def same_measure_reads(tr, node, m):
                     meas.append(r.m)
                 elif r.kind == "member":
                     mem.append(((r.attr["table"], r.attr["column"]), str(r.value), "key" if r.by == "key" else "name"))
+                elif r.kind == "all":
+                    mem += [((a["table"], a["column"]), ALL, "all") for lv, a in tr.level_columns(r)]
             elif it.t == "prop" and it.a[1] == "CURRENTMEMBER" and it.a[0].t == "path" and \
                     [p[1].lower() for p in it.a[0].a[0]] == ["measures"]:
                 continue  # [Measures].CurrentMember = the cell's own measure
@@ -1051,7 +1872,7 @@ def same_measure_reads(tr, node, m):
         return not meas or any(x is m for x in meas)
 
     def rec(n):
-        if n is None:
+        if n is None or tr.gives_own_formula(n):    # the measure's formula, whatever cells the arguments name
             return
         if n.t == "tuple" or n.t == "path" or n.t == "prop" and n.a[1] in NAV_PROPS | {"CURRENTMEMBER"}:
             items = n.a[0] if n.t == "tuple" else [n]
@@ -1094,6 +1915,8 @@ def may_contain(sc, cell):
         if got is None:
             continue
         by, vals = got
+        if by == "all":
+            continue
         if q.kind == "all":
             return False
         if q.kind == "members" and q.by == by and ANY not in vals and not ({str(x) for x in q.values} & vals):
@@ -1110,6 +1933,8 @@ def check_reads(reads, s, later):
     for p in s["sc"].parts.values():
         if p.kind == "members":
             own[p.id] = (p.by, {str(v) for v in p.values})
+        elif p.kind == "all":
+            own[p.id] = ("all", {ALL})
     for tup in reads:
         if tup == "nav":
             raise Unsupported("reads the assigned measure through member navigation (Parent, ParallelPeriod, ...): "
@@ -1118,7 +1943,7 @@ def check_reads(reads, s, later):
         for aid, v, by in tup:
             cell[aid] = (by, {v})
         if all(own.get(aid) == (by, {v}) for aid, v, by in tup):
-            continue  # only the cell's own coordinates = THIS (previous pass by definition)
+            continue  # only the cell's own coordinates (previous pass by definition)
         if may_contain(s["sc"], cell):
             raise Unsupported("reads cells of the assigned measure inside its own subcube (recursive in MD)")
         for t in later:
@@ -1130,9 +1955,67 @@ def check_reads(reads, s, later):
 # ---------------------------------------------------------------- utility dimension -> calculation group
 
 
-def utility_group(spec, dname, u, members):
-    """One calculation item per member: the default member = SELECTEDMEASURE(), the others start empty (no data)
-    and get their assignments as steps."""
+def restricted(s):
+    """Model names of the measures a value assignment of a utility member names, None = every measure."""
+    ms = s["sc"].measures
+    return None if ms is None else sorted({m.get("name") or "" for m in ms})
+
+
+def item_limits(spec, dname, u, key, values, calc, chains, even):
+    """Refuse the value assignments of one member that a calculation item cannot reproduce (measured on MD, probe
+    variants us-*, docs/utility-dimension-scope.md)."""
+    for s in values:
+        if s["sc"].measures is not None and not all(m.get("group") and m.get("name") for m in s["sc"].measures):
+            raise Unsupported(f"value assignment on a calculated measure on a member of [{dname}]")
+        if mdx_map.names_this(s["expr"]):
+            raise Unsupported(f"the assignment of [{dname}].&[{key}]: {mdx_map.THIS_IN_EXPRESSION}")
+        own = utility_cells.reads_own_member(spec, dname, key, s["expr"])
+        if own:
+            raise Unsupported(f"the assignment of [{dname}].&[{key}] reads {own} on the member it assigns: MD takes the "
+                              "value from before the assignment there, a calculation item the one of the default "
+                              f"member; name the member it means, for example [{dname}].[{u['attribute']}]"
+                              f".&[{u['default']}]")
+    for i, s in enumerate(values):
+        filled = {m["name"] for m in spec["measures"].values() if m.get("group") and m.get("name")
+                  and (restricted(s) is None or m["name"] in restricted(s))}
+        for n in sorted(filled):
+            mine = [x for x in values[:i] if restricted(x) is None or n in restricted(x)]
+            before = even.blocks(n, list(chains.get(n, ())) + mine, s)
+            if before:
+                raise Unsupported(f"assignment of some members on [{dname}].&[{key}] over values of [{n}] that do not add "
+                                  f"up (statement #{before['index']}): MD recalculates only the totals above those members")
+    some = [s for s in values if s["sc"].measures is not None]
+    if calc and some and len(some) < len(values):
+        raise Unsupported(f"[{dname}].&[{key}] has assignments on every measure and on named measures: the calculated "
+                          "measures need both rules at once")
+
+
+def expandable(spec, dname, key, ptd, calc, chains):
+    """Calculated measures whose formula names its own utility member in everything it reads: the same on every member,
+    the item keeps them as they are. Refuse when another one cannot run its formula on the transformed stored
+    measures. `ptd`: the value assignments whose period-to-date the formulas would have to follow."""
+    calc_mdx, fixed = spec.get("_calc_mdx") or {}, set()
+    for n in calc:
+        text = " ".join([calc_mdx.get(n) or ""] + [s["expr"] for s in chains.get(n, ())])
+        if dname in mdx_map.mentioned_utility(spec, text):
+            # an item is not applied inside itself (measured, us-calc-second), so not under the member it names
+            if n not in chains and not any(utility_cells.reads_own_member(spec, dname, own, calc_mdx.get(n) or "")
+                                           for own in (None, key)):
+                fixed.add(n)
+                continue
+            raise Unsupported(f"calculated measure [{n}] names [{dname}] itself: its formula cannot run on the values "
+                              f"of the member &[{key}]")
+    timed = sorted(set(spec.get("_time_calc") or ()) & set(calc) - fixed)
+    if timed and any(re.search(r"PeriodsToDate|\b[YQM]TD\s*\(", s["expr"], re.I) for s in ptd):
+        raise Unsupported(f"period-to-date on named measures of [{dname}].&[{key}] and calculated measures that navigate "
+                          "time themselves (" + ", ".join(f"[{n}]" for n in timed) + ")")
+    return fixed
+
+
+def utility_group(spec, dname, u, members, chains, even):
+    """One calculation item per member: the default member = SELECTEDMEASURE(), the others start empty (no data) or
+    with the constant an assignment of the whole measure gives them, and get their assignments as steps. `chains`:
+    {measure: its converted assignments}, they also reach the members of the utility dimension."""
     names = u.get("members") or {}
     keys = sorted(set(names) | set(members) | {u["default"]}, key=lambda k: (not str(k).lstrip("-").isdigit(),
                                                                             int(k) if str(k).lstrip("-").isdigit()
@@ -1143,7 +2026,25 @@ def utility_group(spec, dname, u, members):
     agg_switch = {}
     for m in ms:
         agg_switch.setdefault(AGGX.get((m.get("aggregate") or "sum").lower(), "?"), []).append(m["name"])
-    items = []
+    calc = [m["name"] for m in spec["measures"].values() if not m.get("group") and m.get("name")]
+    created = (spec.get("_created_members") or {}).get(dname.lower())
+    if created:
+        for m in ms:
+            # only NULLs, and the items and the formula are sums and multiples of the same measure on members of this
+            # dimension: they read nothing but the emptied cells, so the formula is empty there too (created-null)
+            fills = [s["expr"] for v in members.values() for s in v
+                     if "format" not in s and utility_cells.on_measure(s, m["name"])]
+            even.target = None
+            plain = all(even.verdict(x, m["name"]) == utility_cells.ADDS and
+                        utility_cells.stays_on_members(spec, dname, m["name"], x)
+                        for x in fills + [x for _, x in created])
+            s = next((s for s in chains.get(m["name"], ())
+                      if not plain or utility_cells.bare(s["expr"]).upper() != "NULL"), None)
+            if s and dname in (m.get("dimensions") or [dname]):
+                raise Unsupported(f"statement #{s['index']} assigns [{m['name']}] also on the members the script creates "
+                                  f"on [{dname}] (" + ", ".join(n for n, _ in created) + "): MD shows the assigned value there, the "
+                                  "calculation item its formula")
+    items, constants, fixed = [], set(), set()
     for k in keys:
         nm = names.get(str(k))
         if nm is None:
@@ -1151,28 +2052,63 @@ def utility_group(spec, dname, u, members):
         steps = members.get(str(k), [])
         # measures of groups unrelated to the dimension show the same value on every member (IgnoreUnrelated)
         unrelated = [m["name"] for m in ms if dname not in (m.get("dimensions") or [dname])]
-        if str(k) == str(u["default"]):
+        is_default = str(k) == str(u["default"])
+        values = [s for s in steps if "format" not in s and restricted(s) != []]
+        # the constant of a whole measure shows on every member (measured), as on the default one
+        constant = []
+        if not is_default:
+            item_limits(spec, dname, u, k, values, calc, chains, even)
+            cells = utility_cells.MemberCells(spec, dname, values, chains)
+            for m in ms:
+                if cells.related(m) and not cells.filled(m["name"]):
+                    state = cells.state(m["name"])
+                    if state == utility_cells.CONSTANT:
+                        constant.append(m["name"])
+                    elif state != utility_cells.EMPTY:
+                        raise Unsupported(f"[{m['name']}] on [{dname}].&[{k}]: {state}")
+        constants |= set(constant)
+        same = unrelated + constant
+        if is_default:
             value = "SELECTEDMEASURE()"
-        elif unrelated:
-            value = f"IF(ISSELECTEDMEASURE({', '.join(mref(n) for n in unrelated)}), SELECTEDMEASURE())"
+        elif same:
+            value = f"IF(ISSELECTEDMEASURE({', '.join(mref(n) for n in same)}), SELECTEDMEASURE())"
         else:
             value = "BLANK()"
+        # a member without an assignment on every measure: a calculated measure keeps its formula and runs it on the
+        # transformed stored measures (the apply step), like above the grain of an assignment
+        by_formula = not is_default and not any(restricted(s) is None for s in values)
+        if constant and calc and not by_formula and not cells.filled(None):
+            raise Unsupported(f"calculated measures on [{dname}].&[{k}]: the assignment leaves cells where "
+                              + ", ".join(f"[{n}]" for n in constant) + " shows its constant")
+        # see member_is_missing(): the guard without a measure asks for the item's own value
+        written = [s for s in steps if "format" not in s]
+        date_table = (spec.get("date") or {}).get("table")
+        own = dict(spec, _own_item=len(written) == 1 and not any(
+            p.a["table"] == date_table and p.a.get("utility") != dname for p in written[0]["sc"].parts.values()))
         fmt = None
         pats, notes, tops = set(), [], set()
-        calc_value, expand, arithmetic, ptd = value, False, False, False
+        calc_value, expand, arithmetic, ptd = value, by_formula and bool(calc), False, False
         grain_test = grain_expr = None
         for s in steps:
             tops.add(s["top"])
             if "format" in s:
                 fmt = s["format"]
                 continue
-            tr = Translator(dict(spec, _ptd_iterate=True), "calc_item")
+            only = restricted(s)
+            if only == []:
+                continue                      # nested SCOPEs without a common measure assign nothing
+            before = value
+            if utility_cells.reads_shifted(spec, dname, s["expr"]):
+                raise Unsupported(f"the assignment of [{dname}].&[{k}] reads the value of a member shifted in time without "
+                                  f"a member of [{dname}]: MDX reads the assigned cell itself at that member, a "
+                                  "calculation item the selected measure; name the member it means, for example "
+                                  f"(ParallelPeriod(...), [{dname}].[{u['attribute']}].&[{u['default']}])")
+            tr = Translator(dict(own, _ptd_iterate=True), "calc_item")
             cond = Cond(tr, spec, Subcube(None, {i: p for i, p in s["sc"].parts.items()
                                                  if p.a.get("utility") != dname}))
-            text = re.sub(r"\bTHIS\b", "[Measures].CurrentMember", s["expr"], flags=re.I)
             text = re.sub(r"(\[" + re.escape(dname) + r"\]\.\[" + re.escape(u["attribute"]) + r"\])\.&\[([^\]]+)\]",
                           lambda mm: f"{mm.group(1)}.[{names[mm.group(2)]}]" if mm.group(2) in names
-                          else mm.group(0), text, flags=re.I)
+                          else mm.group(0), s["expr"], flags=re.I)
             expr = tr.translate(text)
             arithmetic = arithmetic or has_arithmetic(parse(text))
             ptd = ptd or bool(re.search(r"PeriodsToDate|\b[YQM]TD\s*\(", text, re.I))
@@ -1181,14 +2117,17 @@ def utility_group(spec, dname, u, members):
                 # per cell), above it the formula runs on the transformed stored measures (expanded in the apply
                 # step), below it the formula on their previous values (the same expansion)
                 expand = True
+            if reaches_blank_row(cond) and filled_without_data(parse(text)) \
+                    and CONSTANT_ON_LEVEL not in notes:
+                notes.append(CONSTANT_ON_LEVEL)
+            if cond.grain() and only is None:
                 grain_test = " && ".join(cond.cell_in() + [f"NOT ({c})" for c in cond.below_grain()])
-                grain_expr = Translator(spec, "calc_item").translate(text)
-            else:
+                grain_expr = Translator(own, "calc_item").translate(text)
+            elif only is None:
                 # calculated measures: the expression per cell (measured on MD), period-to-date as one filter
-                calc_value = step_dax(cond, Translator(spec, "calc_item").translate(text), calc_value)
+                calc_value = step_dax(cond, Translator(own, "calc_item").translate(text), calc_value)
             if cond.grain():
-                bad = [x for x in agg_switch if x == "?"]
-                if bad:
+                if any(only is None or n in only for n in agg_switch.get("?", ())):
                     raise Unsupported("utility item with a SCOPE grain over measures whose aggregate cannot be "
                                       "re-aggregated (" + ", ".join(sorted(agg_switch["?"])) + ")")
                 branches = [f"ISSELECTEDMEASURE({', '.join(mref(n) for n in names_)}), "
@@ -1200,9 +2139,13 @@ def utility_group(spec, dname, u, members):
                          if branches else default)
             else:
                 value = step_dax(cond, expr, value)
+            if only is not None:              # the other measures keep what the member showed before
+                value = f"IF(ISSELECTEDMEASURE({', '.join(mref(n) for n in only)}),\n    {indent(value)},\n" \
+                        f"    {indent(before)})"
             pats |= set(tr.patterns)
             notes += [x for x in tr.notes if x not in notes]
-        calc = [m["name"] for m in spec["measures"].values() if not m.get("group") and m.get("name")]
+        if expand and calc and not is_default:
+            fixed |= expandable(spec, dname, k, values if by_formula else [], calc, chains)
         if steps and calc and not expand and str(k) != str(u["default"]):
             timed = sorted(spec.get("_time_calc") or []) if ptd else []
             texts = sorted(spec.get("_text_measures") or []) if arithmetic else []
@@ -1231,9 +2174,13 @@ def utility_group(spec, dname, u, members):
              "formula on the transformed stored measures. The apply step therefore gives every converted calculated "
              "measure its own branch in each item: its formula with every stored measure wrapped in "
              "CALCULATE(<measure>, <this item>)."]
+    if constants:
+        notes.append("The script replaces " + ", ".join(f"[{n}]" for n in sorted(constants)) + " with a number in every "
+                     "cell: the members without an assignment of their own show that number too, as in MD.")
     if any("PeriodsToDate" in p for it in items for p in it["patterns"]):
         notes.append("Period-to-date items use DATESYTD/QTD/MTD. For a measure that a SCOPE assigns at a month or "
                      "year granularity, a period-to-date ending on the last day of a month (or in the last month of "
                      "the year) covers that whole period, so DAX returns the assigned value where MD aggregates the "
                      "lower cells; check those cells (validate_scope.py shows them).")
-    return {"dimension": dname, "table": u["table"], "column": u["column"], "items": items, "notes": notes}
+    return {"dimension": dname, "table": u["table"], "column": u["column"], "items": items, "notes": notes,
+            "fixed": sorted(fixed)}

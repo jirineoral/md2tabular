@@ -1,0 +1,67 @@
+Assignment to a whole level with attributes beside it, and IsEmpty(<shifted member>) outside a plain measure, 2026-12-28
+(private engines with an empty data folder; tools/parent_child_probe.py on Adventure Works Enterprise, variants level-*;
+tools/freeze_probe.py on the synthetic scope-demo cube, variants tg-*).
+
+1. Level assignment (SCOPE(Reseller Sales Amount, <level>.Members); THIS = Reseller Order Quantity * 2)
+
+Cause: a cell counted as below the granularity when its filter covered only part of the rows of a member, so a color (model,
+day name) on rows kept the previous step. MD assigns every cell of the level beside those attributes and adds them up.
+Fix: the rows of the member are counted under the filters of the attributes neither above nor below the level.
+Before (main 8ee9e19), rows that differ: Category 275, NULL on All + Category 236, Subcategory 331, Color 439, Product 40,
+one category 93, one subcategory 83, one color 190, two subcategories 105. After: 0 in every one of them, and in Category x
+Color, NULL on the level's own All member, a calculated measure, Month Name, Calendar Quarter, Calendar Year, Day Name,
+Month Name x Day Name. (2 767 rows for Product variants, 3 863 for Date.)
+
+A constant ("THIS = 7") on a level or on members above the key keeps a difference and now says so in the report: MD also writes it to the unknown member of the
+attribute, hidden or not; the Tabular table has no row for it. Rows that differ: Category 5 (only the blank row), Subcategory 10,
+calculated measure 5, Color 1 525 and Product 1 525 (total 77 / 4 249 in MD, 70 / 4 242 in Tabular).
+
+A value read by another measure through a time shift (ParallelPeriod, YTD) with a day name or day of month on rows: the assigned
+measure has 0 rows that differ, the reading measure 117 (ParallelPeriod) and 683 (YTD). Without any assignment the same reading
+measures differ in 95 and 632 rows: the time shift of the converter drops filters of date attributes beside it. Not changed
+here, open.
+
+Partial selections (WHERE set in MD, January 2013, all sales of the month on a Monday; assigned = 30 278, not = 4 212 971):
+  dates 1-28 and 1-30: MD Monday row assigned, total not; Tabular the same.
+  dates 8-31:          MD Monday row assigned (one Monday left out), total not; Tabular Monday and total not.
+  dates 1-31:          MD Monday row assigned, total not; Tabular both assigned (as before this change).
+  two subcategories x colors, two colors x categories: Tabular = MD WHERE on every row.
+MD with a subselect instead of WHERE shows the assigned value in all of these. The report says a partial selection has its limit.
+Rejected: ignoring the beside filters on both sides (row = total); the Monday rows of 1-28 and 1-30 then differ from MD.
+
+2. IsEmpty(ParallelPeriod(...)) without a measure
+
+In an assignment MD asks for the value of the assigned cell itself in that period, not of the selected measure.
+Calculation item, THIS = IIF(IsEmpty(...), 0, 1), rows that differ of 300:
+  before: by year 0, by quarter 4, PrevMember 6, over one store 4 (MD 1, Tabular 0 where the measure has no data a period back).
+  after (converted, question about the calendar): year, quarter, PrevMember, every measure, after a constant, one store,
+  parentheses around the member: 0.
+Refused with a reason (the group is not built): a branch that is no number (NULL; the item's own member), a restriction of the
+date table, two statements for one member, .Parent. Before, these converted: NULL branch 24 rows differed, parentheses bypassed
+the check.
+SCOPE assignment of a stored measure with the guard: refused before and after ("reads the assigned measure through member
+navigation"), the measure keeps its stored aggregation.
+Measure with the guard under FREEZE (whole measure, All member, one store, SCOPE ... FREEZE(THIS)): refused before and after,
+MD 0 everywhere; the reason now names SCOPE / FREEZE / NON_EMPTY_BEHAVIOR. FREEZE of the stored measure or of an All member
+without a measure: the guard measure converts and has 0 rows that differ; the refused assignment of [Quantity] stays in the report.
+
+3. Regression
+736 variants of the two probes (without level-* and tg-*) converted with main and with this change: 23 give other TMDL (all of
+parent_child_probe.py, none of the 505 of freeze_probe.py).
+The 23 changed variants measured on the engines with this change (before -> after, rows that differ):
+  product-flat-color 38 -> 5, product-flat-sub 9 -> 0, product-flat-category 10 -> 0 (numbers of 2026-12-28);
+  0 also: null-product-{Product-sub, Product-category, Subcategory-category, Color-sub, Color-category},
+  year-product-{sub-null, sub-quantity, color-sub-null, color-sub-quantity, one-first, flat};
+  constants, only the blank row of products without a category: seq-product-{Product,Category}-color-quantity 5,
+  null-product-{Product,Category,Subcategory}-color 5, null-product-Product-year 9, nest-category 4, nest-categories 9
+  (all reported by the constant note); colors 1 524 (total 77 in MD, 70 in Tabular, same note).
+
+4. Further shapes
+Reference dimension: ALLEXCEPT('Reseller', <columns of Reseller>) also dropped the filter of 'Geography' on one side of the
+comparison, so a country on rows kept the previous step. Tables that filter the dimension through active many-to-one
+relationships are kept now (level-reseller-type*, 1 560 rows, rows that differ before -> after): Business Type level 42 -> 0,
+one Business Type member 29 -> 0, with Country, Business Type x Country and Product Line x Country on rows.
+A calculation item that reads a member shifted in time without a member of the utility dimension is refused wherever its value
+is taken (not measured on the engines; the guard itself and (ParallelPeriod(...), [Period View].&[1]) convert as before).
+The note about the unknown member also covers an expression that may give a value over empty measures. TMDL of the 17 sample
+projects: unchanged; the 531 variants of freeze_probe.py give the same TMDL as before these fixes.

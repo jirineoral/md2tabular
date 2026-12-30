@@ -358,10 +358,10 @@
  },
  {
   "object": "Revenue",
-  "class": "C",
-  "status": "manual",
+  "class": "B",
+  "status": "pattern",
   "target": "kpi",
-  "reason": "goal or status not translatable"
+  "reason": null
  },
  {
   "object": "Channel Revenue",
@@ -372,9 +372,9 @@
  },
  {
   "object": "Internet Revenue",
-  "class": "C",
-  "status": "manual",
+  "class": "B",
+  "status": "pattern",
   "target": "kpi",
-  "reason": "goal or status not translatable"
+  "reason": null
  }
 ]

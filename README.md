@@ -17,9 +17,12 @@ with numbers that the result returns what the cube returns.
 Tested on: the public Adventure Works Multidimensional samples (Enterprise, Standard, the tutorial lessons),
 WideWorldImporters, a third-party cube (Packt Sales, not included here) and a synthetic SCOPE-heavy cube.
 
-Result (comparison against both engines, 2026-11-12): no `fail` on any of these cubes. Known gaps, unverified, grain
+Result (comparison against both engines, last on 2026-12-30: Adventure Works Enterprise and
+Standard, tutorial Lesson 10, Packt Sales and WideWorldImporters completely, the synthetic SCOPE cube in 14 of 20
+combinations of script version and view): no `fail` on any of these cubes. Known gaps, unverified, grain
 and skipped comparisons, and 8 differences on WideWorldImporters found by an extra check, are listed in
 [docs/validation-summary.md](docs/validation-summary.md). It is a migration accelerator, not a one-click migration.
+What changed since the first release: [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 
@@ -68,8 +71,9 @@ Useful switches of `convert` (all of them: `--help`):
 | `--cube NAME` | which cube of the project (default: the first) |
 | `--server`, `--database`, `--name` | SQL source and model name written into the output |
 | `--time-shift positional` | navigate time by hierarchy order, as MD does, instead of `DATEADD`/`DATESYTD` |
-| `--current-member grouping` | shorter DAX for `CurrentMember` that ignores slicers |
-| `--no-mdx-patterns` | deterministic subset only, everything else stays a placeholder |
+| `--current-member grouping` | shorter DAX for `CurrentMember` that ignores slicers (an assignment in the script still follows a filter on one member) |
+| `--role-playing copy` | one table per role of a dimension (Order Date, Ship Date) instead of one table with inactive relationships |
+| `--no-mdx-patterns` | deterministic subset only, everything else stays a placeholder (a measure that reads one is `blocked`) |
 
 ## Examples
 
@@ -97,12 +101,16 @@ so you can judge the result without running anything.
 ## What it does not do (yet)
 
 - **Security roles are not equivalent.** Allowed/denied sets on one attribute are translated; VisualTotals, cell
-  security, sets over several attributes and dynamic security are not. **Review every role by hand before you
+  security, sets over several attributes and most dynamic security are not (one lookup of the user in a bridge is). **Review every role by hand before you
   deploy.** The report lists each role it could not reproduce.
 - Currency conversion (many-to-many + MeasureExpression), discretization buckets, SCOPE allocations over member
-  ranges, KPI trends, actions, translations, writeback.
+  ranges, translations, writeback, actions. A drillthrough action becomes detail rows only for the shapes that were compared
+  with the cube, otherwise the report holds a proposal.
+- KPI trends convert when they follow the usual template (empty previous period, then growth) and are a number in every
+  branch. A trend that is lost has its own item in the report. A goal that asks for itself a year back converts only in the
+  shape of the usual template, over a plain sum that the script does not assign.
 - Generated DAX favours MDX fidelity over readability: a translated `CurrentMember` becomes a ladder of level
-  conditions. `--current-member grouping` gives shorter DAX that ignores slicers.
+  conditions. `--current-member grouping` gives shorter DAX that ignores slicers; an assignment in the script still follows a filter on one member.
 - Ragged hierarchies (`HideMemberIf`) become hidden level columns with `hideMembers: hideBlankMembers`, unless the
   MDX script or a KPI navigates that hierarchy. The property hides blank members on every level of the hierarchy,
   and the hierarchy slicer ignores it over a live connection to Analysis Services
@@ -138,6 +146,10 @@ New-Item -ItemType Directory -Force out | Out-Null
 .\tools\start_as.ps1 -Mode multidimensional > out\md.txt   # Multidimensional engine
 .\tools\run_pipeline.ps1 -Project samples\adventure-works-multidimensional-model-project\Enterprise -Name aw-ee
 ```
+
+The engines keep their databases in `data\`, and many old ones make every connection slow. To work on an empty folder, set
+`$env:MD2TAB_DATA_ROOT = '<folder>'` before step 3: `start_as.ps1` and all the tools use it. (`start_as.ps1 -DataRoot` alone
+moves only the engine; the other tools still need the variable.)
 
 The engines keep running after the pipeline: stop the two `msmdsrv.exe` processes you started (by their process ID, not every instance) and run
 `sqllocaldb stop MSSQLLocalDB` when you are done. The pipeline ends with an error when the comparison has a `fail`,

@@ -1,0 +1,100 @@
+Several members in a slicer and a member named twice in a set, Adventure Works, 2026-12-28 (tools/held_tuple_probe.py; old = main 1ae2468,
+worse = cells main had right).
+
+(1) Rows July, slicer Q1 and Q3 CY 2012, (S, CY 2012, March): MD 373 483, main blank. What the slicer leaves in a related attribute
+([Calendar Quarter of Year] = Q1, Q3) is not narrowed by the row the tuple replaces. The DAX now reads it without the filters of the
+attributes the tuple sets. An All member sets nothing, there the row narrows (al-fq, one-all). The set in the WHERE clause and the
+subselect of a pivot table give the same cells. The basic shape (cy-moy, fy-moy) has 0 differences on the slicers of this probe.
+Still different with several members in a slicer, note in the report:
+- al-fq on calendar years with two months selected (2 cells), pr-fq (.Parent: MD has no single current member and is empty);
+- found by the review, as on main: (S, [Fiscal].[Fiscal Year].&[2012], March) with CY 2011 and CY 2012 selected, rows months of 2011: MD
+  1 049 907, DAX blank (38 cells over its slicers); (S, FY 2012) with March 2012 and July 2011 selected, row CY 2012: MD 444 558, DAX
+  blank; (S, [Calendar].[Calendar Year].&[2012]) with Q1 and Q3 CY 2012 selected, row CY 2012: MD 2 830 494, DAX 5 842 485 (29 cells);
+- one cell main had right: ([a5], February), a5 = (S, CY 2012, CY Q1), slicer Q1 and Q3 CY 2012, row CY Q3: MD empty, DAX 506 994.
+(2) Sum and Aggregate over {FY 2012, FY 2012}: MD 19 610 019, twice the year; one filter counted it once.
+What is left in sum-dup* is what gp-fy and sum-fy have: rows of single days (note in the report).
+
+Total of cells that differ over all rows and slicers:
+   gp-fy: new 380, old 380, worse 0
+   gp-fyh: new 32, old 32, worse 0
+   gp-cy: new 381, old 383, worse 0
+   gp-moy: new 290, old 290, worse 0
+   mg-fy: new 380, old 380, worse 0
+   avg-fy: new 380, old 380, worse 0
+   ra-fy: new 5127, old 5127, worse 0
+   nest-fy: new 380, old 380, worse 0
+   nav-fy: new 7488, old 7488, worse 0
+   fy-moy: new 54, old 60, worse 0
+   moy-fy: new 54, old 60, worse 0
+   fyh-moy: new 26, old 26, worse 0
+   cy-moy: new 42, old 50, worse 0
+   cyh-moy: new 7, old 7, worse 0
+   fy-fqy: new 100, old 100, worse 0
+   cy-fqy: new 99, old 99, worse 0
+   fyh-fqy: new 18, old 18, worse 0
+   fy-cy: new 1815, old 1817, worse 0
+   fyh-cyh: new 19, old 19, worse 0
+   fy-wk: new 30, old 30, worse 0
+   fq-moy: new 0, old 0, worse 0
+   csh-moy: new 7, old 7, worse 0
+   fy-moy-cy: new 0, old 0, worse 0
+   gp-fy-moy: new 54, old 60, worse 0
+   sum-fy: new 751, old 751, worse 0
+   sum-fy1: new 380, old 380, worse 0
+   agg-fy: new 751, old 751, worse 0
+   sum-moy: new 563, old 563, worse 0
+   sum-fyh: new 32, old 32, worse 0
+   sum-all: new 1147, old 1147, worse 0
+   sum-allh: new 37, old 37, worse 0
+   sum-ex: new 787, old 787, worse 0
+   fyh-fq07: new 0, old 0, worse 0
+   fy-date: new 0, old 0, worse 0
+   fy-sem: new 198, old 198, worse 0
+   mon-fqy: new 0, old 0, worse 0
+   prev-gp: new 122, old 122, worse 0
+   pp-2: new 24, old 24, worse 0
+   ytd-gp: new 841, old 841, worse 0
+   share: new 48, old 54, worse 0
+   cust-fy: new 54, old 60, worse 0
+   res-fy: new 493, old 499, worse 0
+   c1-blk: new 11, old 11, worse 0
+   c1h-blk: new 11, old 11, worse 0
+   gp-c1: new 12, old 12, worse 0
+   gp-line: new 14, old 14, worse 0
+   sum-dup: new 380, old 3243, worse 0
+   sum-dup3: new 751, old 3614, worse 0
+   agg-dup: new 380, old 3243, worse 0
+   sum-dup-ex: new 380, old 380, worse 0
+   sum-cat: new 36, old 36, worse 0
+   c1-fy: new 371, old 371, worse 0
+   cty-state: new 553, old 553, worse 0
+   sum-cty: new 553, old 553, worse 0
+   one-fy: new 1364, old 1364, worse 0
+   one-moy: new 554, old 560, worse 0
+   iif-fy: new 1289, old 1289, worse 0
+   case-fy: new 1289, old 1289, worse 0
+   five-fy: new 993, old 993, worse 0
+   one-all: new 2155, old 2155, worse 0
+   one-cat: new 1340, old 1340, worse 0
+   al-mon: new 3687, old 3687, worse 0
+   al-fq: new 1181, old 1181, worse 0
+   al-cq: new 3679, old 3679, worse 0
+   al-date: new 21, old 21, worse 0
+   al-wk: new 3673, old 3673, worse 0
+   al-moy: new 1299, old 1299, worse 0
+   al-fy: new 1147, old 1147, worse 0
+   al-fiscal: new 37, old 37, worse 0
+   al-sub: new 36, old 36, worse 0
+   al-prod: new 21, old 21, worse 0
+   al-model: new 21, old 21, worse 0
+   al-city: new 301, old 301, worse 0
+   al-state: new 553, old 553, worse 0
+   al-two: new 3702, old 3702, worse 0
+   al-gp: new 1181, old 1181, worse 0
+   al-py: new 755, old 755, worse 0
+   pr-mon: new 1138, old 1138, worse 0
+   pr-fq: new 1156, old 1156, worse 0
+   pr-cy: new 1160, old 1160, worse 0
+   pr-sub: new 23, old 23, worse 0
+   pr-state: new 556, old 556, worse 0
+

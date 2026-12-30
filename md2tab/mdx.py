@@ -99,7 +99,7 @@ KIND_PATTERNS = [
     ("end_scope", re.compile(r"^END\s+SCOPE$", re.I)),
     ("freeze", re.compile(r"^FREEZE\b", re.I)),
     ("alter_cube", re.compile(r"^ALTER\s+CUBE\b", re.I)),
-    ("assignment", re.compile(r"^(THIS|\(|\[|[A-Z_]+\s*\().*?=", re.I | re.S)),
+    ("assignment", re.compile(r"^(THIS|[({\[]|[A-Z_]+\s*\(|\w+\s*\.).*?=", re.I | re.S)),
 ]
 
 
@@ -362,6 +362,10 @@ def split_top_level(s, sep=","):
 
 
 def parse_create_member(st):
+    # [Cube].[Measures].[Name]: the cube may be named instead of CURRENTCUBE. Only before Measures, where the first part
+    # can be nothing else; the parser does not know the name of the cube, so a dimension path stays as written
+    st = re.sub(r"^(\s*CREATE\s+(?:HIDDEN\s+)?MEMBER\s+)(?:\[(?:[^\]]|\]\])*\]|\w+)\s*\.\s*(?=(?:\[Measures\]|Measures)\s*\.)",
+                r"\1", st, flags=re.I)
     # CURRENTCUBE.Measures.Name: brackets are optional in MDX, the patterns below expect them
     st = re.sub(r"^(\s*CREATE\s+(?:HIDDEN\s+)?MEMBER\s+(?:CURRENTCUBE\s*\.\s*)?)Measures\s*\.\s*(\w+)(\s+AS\b)",
                 r"\1[Measures].[\2]\3", st, flags=re.I)
@@ -526,7 +530,7 @@ class _Parser:
         if self.peek()[1] in ("-", "+"):
             op = self.take()[1]
             v = self.unary()
-            return ("num", f"{op}{v[1]}")
+            return ("num", signed(op, v[1]))
         return self.primary()
 
     def primary(self):
@@ -610,7 +614,7 @@ class _Parser:
             table = self.ctx.dimension_table(dim)
             if table is None:
                 raise Unsupported(f"Root() of unknown dimension [{dim}]", self.used)
-            return ("slicer", f"REMOVEFILTERS('{table}')")
+            return ("slicer", f"REMOVEFILTERS({dax_table(table)})")
         args = []
         if self.peek()[1] != ")":
             args.append(self.or_expr())
@@ -675,6 +679,33 @@ class _Parser:
         return ("num", f"IF({cond[1]}, {a[1]}, {b[1]})")
 
 
+def dax_name(name):
+    """[name] of a DAX measure or column reference; a closing bracket inside the name is doubled."""
+    return "[" + name.replace("]", "]]") + "]"
+
+
+def signed(op, operand):
+    """Unary sign before a DAX operand; a second minus is set apart, because `--` starts a comment in DAX."""
+    return f"{op} {operand}" if operand.startswith(op) else op + operand
+
+
+def dax_table(name):
+    return "'" + name.replace("'", "''") + "'"
+
+
+_DAX_NAMES = re.compile(r"""
+    "(?:[^"]|"")*"                                   # a string
+  | /\*.*?\*/ | (?://|--)[^\n]*                      # a comment
+  | '(?:[^']|'')*'(?:\[(?:[^\]]|\]\])*\])?          # 'table' or 'table'[column]
+  | \[(?P<name>(?:[^\]]|\]\])+)\]
+""", re.X | re.S)
+
+
+def dax_measure_refs(expr):
+    """Names of the [measure] references of a DAX text, read as whole names: [Sales [USD]]] does not name [USD]."""
+    return {m.group("name").replace("]]", "]") for m in _DAX_NAMES.finditer(expr or "") if m.group("name")}
+
+
 class TranslationContext:
     """Resolves MDX member references to DAX; supplied by the generator."""
 
@@ -687,7 +718,7 @@ class TranslationContext:
     def default_measure_ref(self):
         if not self.default_measure:
             raise Unsupported("tuple without measure and no default measure")
-        return f"[{self.default_measure}]"
+        return dax_name(self.default_measure)
 
     def resolve_member(self, parts, used):
         names = [p[1] for p in parts]
@@ -704,7 +735,7 @@ class TranslationContext:
             val = parts[2][1]
             if parts[2][0] == "key" or match_on == "name":
                 lit = val if (key_is_numeric and re.fullmatch(r"-?\d+(\.\d+)?", val)) else '"' + val.replace('"', '""') + '"'
-                return ("slicer", f"'{table}'[{column}] = {lit}")
+                return ("slicer", f"{dax_table(table)}{dax_name(column)} = {lit}")
             raise Unsupported("member reference by name on a key-bound attribute", used | {"MEMBER_BY_NAME"})
         raise Unsupported(f"member reference {'.'.join('[' + n + ']' for n in names)}", used)
 
@@ -712,7 +743,7 @@ class TranslationContext:
         real = self.measure_names.get(name.lower())
         if real is None:
             raise Unsupported(f"unknown measure [{name}]", used)
-        return ("measure", f"[{real}]")
+        return ("measure", dax_name(real))
 
 
 def translate_expression(expr, ctx):

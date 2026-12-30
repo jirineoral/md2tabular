@@ -4,8 +4,9 @@
 param([string]$SqlServer = '(localdb)\MSSQLLocalDB', [string]$SqlDb = 'MD2TabScopeDemo', [switch]$SkipSql)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$tabPort = Get-Content (Join-Path $root 'data\as\port.txt')
-$mdPort = Get-Content (Join-Path $root 'data\as-md\port.txt')
+$dataRoot = if ($env:MD2TAB_DATA_ROOT) { $env:MD2TAB_DATA_ROOT } else { Join-Path $root 'data' }   # as in start_as.ps1
+$tabPort = Get-Content (Join-Path $dataRoot 'as\port.txt')
+$mdPort = Get-Content (Join-Path $dataRoot 'as-md\port.txt')
 $proj = Join-Path $root 'samples\scope-demo\RetailPlanning'
 $out = Join-Path $root 'out\scope-demo'
 function Run($label, [scriptblock]$block) {

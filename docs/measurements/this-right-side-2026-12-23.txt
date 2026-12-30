@@ -1,0 +1,185 @@
+Raw output behind docs/this-right-side.md, measured 2026-12-23 on MD and Tabular, converter at 0cec609 (before the fix).
+tools/freeze_probe.py reads an MD cell in error as None; the last section says which cells are errors.
+Nothing was measured again after the fix: the variants with THIS are refused, the others convert to the same DAX.
+
+## tools/freeze_probe.py --prefix this-right-n23c (Quantity, Sales Amount and, where present, [Dbl])
+== tr-this: 18 rows, 18 differ; total MD [None, 634110.0] Tabular [40716.0, 634110.0]
+   store Store 01: MD [None, 109807.0] Tabular [7235.0, 109807.0]
+== tr-this-twice: 18 rows, 18 differ; total MD [None, 634110.0] Tabular [81432.0, 634110.0]
+   store Store 01: MD [None, 109807.0] Tabular [14470.0, 109807.0]
+== tr-this-paren: 18 rows, 18 differ; total MD [None, 634110.0] Tabular [81432.0, 634110.0]
+   store Store 01: MD [None, 109807.0] Tabular [14470.0, 109807.0]
+== tr-this-plus: 18 rows, 18 differ; total MD [None, 634110.0] Tabular [40717.0, 634110.0]
+   store Store 01: MD [None, 109807.0] Tabular [7236.0, 109807.0]
+== tr-this-plus-other: 18 rows, 18 differ; total MD [None, 634110.0] Tabular [674826.0, 634110.0]
+   store Store 01: MD [None, 109807.0] Tabular [117042.0, 109807.0]
+== tr-this-iif: 18 rows, 0 differ; total MD [2.0, 634110.0] Tabular [2.0, 634110.0]
+== tr-this-iif-value: 18 rows, 18 differ; total MD [None, 634110.0] Tabular [1.0, 634110.0]
+   store Store 01: MD [None, 109807.0] Tabular [1.0, 109807.0]
+== tr-this-coalesce: 18 rows, 18 differ; total MD [None, 634110.0] Tabular [40716.0, 634110.0]
+   store Store 01: MD [None, 109807.0] Tabular [7235.0, 109807.0]
+== tr-this-tuple: 18 rows, 18 differ; total MD [None, 634110.0] Tabular [40716.0, 634110.0]
+   store Store 01: MD [None, 109807.0] Tabular [7235.0, 109807.0]
+== tr-this-sum: 18 rows, 18 differ; total MD [None, 634110.0] Tabular [40716.0, 634110.0]
+   store Store 01: MD [None, 109807.0] Tabular [7235.0, 109807.0]
+== tr-this-store: 18 rows, 11 differ; total MD [None, 634110.0] Tabular [41439.5, 634110.0]
+   store Store 01: MD [None, 109807.0] Tabular [7958.500000000001, 109807.0]
+== tr-this-stores: 18 rows, 18 differ; total MD [None, 634110.0] Tabular [81432.0, 634110.0]
+   store Store 01: MD [None, 109807.0] Tabular [14470.0, 109807.0]
+== tr-this-region: 18 rows, 10 differ; total MD [None, 634110.0] Tabular [55350.0, 634110.0]
+== tr-this-version: 18 rows, 18 differ; total MD [None, 634110.0] Tabular [81432.0, 634110.0]
+   store Store 01: MD [None, 109807.0] Tabular [14470.0, 109807.0]
+== tr-this-no-measure: 18 rows, 11 differ; total MD [None, None] Tabular [40716.0, 634110.0]
+   store Store 01: MD [None, None] Tabular [7235.0, 109807.0]
+== tr-this-two-measures: 18 rows, 18 differ; total MD [None, None] Tabular [81432.0, 1268220.0]
+   store Store 01: MD [None, None] Tabular [14470.0, 219614.0]
+== tr-this-outside: 18 rows, 11 differ; total MD [None, 634110.0] Tabular [40716.0, 634110.0]
+   store Store 01: MD [None, 109807.0] Tabular [7235.0, 109807.0]
+== tr-this-inner: 18 rows, 11 differ; total MD [None, 634110.0] Tabular [40716.0, 634110.0]
+   store Store 01: MD [None, 109807.0] Tabular [7235.0, 109807.0]
+== tr-seven-this: 18 rows, 18 differ; total MD [None, 634110.0] Tabular [7.0, 634110.0]
+   store Store 01: MD [None, 109807.0] Tabular [7.0, 109807.0]
+== tr-seven-this-twice: 18 rows, 18 differ; total MD [None, 634110.0] Tabular [14.0, 634110.0]
+   store Store 01: MD [None, 109807.0] Tabular [14.0, 109807.0]
+== tr-one-scope: 18 rows, 18 differ; total MD [None, 634110.0] Tabular [14.0, 634110.0]
+   store Store 01: MD [None, 109807.0] Tabular [14.0, 109807.0]
+== tr-part-this: 18 rows, 11 differ; total MD [None, 634110.0] Tabular [33491.0, 634110.0]
+   store Store 01: MD [None, 109807.0] Tabular [10.0, 109807.0]
+== tr-read-this: 18 rows, 18 differ; total MD [None, None] Tabular [81432.0, 81432.0]
+   store Store 01: MD [None, None] Tabular [14470.0, 14470.0]
+== tr-current: 18 rows, 0 differ; total MD [81432.0, 634110.0] Tabular [81432.0, 634110.0]
+== tr-current-store: 18 rows, 0 differ; total MD [41439.5, 634110.0] Tabular [41439.5, 634110.0]
+== tr-current-two-measures: 18 rows, 0 differ; total MD [81432.0, 1268220.0] Tabular [81432.0, 1268220.0]
+== tr-seven-current: 18 rows, 0 differ; total MD [14.0, 634110.0] Tabular [14.0, 634110.0]
+== tr-own: 18 rows, 0 differ; total MD [81432.0, 634110.0] Tabular [81432.0, 634110.0]
+== tr-own-store: 18 rows, 0 differ; total MD [41439.5, 634110.0] Tabular [41439.5, 634110.0]
+== tr-seven-own: 18 rows, 0 differ; total MD [14.0, 634110.0] Tabular [14.0, 634110.0]
+== tr-calc-this: 18 rows, 18 differ; total MD [40716.0, 634110.0, None] Tabular [40716.0, 634110.0, 162864.0]
+   store Store 01: MD [7235.0, 109807.0, None] Tabular [7235.0, 109807.0, 28940.0]
+== tr-calc-this-only: 18 rows, 18 differ; total MD [40716.0, 634110.0, None] Tabular [40716.0, 634110.0, 81432.0]
+   store Store 01: MD [7235.0, 109807.0, None] Tabular [7235.0, 109807.0, 14470.0]
+== tr-calc-this-store: 18 rows, 1 differ; total MD [40716.0, 634110.0, 81432.0] Tabular [40716.0, 634110.0, 81432.0]
+   store Store 01: MD [7235.0, 109807.0, None] Tabular [7235.0, 109807.0, 15917.000000000002]
+== tr-calc-current: 18 rows, 0 differ; total MD [40716.0, 634110.0, 162864.0] Tabular [40716.0, 634110.0, 162864.0]
+== tr-calc-current-store: 18 rows, 0 differ; total MD [40716.0, 634110.0, 81432.0] Tabular [40716.0, 634110.0, 81432.0]
+== tr-calc-own: 18 rows, 0 differ; total MD [40716.0, 634110.0, 162864.0] Tabular [40716.0, 634110.0, 162864.0]
+== tr-calc-own-store: 18 rows, 0 differ; total MD [40716.0, 634110.0, 81432.0] Tabular [40716.0, 634110.0, 81432.0]
+== tr-calc-source-this: 18 rows, 18 differ; total MD [None, 634110.0, None] Tabular [81432.0, 634110.0, 162864.0]
+   store Store 01: MD [None, 109807.0, None] Tabular [14470.0, 109807.0, 28940.0]
+== tr-this-iif-unused: 18 rows, 0 differ; total MD [5.0, 634110.0] Tabular [5.0, 634110.0]
+== tr-this-value: 18 rows, 18 differ; total MD [None, 634110.0] Tabular [40716.0, 634110.0]
+== tr-this-measure-tuple: 18 rows, 18 differ; total MD [None, 634110.0] Tabular [40716.0, 634110.0]
+== tr-this-string: 18 rows, 0 differ; total MD [5.0, 634110.0] Tabular [5.0, 634110.0]
+== tr-calc-formula-this: 18 rows, 0 differ; total MD [40716.0, 634110.0, None] Tabular [40716.0, 634110.0, None]
+== tr-this-then-seven: 18 rows, 0 differ; total MD [7.0, 634110.0] Tabular [7.0, 634110.0]
+== tr-store-this-then-five: 18 rows, 0 differ; total MD [33486.0, 634110.0] Tabular [33486.0, 634110.0]
+== us-this-alone: 156 rows, 0 differ; total MD [40716.0, 634110.0] Tabular [40716.0, 634110.0]
+== us-own-this: 156 rows, 130 differ; total MD [7.0, 634110.0] Tabular [40716.0, 634110.0]
+== ue-reader-twice: 18 rows, 18 differ; total MD [None, 634110.0] Tabular [40716.0, 634110.0]
+
+## tools/this_cells.py: state of the MD cells (total, regions, stores; us-* on Prior Year)
+tr-this [Quantity]: total error, {'error': 10}, The THIS statement cannot be used in an expression.
+tr-this [Sales Amount]: total value, {'value': 10}
+tr-this-twice [Quantity]: total error, {'error': 10}, The THIS statement cannot be used in an expression.
+tr-this-twice [Sales Amount]: total value, {'value': 10}
+tr-this-paren [Quantity]: total error, {'error': 10}, The THIS statement cannot be used in an expression.
+tr-this-paren [Sales Amount]: total value, {'value': 10}
+tr-this-plus [Quantity]: total error, {'error': 10}, The THIS statement cannot be used in an expression.
+tr-this-plus [Sales Amount]: total value, {'value': 10}
+tr-this-plus-other [Quantity]: total error, {'error': 10}, The THIS statement cannot be used in an expression.
+tr-this-plus-other [Sales Amount]: total value, {'value': 10}
+tr-this-iif [Quantity]: total value, {'value': 10}
+tr-this-iif [Sales Amount]: total value, {'value': 10}
+tr-this-iif-value [Quantity]: total error, {'error': 10}, The THIS statement cannot be used in an expression.
+tr-this-iif-value [Sales Amount]: total value, {'value': 10}
+tr-this-coalesce [Quantity]: total error, {'error': 10}, The THIS statement cannot be used in an expression.
+tr-this-coalesce [Sales Amount]: total value, {'value': 10}
+tr-this-tuple [Quantity]: total error, {'error': 10}, The THIS statement cannot be used in an expression.
+tr-this-tuple [Sales Amount]: total value, {'value': 10}
+tr-this-sum [Quantity]: total error, {'error': 10}, The THIS statement cannot be used in an expression.
+tr-this-sum [Sales Amount]: total value, {'value': 10}
+tr-this-store [Quantity]: total error, {'error': 3, 'value': 7}, The THIS statement cannot be used in an expression.
+tr-this-store [Sales Amount]: total value, {'value': 10}
+tr-this-stores [Quantity]: total error, {'error': 10}, The THIS statement cannot be used in an expression.
+tr-this-stores [Sales Amount]: total value, {'value': 10}
+tr-this-region [Quantity]: total error, {'error': 2, 'value': 8}, The THIS statement cannot be used in an expression.
+tr-this-region [Sales Amount]: total value, {'value': 10}
+tr-this-version [Quantity]: total error, {'error': 10}, The THIS statement cannot be used in an expression.
+tr-this-version [Sales Amount]: total value, {'value': 10}
+tr-this-no-measure [Quantity]: total error, {'error': 3, 'value': 7}, The THIS statement cannot be used in an expression.
+tr-this-no-measure [Sales Amount]: total error, {'error': 3, 'value': 7}, The THIS statement cannot be used in an expression.
+tr-this-two-measures [Quantity]: total error, {'error': 10}, The THIS statement cannot be used in an expression.
+tr-this-two-measures [Sales Amount]: total error, {'error': 10}, The THIS statement cannot be used in an expression.
+tr-this-outside [Quantity]: total error, {'error': 3, 'value': 7}, The THIS statement cannot be used in an expression.
+tr-this-outside [Sales Amount]: total value, {'value': 10}
+tr-this-inner [Quantity]: total error, {'error': 3, 'value': 7}, The THIS statement cannot be used in an expression.
+tr-this-inner [Sales Amount]: total value, {'value': 10}
+tr-seven-this [Quantity]: total error, {'error': 10}, The THIS statement cannot be used in an expression.
+tr-seven-this [Sales Amount]: total value, {'value': 10}
+tr-seven-this-twice [Quantity]: total error, {'error': 10}, The THIS statement cannot be used in an expression.
+tr-seven-this-twice [Sales Amount]: total value, {'value': 10}
+tr-one-scope [Quantity]: total error, {'error': 10}, The THIS statement cannot be used in an expression.
+tr-one-scope [Sales Amount]: total value, {'value': 10}
+tr-part-this [Quantity]: total error, {'error': 3, 'value': 7}, The THIS statement cannot be used in an expression.
+tr-part-this [Sales Amount]: total value, {'value': 10}
+tr-read-this [Quantity]: total error, {'error': 10}, The THIS statement cannot be used in an expression.
+tr-read-this [Sales Amount]: total error, {'error': 10}, The THIS statement cannot be used in an expression.
+tr-current [Quantity]: total value, {'value': 10}
+tr-current [Sales Amount]: total value, {'value': 10}
+tr-current-store [Quantity]: total value, {'value': 10}
+tr-current-store [Sales Amount]: total value, {'value': 10}
+tr-current-two-measures [Quantity]: total value, {'value': 10}
+tr-current-two-measures [Sales Amount]: total value, {'value': 10}
+tr-seven-current [Quantity]: total value, {'value': 10}
+tr-seven-current [Sales Amount]: total value, {'value': 10}
+tr-own [Quantity]: total value, {'value': 10}
+tr-own [Sales Amount]: total value, {'value': 10}
+tr-own-store [Quantity]: total value, {'value': 10}
+tr-own-store [Sales Amount]: total value, {'value': 10}
+tr-seven-own [Quantity]: total value, {'value': 10}
+tr-seven-own [Sales Amount]: total value, {'value': 10}
+tr-calc-this [Quantity]: total value, {'value': 10}
+tr-calc-this [Sales Amount]: total value, {'value': 10}
+tr-calc-this [Dbl]: total error, {'error': 10}, The THIS statement cannot be used in an expression.
+tr-calc-this-only [Quantity]: total value, {'value': 10}
+tr-calc-this-only [Sales Amount]: total value, {'value': 10}
+tr-calc-this-only [Dbl]: total error, {'error': 10}, The THIS statement cannot be used in an expression.
+tr-calc-this-store [Quantity]: total value, {'value': 10}
+tr-calc-this-store [Sales Amount]: total value, {'value': 10}
+tr-calc-this-store [Dbl]: total value, {'value': 9, 'error': 1}, The THIS statement cannot be used in an expression.
+tr-calc-current [Quantity]: total value, {'value': 10}
+tr-calc-current [Sales Amount]: total value, {'value': 10}
+tr-calc-current [Dbl]: total value, {'value': 10}
+tr-calc-current-store [Quantity]: total value, {'value': 10}
+tr-calc-current-store [Sales Amount]: total value, {'value': 10}
+tr-calc-current-store [Dbl]: total value, {'value': 10}
+tr-calc-own [Quantity]: total value, {'value': 10}
+tr-calc-own [Sales Amount]: total value, {'value': 10}
+tr-calc-own [Dbl]: total value, {'value': 10}
+tr-calc-own-store [Quantity]: total value, {'value': 10}
+tr-calc-own-store [Sales Amount]: total value, {'value': 10}
+tr-calc-own-store [Dbl]: total value, {'value': 10}
+tr-this-iif-unused [Quantity]: total value, {'value': 10}
+tr-this-iif-unused [Sales Amount]: total value, {'value': 10}
+tr-this-value [Quantity]: total error, {'error': 10}, The THIS statement cannot be used in an expression.
+tr-this-value [Sales Amount]: total value, {'value': 10}
+tr-this-measure-tuple [Quantity]: total error, {'error': 10}, The THIS statement cannot be used in an expression.
+tr-this-measure-tuple [Sales Amount]: total value, {'value': 10}
+tr-this-string [Quantity]: total value, {'value': 10}
+tr-this-string [Sales Amount]: total value, {'value': 10}
+tr-calc-formula-this [Quantity]: total value, {'value': 10}
+tr-calc-formula-this [Sales Amount]: total value, {'value': 10}
+tr-calc-formula-this [Dbl]: total error, {'error': 10}, The THIS statement cannot be used in an expression.
+tr-calc-source-this [Quantity]: total error, {'error': 10}, The THIS statement cannot be used in an expression.
+tr-calc-source-this [Sales Amount]: total value, {'value': 10}
+tr-calc-source-this [Dbl]: total error, {'error': 10}, The THIS statement cannot be used in an expression.
+tr-this-then-seven [Quantity]: total value, {'value': 10}
+tr-this-then-seven [Sales Amount]: total value, {'value': 10}
+tr-store-this-then-five [Quantity]: total value, {'value': 10}
+tr-store-this-then-five [Sales Amount]: total value, {'value': 10}
+us-this-alone [Quantity]: total error, {'error': 10}, The THIS statement cannot be used in an expression.
+us-this-alone [Sales Amount]: total empty, {'empty': 10}
+us-own-this [Quantity]: total error, {'error': 10}, The THIS statement cannot be used in an expression.
+us-own-this [Sales Amount]: total empty, {'empty': 10}
+ue-reader-twice [Quantity]: total error, {'error': 9, 'value': 1}, The THIS statement cannot be used in an expression.
+ue-reader-twice [Sales Amount]: total value, {'value': 10}

@@ -93,8 +93,9 @@ class QtdMtdGate(unittest.TestCase):
         x = (f"Sum({fn}(ParallelPeriod({self.C}.[Calendar Year], 1, {self.C}.CurrentMember)), "
              "[Measures].[Internet Sales Amount])")
         dax, _ = translate(self.spec, x)
-        head = dax.split("CALCULATE([Internet Sales Amount]")[0]
-        return head.rsplit(" && ((", 1)[1]
+        names = dax.split(", IF(FilteredBesideCalendar")[0].rsplit(" && (", 1)[1]
+        levels = dict(re.findall(r"VAR (At\w+) =\n    (.*)", dax))
+        return re.sub(r"At\w+", lambda x: levels[x.group()], names)
 
     def test_ytd_gate_includes_the_year_level(self):
         self.assertIn("'Date'[Calendar Year]", self.gate("YTD"))

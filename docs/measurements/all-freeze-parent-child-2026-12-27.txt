@@ -1,0 +1,372 @@
+FREEZE on an All member beside a member below it, and SCOPE / FREEZE on the All member of a parent-child hierarchy, of its
+key and of the attributes above it. Measured 2026-12-27 on private engines: the demo cube with tools/freeze_probe.py (fa-*),
+Adventure Works with tools/parent_child_probe.py (databases of the whole project, one statement appended to its script).
+
+What MD does
+1) FREEZE(([Quantity], [Store].[Region].[All], [Store].[Store].&[1], [Date].[Date].[All])), then the days are assigned
+   pins exactly the cells it pins without [Region].[All]: store 1 over all days, and its rows of a year or a month. The
+   place in the tuple, FREEZE(THIS) in a SCOPE and a nested SCOPE make no difference. All ten shapes: the MD values of
+   fa-<shape>, -last, -this and -plain are equal on all 1029 rows. Converted: the idle All member is dropped.
+2) SCOPE([Reseller Sales Amount], [Employee].[Employees].[All Employees]); THIS = 7
+   the rows of every level of the hierarchy and of [Employee] keep their value, everything else is 7 (total, titles,
+   genders, departments). The All member of the key [Employee].[Employee] is the same thing.
+3) SCOPE([Reseller Sales Amount], [Employee].[Title].[All Employees]); THIS = 7
+   the rows of every level AND of [Employee] are 7, only the titles keep their value. In a dimension with a parent-child
+   hierarchy the key does not set its other attributes; without one it does (Customer x Gender and City, Product x Color
+   and Category: the rows of the customers and products keep their value, other-*). [Department Name].[All] also spares the titles: a title
+   sets its department. So [Title].[All] beside the employees is not idle, and the row of an employee is not below its title.
+   A nested SCOPE on the title does not reset an outer restriction of the employees.
+4) [Account].[Accounts] has no All member (IsAggregatable = false, default member [47] Net Income, three top members)
+   SCOPE([Amount], [Account].[Account Type].[All]) assigns the rows of every level and of [Account]. SCOPE on
+   [Account].[Account].[All] assigns the total and the top level, the levels below keep their value. On rows of another
+   attribute a cell is empty where the row does not meet the default member: 48 of 99 account numbers show 7, 51 are
+   empty, and exactly 48 exist with Net Income. A measure step shows 7 on all of them. REFUSED with this reason.
+   (Trial with a changed converter, not in the code: the levels and the total were right, of the accounts
+   only Other Assets differed, as without any assignment; on the rows of [Account Type]
+   3 of 8 differed for [Account Type].[All], which are the 3 that differ without any assignment, and 6 for [Account].[All].)
+
+5) An assignment on one member after a value on an All member of the dimension (seq-*). MD adds up only the members above the
+   assigned one. A department that the member is not in keeps the 7 it got from [Title].[All] = 7, a measure step adds up its
+   titles or employees: MD 159, steps 2 070. Converted only where it was measured equal, REFUSED otherwise:
+   - the first value adds up by itself (NULL, a multiple of a measure), or
+   - parent-child dimension: the All member is that of the hierarchy or key and the member an employee, or the first value
+     left alone every attribute above the member, or
+   - any other dimension: the first value left alone every other attribute of it (demo cube, ra-*-then-*: [Region].[All] then a
+     store or region, [Store].[All] then a region, [Year].[All] then a quarter). With an attribute beside the member MD keeps
+     the 7 there: [Category].[All] = 7, then one product: the 9 colors stay 7. The total alone does not show that; main and
+     the first two commits converted it. Every such pair on [Product] is refused (seq-product-*).
+   Zero and a ratio are refused with the constants, also where they were equal.
+   NULL on one member after a value on the All member showed that value as the total (seq-all-one-then-null 166 rows).
+   Converted now, 0 rows.
+   Two attributes of the dimension in the second assignment (pair-*): refused, whatever the first value. MD cells differ from
+   the steps with a constant, title-gender-keys only in one. With a multiple of a measure 4 of the employee pairs were equal.
+   NULL on Descendants() (desc-*): the step takes the subtree out of the filter and the total still shows the value of the
+   All member. Refused; converted only for a value that adds up on the All member of the hierarchy or key, with nothing above
+   the attribute (desc-all-gender-quantity, desc-key-gender-quantity, 0 rows).
+   A ratio on [Title].[All] of another measure that the assigned measure reads (read-ratio): 66 rows, refused like the ratio.
+   Three statements, a whole level written in between (seq-product-level-sub, seq-product-subs-sub): still refused, main
+   converted them. A trial that converted them differed from MD in 1533 and 50 rows ([Color] and the unknown member).
+6) Nested: a level inside the All member of the same attribute takes its place, in every dimension. The converter kept the
+   All member: nest-all-keys 1421 rows, nest-category on main 1515, now 34, all of them rows with [Color] and one of the unknown member. nest-product differs by one member exactly like
+   the assignment without a nest (products: MD 4249, Tabular 4242): MD has an unknown member, the table has not. The same
+   in colors and seq-product-*-color; with a value that is empty there (-quantity) 0 rows differ.
+   The rows of [Category], [Subcategory] and [Color] are measured for the product variants now. An assignment on one of them
+   without any All member differs there too (product-flat-color 38, -sub 9, -category 10): a filter on another attribute of
+   the table covers part of a member and the step keeps the previous value. The report has a note about this limit.
+7) A calculated measure assigned on the members of [Account Type] (acc-calc-*): the cells of the old and the new converter are
+   the same, one by one. Those that differ from MD lie at the default member of [Accounts], as in acc-none.
+
+Not solved, not caused by these shapes: ([Reseller Sales Amount], [Employee].[Employees].&[272]) in a calculated measure
+clears the title, gender and department of the row, MD keeps them. read-member-plain has no SCOPE and differs in 898 rows,
+read-member (898) and read-member-title (903) differ for the same reason, "year, one title" with a slicer on the title too. The
+conversion report has a note about it now. Base differences of [Amount] by account type and number:
+acc-none (one text assignment of the sample is left out there, it refuses every assignment of [Amount]).
+
+Left out of the comparison: 20 rows (Adventure Works) whose caption belongs to two members, two rows of one employee. MD
+shows two members, Tabular one row.
+
+=== Final code, demo cube (columns Quantity, Sales Amount)
+== fa-store: 1029 rows, 0 differ; total MD [5117.0, 634110.0] Tabular [5117.0, 634110.0]
+== fa-store-last: 1029 rows, 0 differ; total MD [5117.0, 634110.0] Tabular [5117.0, 634110.0]
+== fa-store-this: 1029 rows, 0 differ; total MD [5117.0, 634110.0] Tabular [5117.0, 634110.0]
+== fa-store-plain: 1029 rows, 0 differ; total MD [5117.0, 634110.0] Tabular [5117.0, 634110.0]
+== fa-stores: 1029 rows, 0 differ; total MD [5117.0, 634110.0] Tabular [5117.0, 634110.0]
+== fa-stores-last: 1029 rows, 0 differ; total MD [5117.0, 634110.0] Tabular [5117.0, 634110.0]
+== fa-stores-this: 1029 rows, 0 differ; total MD [5117.0, 634110.0] Tabular [5117.0, 634110.0]
+== fa-stores-plain: 1029 rows, 0 differ; total MD [5117.0, 634110.0] Tabular [5117.0, 634110.0]
+== fa-two-stores: 1029 rows, 0 differ; total MD [5117.0, 634110.0] Tabular [5117.0, 634110.0]
+== fa-two-stores-last: 1029 rows, 0 differ; total MD [5117.0, 634110.0] Tabular [5117.0, 634110.0]
+== fa-two-stores-this: 1029 rows, 0 differ; total MD [5117.0, 634110.0] Tabular [5117.0, 634110.0]
+== fa-two-stores-plain: 1029 rows, 0 differ; total MD [5117.0, 634110.0] Tabular [5117.0, 634110.0]
+== fa-one-region: 1029 rows, 0 differ; total MD [31199.0, 634110.0] Tabular [31199.0, 634110.0]
+== fa-one-region-last: 1029 rows, 0 differ; total MD [31199.0, 634110.0] Tabular [31199.0, 634110.0]
+== fa-one-region-this: 1029 rows, 0 differ; total MD [31199.0, 634110.0] Tabular [31199.0, 634110.0]
+== fa-one-region-plain: 1029 rows, 0 differ; total MD [31199.0, 634110.0] Tabular [31199.0, 634110.0]
+== fa-product: 1029 rows, 0 differ; total MD [5117.0, 634110.0] Tabular [5117.0, 634110.0]
+== fa-product-last: 1029 rows, 0 differ; total MD [5117.0, 634110.0] Tabular [5117.0, 634110.0]
+== fa-product-this: 1029 rows, 0 differ; total MD [5117.0, 634110.0] Tabular [5117.0, 634110.0]
+== fa-product-plain: 1029 rows, 0 differ; total MD [5117.0, 634110.0] Tabular [5117.0, 634110.0]
+== fa-quarters: 1029 rows, 0 differ; total MD [42.0, 634110.0] Tabular [42.0, 634110.0]
+== fa-quarters-last: 1029 rows, 0 differ; total MD [42.0, 634110.0] Tabular [42.0, 634110.0]
+== fa-quarters-this: 1029 rows, 0 differ; total MD [42.0, 634110.0] Tabular [42.0, 634110.0]
+== fa-quarters-plain: 1029 rows, 0 differ; total MD [42.0, 634110.0] Tabular [42.0, 634110.0]
+== fa-months: 1029 rows, 0 differ; total MD [42.0, 634110.0] Tabular [42.0, 634110.0]
+== fa-months-last: 1029 rows, 0 differ; total MD [42.0, 634110.0] Tabular [42.0, 634110.0]
+== fa-months-this: 1029 rows, 0 differ; total MD [42.0, 634110.0] Tabular [42.0, 634110.0]
+== fa-months-plain: 1029 rows, 0 differ; total MD [42.0, 634110.0] Tabular [42.0, 634110.0]
+== fa-day: 1029 rows, 0 differ; total MD [42.0, 634110.0] Tabular [42.0, 634110.0]
+== fa-day-last: 1029 rows, 0 differ; total MD [42.0, 634110.0] Tabular [42.0, 634110.0]
+== fa-day-this: 1029 rows, 0 differ; total MD [42.0, 634110.0] Tabular [42.0, 634110.0]
+== fa-day-plain: 1029 rows, 0 differ; total MD [42.0, 634110.0] Tabular [42.0, 634110.0]
+== fa-expression: 1029 rows, 0 differ; total MD [1268220.0, 634110.0] Tabular [1268220.0, 634110.0]
+== fa-expression-last: 1029 rows, 0 differ; total MD [1268220.0, 634110.0] Tabular [1268220.0, 634110.0]
+== fa-expression-this: 1029 rows, 0 differ; total MD [1268220.0, 634110.0] Tabular [1268220.0, 634110.0]
+== fa-expression-plain: 1029 rows, 0 differ; total MD [1268220.0, 634110.0] Tabular [1268220.0, 634110.0]
+== fa-part-first: 1029 rows, 0 differ; total MD [5117.0, 634110.0] Tabular [5117.0, 634110.0]
+== fa-part-first-last: 1029 rows, 0 differ; total MD [5117.0, 634110.0] Tabular [5117.0, 634110.0]
+== fa-part-first-this: 1029 rows, 0 differ; total MD [5117.0, 634110.0] Tabular [5117.0, 634110.0]
+== fa-part-first-plain: 1029 rows, 0 differ; total MD [5117.0, 634110.0] Tabular [5117.0, 634110.0]
+== fa-none: 1029 rows, 0 differ; total MD [5117.0, 634110.0] Tabular [5117.0, 634110.0]
+== fa-nested: 1029 rows, 0 differ; total MD [5117.0, 634110.0] Tabular [5117.0, 634110.0]
+
+=== Before the fix (main 4639d94), demo cube: FREEZE and with it the measure refused
+== fa-store: 1029 rows, 1000 differ
+== fa-store-last: 1029 rows, 1000 differ
+== fa-store-this: 1029 rows, 1000 differ
+== fa-store-plain: 1029 rows, 0 differ
+== fa-stores: 1029 rows, 859 differ
+== fa-stores-last: 1029 rows, 859 differ
+== fa-stores-this: 1029 rows, 859 differ
+== fa-stores-plain: 1029 rows, 0 differ
+== fa-two-stores: 1029 rows, 971 differ
+== fa-two-stores-last: 1029 rows, 971 differ
+== fa-two-stores-this: 1029 rows, 971 differ
+== fa-two-stores-plain: 1029 rows, 0 differ
+== fa-one-region: 1029 rows, 846 differ
+== fa-one-region-last: 1029 rows, 846 differ
+== fa-one-region-this: 1029 rows, 846 differ
+== fa-one-region-plain: 1029 rows, 0 differ
+== fa-product: 1029 rows, 1025 differ
+== fa-product-last: 1029 rows, 1025 differ
+== fa-product-this: 1029 rows, 1025 differ
+== fa-product-plain: 1029 rows, 0 differ
+== fa-quarters: 1029 rows, 1018 differ
+== fa-quarters-last: 1029 rows, 1018 differ
+== fa-quarters-this: 1029 rows, 1018 differ
+== fa-quarters-plain: 1029 rows, 0 differ
+== fa-months: 1029 rows, 942 differ
+== fa-months-last: 1029 rows, 942 differ
+== fa-months-this: 1029 rows, 942 differ
+== fa-months-plain: 1029 rows, 0 differ
+== fa-day: 1029 rows, 1025 differ
+== fa-day-last: 1029 rows, 1025 differ
+== fa-day-this: 1029 rows, 1025 differ
+== fa-day-plain: 1029 rows, 0 differ
+== fa-expression: 1029 rows, 760 differ
+== fa-expression-last: 1029 rows, 760 differ
+== fa-expression-this: 1029 rows, 760 differ
+== fa-expression-plain: 1029 rows, 0 differ
+== fa-part-first: 1029 rows, 1029 differ
+== fa-part-first-last: 1029 rows, 1029 differ
+== fa-part-first-this: 1029 rows, 1029 differ
+== fa-part-first-plain: 1029 rows, 0 differ
+== fa-none: 1029 rows, 0 differ
+== fa-nested: 1029 rows, 1000 differ
+
+=== Final code, Adventure Works (rows left out: 20 names of two members; acc-*: 1; Customer 14 and 33, Product 77)
+Measured in several runs during two reviews. For every variant that converts, the final code gives the DAX that was measured.
+== none: 1515 rows, 0 differ; total MD [80450596.9823] Tabular [80450596.9823]
+== all: 1515 rows, 0 differ; total MD [7.0] Tabular [7.0]
+== key: 1515 rows, 0 differ; total MD [7.0] Tabular [7.0]
+== title: 1515 rows, 0 differ; total MD [7.0] Tabular [7.0]
+== dept: 1515 rows, 0 differ; total MD [7.0] Tabular [7.0]
+== dept-hierarchy: 1515 rows, 0 differ; total MD [7.0] Tabular [7.0]
+== all-title: 1515 rows, 0 differ; total MD [7.0] Tabular [7.0]
+== all-expression: 1515 rows, 0 differ; total MD [428756.0] Tabular [428756.0]
+== title-expression: 1515 rows, 0 differ; total MD [428756.0] Tabular [428756.0]
+== all-own: 1515 rows, 0 differ; total MD [160901193.9646] Tabular [160901193.9646]
+== title-own: 1515 rows, 0 differ; total MD [160901193.9646] Tabular [160901193.9646]
+== unrelated-all: 1515 rows, 0 differ; total MD [7.0] Tabular [7.0]
+== unrelated-title: 1515 rows, 0 differ; total MD [7.0] Tabular [7.0]
+== title-keys: 1515 rows, 0 differ; total MD [2072.0] Tabular [2072.0]
+== title-one: 1515 rows, 0 differ; total MD [79358480.1261] Tabular [79358480.1261]
+== all-titles: 1515 rows, 0 differ; total MD [469.0] Tabular [469.0]
+== all-one-title: 1515 rows, 0 differ; total MD [1996733.7523] Tabular [1996733.7523]
+== all-gender: 1515 rows, 0 differ; total MD [44244822.1675] Tabular [44244822.1675]
+== dept-titles: 1515 rows, 0 differ; total MD [469.0] Tabular [469.0]
+== dept-keys: 1515 rows, 0 differ; total MD [2072.0] Tabular [2072.0]
+== titles: 1515 rows, 0 differ; total MD [469.0] Tabular [469.0]
+== one-title: 1515 rows, 0 differ; total MD [1996733.7523] Tabular [1996733.7523]
+== keys: 1515 rows, 0 differ; total MD [2072.0] Tabular [2072.0]
+== titles-keys: 1515 rows, 0 differ; total MD [2072.0] Tabular [2072.0]
+== titles-expression: 1515 rows, 0 differ; total MD [428756.0] Tabular [428756.0]
+== nest-keys-title: 1515 rows, 0 differ; total MD [2072.0] Tabular [2072.0]
+== nest-title-keys: 1515 rows, 0 differ; total MD [2072.0] Tabular [2072.0]
+== nest-titles-all: 1515 rows, 0 differ; total MD [469.0] Tabular [469.0]
+== nest-titles-keys: 1515 rows, 0 differ; total MD [2072.0] Tabular [2072.0]
+== nest-titles-dept: 1515 rows, 0 differ; total MD [7.0] Tabular [7.0]
+== calc-all: 1515 rows, 0 differ; total MD [80450596.9823, 7.0] Tabular [80450596.9823, 7.0]
+== calc-title: 1515 rows, 0 differ; total MD [80450596.9823, 7.0] Tabular [80450596.9823, 7.0]
+== calc-titles: 1515 rows, 0 differ; total MD [80450596.9823, 80450596.9823] Tabular [80450596.9823, 80450596.9823]
+== read-member: 1515 rows, 898 differ; total MD [7.0, 63320315.3497] Tabular [7.0, 63320315.3497]
+== read-member-title: 1515 rows, 903 differ; total MD [7.0, 7.0] Tabular [7.0, 7.0]; the measure read there and "year, one title" are the same difference
+== read-member-plain: 1515 rows, 898 differ; total MD [80450596.9823, 63320315.3497] Tabular [80450596.9823, 63320315.3497]
+== read-all: 1515 rows, 0 differ; total MD [7.0, 7.0] Tabular [7.0, 7.0]
+== freeze-all: 1515 rows, 0 differ; total MD [80450596.9823] Tabular [80450596.9823]
+== freeze-all-one: 1515 rows, 0 differ; total MD [80450596.9823] Tabular [80450596.9823]
+== freeze-title-one: 1515 rows, 0 differ; total MD [25564.0] Tabular [25564.0]
+== freeze-title-date: 1515 rows, 0 differ; total MD [80450596.9823] Tabular [80450596.9823]
+== freeze-dept-title: 1515 rows, 0 differ; total MD [25564.0] Tabular [25564.0]
+== seq-all-one: 1519 rows, 0 differ; total MD [79358478.1261] Tabular [79358478.1261]
+== seq-all-one-null: 1519 rows, 0 differ; total MD [79358478.1261] Tabular [79358478.1261]
+== seq-all-one-zero: 1519 rows, 0 differ; total MD [79358478.1261] Tabular [79358478.1261]
+== seq-all-one-ratio: 1519 rows, 0 differ; total MD [79358478.1261] Tabular [79358478.1261]
+== seq-all-one-quantity: 1519 rows, 0 differ; total MD [79358478.1261] Tabular [79358478.1261]
+== seq-all-one-then-null: 1519 rows, 0 differ; total MD [79358473.1261] Tabular [79358473.1261]
+== seq-dept-title: 1519 rows, 0 differ; total MD [1996731.7523] Tabular [1996731.7523]
+== seq-dept-title-null: 1519 rows, 0 differ; total MD [1996731.7523] Tabular [1996731.7523]
+== seq-dept-title-zero: 1519 rows, 0 differ; total MD [1996731.7523] Tabular [1996731.7523]
+== seq-dept-title-ratio: 1519 rows, 0 differ; total MD [1996731.7523] Tabular [1996731.7523]
+== seq-dept-title-quantity: 1519 rows, 0 differ; total MD [1996731.7523] Tabular [1996731.7523]
+== seq-dept-title-then-null: 1519 rows, 0 differ; total MD [1996726.7523] Tabular [1996726.7523]
+== seq-title-gender: 1519 rows, 0 differ; total MD [12.0] Tabular [12.0]
+== seq-title-gender-null: 1519 rows, 0 differ; total MD [5.0] Tabular [5.0]
+== seq-title-gender-zero: 1519 rows, 0 differ; total MD [5.0] Tabular [5.0]
+== seq-title-gender-ratio: 1519 rows, 0 differ; total MD [394.90117087603653] Tabular [394.90117087603653]
+== seq-title-gender-quantity: 1519 rows, 0 differ; total MD [226959.0] Tabular [226959.0]
+== seq-title-gender-then-null: 1519 rows, 0 differ; total MD [7.0] Tabular [7.0]
+== seq-title-one: REFUSED, the values do not add up
+== seq-title-one-null: 1519 rows, 0 differ; total MD [5.0] Tabular [5.0]
+== seq-title-one-zero: REFUSED, the values do not add up
+== seq-title-one-ratio: REFUSED, the values do not add up
+== seq-title-one-quantity: 1519 rows, 0 differ; total MD [422571.0] Tabular [422571.0]
+== seq-title-title: REFUSED, the values do not add up
+== seq-title-title-null: 1519 rows, 0 differ; total MD [1996731.7523] Tabular [1996731.7523]
+== seq-title-title-zero: REFUSED, the values do not add up
+== seq-title-title-ratio: REFUSED, the values do not add up
+== seq-title-title-quantity: 1519 rows, 0 differ; total MD [1996731.7523] Tabular [1996731.7523]
+== seq-dept-one: REFUSED, the values do not add up
+== seq-dept-one-null: 1519 rows, 0 differ; total MD [5.0] Tabular [5.0]
+== seq-dept-one-zero: REFUSED, the values do not add up
+== seq-dept-one-ratio: REFUSED, the values do not add up
+== seq-dept-one-quantity: 1519 rows, 0 differ; total MD [422571.0] Tabular [422571.0]
+== seq-all-title: REFUSED, the values do not add up
+== seq-all-title-null: 1519 rows, 0 differ; total MD [5.0] Tabular [5.0]
+== seq-all-title-zero: REFUSED, the values do not add up
+== seq-all-title-ratio: REFUSED, the values do not add up
+== seq-all-title-quantity: 1519 rows, 0 differ; total MD [11863.0] Tabular [11863.0]
+== seq-key-one: 1519 rows, 0 differ; total MD [79358478.1261] Tabular [79358478.1261]
+== seq-key-title: REFUSED, the values do not add up
+== seq-gender-title: REFUSED, the values do not add up
+== seq-dept-gender: 1519 rows, 0 differ; total MD [12.0] Tabular [12.0]
+== seq-title-keys-one: 1519 rows, 0 differ; total MD [2070.0] Tabular [2070.0]
+== seq-all-titles-one: REFUSED, the values do not add up
+== seq-both-title: REFUSED, the values do not add up
+== seq-hierarchy-one: 1519 rows, 0 differ; total MD [79358478.1261] Tabular [79358478.1261]
+== seq-product-Product-sub: REFUSED, the values do not add up
+== seq-product-Color-sub: REFUSED, the values do not add up
+== seq-product-Category-sub: REFUSED, the values do not add up; commit 431022b converted it: 2101 rows, 13 differ; total MD [51092395.0216] Tabular [51092395.0216]
+== seq-product-Subcategory-sub: REFUSED, the values do not add up; commit 431022b converted it: 2104 rows, 29 differ; total MD [51092395.0216] Tabular [51092395.0216]
+== seq-product-Product-one: REFUSED, the values do not add up; commit 431022b converted it: 2101 rows, 153 differ; total MD [79883804.0143] Tabular [79883804.0143]
+== seq-product-Color-one: REFUSED, the values do not add up; commit 431022b converted it: 2101 rows, 75 differ; total MD [79883804.0143] Tabular [79883804.0143]
+== seq-product-Category-one: REFUSED, the values do not add up; commit 431022b converted it: 2101 rows, 9 differ; total MD [79883804.0143] Tabular [79883804.0143]
+== seq-product-Product-category: REFUSED, the values do not add up; commit 431022b converted it: 2110 rows, 20 differ; total MD [33.0] Tabular [33.0]
+== seq-product-Category-category: REFUSED, the values do not add up; commit 431022b converted it: 2101 rows, 15 differ; total MD [14148220.4253] Tabular [14148220.4253]
+== seq-product-Product-color: REFUSED, the values do not add up; commit 431022b converted it: 2110 rows, 1568 differ; total MD [75.0] Tabular [68.0]
+== seq-product-Category-color: REFUSED, the values do not add up; commit 431022b converted it: 2101 rows, 1553 differ; total MD [75.0] Tabular [68.0]
+== seq-product-Product-color-quantity: 2101 rows, 38 differ; total MD [284735.0] Tabular [284735.0]
+== seq-product-Category-color-quantity: 2101 rows, 38 differ; total MD [284735.0] Tabular [284735.0]
+== pair-title-sales-titles: REFUSED, the values do not add up; commit 431022b converted it: 1515 rows, 282 differ; total MD [25.0] Tabular [25.0]
+== pair-title-sales-titles-quantity: REFUSED, the values do not add up; commit 431022b converted it: 1515 rows, 0 differ; total MD [25.0] Tabular [25.0]
+== pair-all-sales-titles: REFUSED, the values do not add up; commit 431022b converted it: 1515 rows, 28 differ; total MD [130.0] Tabular [459.0]
+== pair-all-sales-titles-quantity: REFUSED, the values do not add up; commit 431022b converted it: 1515 rows, 0 differ; total MD [25.0] Tabular [25.0]
+== pair-title-gender-keys: REFUSED, the values do not add up; commit 431022b converted it: 1515 rows, 1 differ; total MD [1898.0] Tabular [1898.0]
+== pair-title-gender-keys-quantity: REFUSED, the values do not add up; commit 431022b converted it: 1515 rows, 0 differ; total MD [227389.0] Tabular [227389.0]
+== pair-title-gender-marital: REFUSED, the values do not add up; commit 431022b converted it: 1515 rows, 73 differ; total MD [19.0] Tabular [26.0]
+== pair-title-gender-marital-quantity: REFUSED, the values do not add up; commit 431022b converted it: 1515 rows, 0 differ; total MD [317823.0] Tabular [317823.0]
+== pair-product-category-subs: REFUSED, the values do not add up; commit 431022b converted it: 2110 rows, 1548 differ; total MD [43.0] Tabular [260.0]
+== pair-product-category-subs-quantity: REFUSED, the values do not add up; commit 431022b converted it: 2101 rows, 17 differ; total MD [278741.0] Tabular [278741.0]
+== pair-product-color-category: REFUSED, the values do not add up; commit 431022b converted it: 2110 rows, 1527 differ; total MD [61.0] Tabular [180.0]
+== pair-product-color-category-quantity: REFUSED, the values do not add up; commit 431022b converted it: 2101 rows, 3 differ; total MD [374611.0] Tabular [374611.0]
+== pair-product-color-sub: REFUSED, the values do not add up
+== pair-product-color-sub-quantity: REFUSED, the values do not add up; commit 431022b converted it: 2101 rows, 6 differ; total MD [400153.0] Tabular [400153.0]
+== desc-dept-title: REFUSED, the values do not add up; commit 431022b converted it: 1515 rows, 92 differ; total MD [1996726.7523] Tabular [7.0]
+== desc-dept-title-quantity: REFUSED, the values do not add up; commit 431022b converted it: 1515 rows, 8 differ; total MD [1996726.7523] Tabular [11858.0]
+== desc-all-gender: REFUSED, the values do not add up; commit 431022b converted it: 1515 rows, 57 differ; total MD [7.0] Tabular [7.0]
+== desc-all-gender-quantity: 1515 rows, 0 differ; total MD [226954.0] Tabular [226954.0]
+== desc-title-gender: REFUSED, the values do not add up; commit 431022b converted it: 1515 rows, 235 differ; total MD [7.0] Tabular [7.0]
+== desc-title-gender-quantity: REFUSED, the values do not add up; commit 431022b converted it: 1515 rows, 0 differ; total MD [226954.0] Tabular [226954.0]
+== desc-key-gender: REFUSED, the values do not add up; commit 431022b converted it: 1515 rows, 57 differ; total MD [7.0] Tabular [7.0]
+== desc-key-gender-quantity: 1515 rows, 0 differ; total MD [226954.0] Tabular [226954.0]
+== desc-product-category: REFUSED, the values do not add up; commit 431022b converted it: 2110 rows, 1605 differ; total MD [28.0] Tabular [7.0]
+== desc-product-category-quantity: REFUSED, the values do not add up; commit 431022b converted it: 2101 rows, 82 differ; total MD [278726.0] Tabular [278726.0]
+== desc-category-category: REFUSED, the values do not add up; commit 431022b converted it: 1515 rows, 1515 differ; total MD [14148215.4253] Tabular [7.0]
+== desc-category-category-quantity: REFUSED, the values do not add up; commit 431022b converted it: 1515 rows, 105 differ; total MD [14148215.4253] Tabular [278726.0]
+== read-ratio: REFUSED, the values do not add up; commit 431022b converted it: 1515 rows, 66 differ; total MD [10698.912031116924] Tabular [143400.63859906752]
+== seq-both-one: 1519 rows, 0 differ; total MD [79358478.1261] Tabular [79358478.1261]
+== seq-hierarchy-title: 1519 rows, 0 differ; total MD [1996731.7523] Tabular [1996731.7523]
+== seq-hierarchy-gender: 1519 rows, 0 differ; total MD [12.0] Tabular [12.0]
+== seq-product-level-sub: REFUSED, the values do not add up
+== seq-product-subs-sub: REFUSED, the values do not add up
+== seq-title-level-title: REFUSED, the values do not add up
+== product-flat-color: 2101 rows, 38 differ; total MD [51052889.881] Tabular [51052889.881]
+== product-flat-sub: 2101 rows, 9 differ; total MD [51092395.0216] Tabular [51092395.0216]
+== product-flat-category: 2101 rows, 10 differ; total MD [14148220.4253] Tabular [14148220.4253]
+== colors: 2101 rows, 1651 differ; total MD [77.0] Tabular [70.0]
+== seq-product-Product-one-then-null: REFUSED, the values do not add up; commit 431022b converted it: 2101 rows, 153 differ; total MD [79883799.0143] Tabular [79883799.0143]
+== seq-title-keys-level: 1519 rows, 0 differ; total MD [1480.0] Tabular [1480.0]
+== seq-all-titles-level: 1519 rows, 0 differ; total MD [335.0] Tabular [335.0]
+== seq-title-year: REFUSED, the values do not add up
+== nest-all-keys: 1515 rows, 0 differ; total MD [2072.0] Tabular [2072.0]
+== nest-keyall-keys: 1515 rows, 0 differ; total MD [2072.0] Tabular [2072.0]
+== nest-keys-all: 1515 rows, 0 differ; total MD [7.0] Tabular [7.0]
+== nest-titleall-titles: 1515 rows, 0 differ; total MD [469.0] Tabular [469.0]
+== nest-hierarchy-keys: 1515 rows, 0 differ; total MD [2072.0] Tabular [2072.0]
+== nest-hierarchy-titles: 1515 rows, 0 differ; total MD [469.0] Tabular [469.0]
+== nest-product: 2110 rows, 1524 differ; total MD [4249.0] Tabular [4242.0]
+== products: 2110 rows, 1524 differ; total MD [4249.0] Tabular [4242.0]
+== nest-product-quantity: 2101 rows, 0 differ; total MD [428756.0] Tabular [428756.0]
+== nest-category: 2102 rows, 34 differ; total MD [35.0] Tabular [35.0]
+== nest-categories: 2104 rows, 44 differ; total MD [266.0] Tabular [266.0]
+== depts: 1515 rows, 0 differ; total MD [112.0] Tabular [112.0]
+== one-title-null: 1515 rows, 0 differ; total MD [1996726.7523] Tabular [1996726.7523]
+== other-Customer-Gender: 18459 rows, 0 differ; total MD [7.0] Tabular [7.0]
+== other-Customer-City: 19000 rows, 0 differ; total MD [7.0] Tabular [7.0]
+== other-Product-Color: 438 rows, 0 differ; total MD [7.0] Tabular [7.0]
+== other-Product-Category: 432 rows, 0 differ; total MD [7.0] Tabular [7.0]
+== acc-none: 304 rows, 69 differ; total MD [12609503.0] Tabular [12609503.0]
+== acc-type: 304 rows, 285 differ; total MD [7.0] Tabular [12609503.0]
+== acc-key: 304 rows, 94 differ; total MD [7.0] Tabular [12609503.0]
+== acc-number: 304 rows, 268 differ; total MD [7.0] Tabular [12609503.0]
+== acc-calc-types: 305 rows, 72 differ; total MD [12609503.0, 12609503.0] Tabular [12609503.0, 12609503.0]
+== acc-calc-one: 304 rows, 69 differ; total MD [12609503.0, 12609503.0] Tabular [12609503.0, 12609503.0]
+
+=== Before the fix (main 4639d94), Adventure Works, the variants measured (the others were not run on the old code)
+== seq-product-Product-sub: 1515 rows, 1515 differ; total MD [47.0] Tabular [264.0]
+== seq-product-Color-sub: 1515 rows, 1515 differ; total MD [47.0] Tabular [264.0]
+== seq-product-Subcategory-sub: 1515 rows, 0 differ; total MD [51092395.0216] Tabular [51092395.0216]
+== nest-product: 1515 rows, 1515 differ; total MD [4249.0] Tabular [7.0]
+== nest-product-quantity: 1515 rows, 0 differ; total MD [428756.0] Tabular [428756.0]
+== nest-category: 1515 rows, 1515 differ; total MD [35.0] Tabular [7.0]
+== seq-key-title: 1515 rows, 466 differ; total MD [138.0] Tabular [467.0]
+== seq-key-one: 1515 rows, 0 differ; total MD [79358478.1261] Tabular [79358478.1261]
+== seq-product-Product-one-then-null: 1515 rows, 1515 differ; total MD [79883799.0143] Tabular [7.0]
+== acc-calc-types: 305 rows, 72 differ; total MD [12609503.0, 12609503.0] Tabular [12609503.0, 12609503.0]
+== acc-calc-one: 304 rows, 69 differ; total MD [12609503.0, 12609503.0] Tabular [12609503.0, 12609503.0]
+== all: 1515 rows, 266 differ; total MD [7.0] Tabular [80450596.9823]
+== key: 1515 rows, 394 differ; total MD [7.0] Tabular [7.0]
+== title: 1515 rows, 894 differ; total MD [7.0] Tabular [80450596.9823]
+== dept: 1515 rows, 593 differ; total MD [7.0] Tabular [80450596.9823]
+== dept-hierarchy: 1515 rows, 13 differ; total MD [7.0] Tabular [80450596.9823]
+== all-titles: 1515 rows, 266 differ; total MD [469.0] Tabular [80450596.9823]
+== title-keys: 1515 rows, 621 differ; total MD [2072.0] Tabular [2072.0]
+== title-one: 1515 rows, 5 differ; total MD [79358480.1261] Tabular [79358480.1261]
+== dept-titles: 1515 rows, 1240 differ; total MD [469.0] Tabular [469.0]
+== titles: 1515 rows, 1240 differ; total MD [469.0] Tabular [469.0]
+== one-title: 1515 rows, 76 differ; total MD [1996733.7523] Tabular [1996733.7523]
+== keys: 1515 rows, 0 differ; total MD [2072.0] Tabular [2072.0]
+== titles-keys: 1515 rows, 0 differ; total MD [2072.0] Tabular [2072.0]
+== titles-expression: 1515 rows, 79 differ; total MD [428756.0] Tabular [428756.0]
+== nest-titles-keys: 1515 rows, 0 differ; total MD [2072.0] Tabular [2072.0]
+== freeze-title-one: 1515 rows, 1513 differ; total MD [25564.0] Tabular [80450596.9823]
+== acc-type: 304 rows, 285 differ (1 names of two members left out); total MD [7.0] Tabular [12609503.0]
+== acc-key: 304 rows, 94 differ (1 names of two members left out); total MD [7.0] Tabular [12609503.0]
+
+=== Earlier variants of tools/freeze_probe.py measured again: every one with a FREEZE and ra-* (139 variants)
+The output of the old and the new converter is identical, line by line: 66 variants with 0 rows that differ, the other 73
+are measures refused before and now.
+TMDL of the 13 sample projects and of scope-demo: identical before and after.
+After the review: every variant of tools/freeze_probe.py gives the same DAX as in commit 18c9bb3, with and without the utility
+dimension, so the demo cube was not measured again.
+
+=== Demo cube, one member after the All member of its dimension
+Commit 431022b (as main): ra-store-then-store, ra-month-then-quarter and ra-month-then-month differ
+== ra-region-then-store: 50 rows, 0 differ
+== ra-region-then-region: 50 rows, 0 differ
+== ra-store-then-store: 50 rows, 2 differ
+== ra-store-then-region: 50 rows, 0 differ
+== ra-year-then-quarter: 50 rows, 0 differ
+== ra-month-then-quarter: 50 rows, 26 differ
+== ra-month-then-month: 50 rows, 9 differ
+Final code: ra-store-then-store, ra-month-then-quarter and ra-month-then-month are refused; the others give the DAX measured above
+Every other variant of tools/freeze_probe.py gives the same DAX as in 431022b. TMDL of the samples: identical to main.

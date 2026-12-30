@@ -29,8 +29,7 @@ def main():
     for n in ("db", "dimension", "attribute", "cube", "hierarchy", "allowed", "denied"):
         ap.add_argument("--" + n, required=True)
     a = ap.parse_args()
-    with open(os.path.join(ROOT, "data", "as-md", "port.txt"), encoding="utf-8-sig") as f:
-        server = "localhost:" + f.read().strip()
+    server = tom.port("as-md")
 
     def members(csv):
         return "{" + ", ".join(f"{a.hierarchy}.[{m}]" for m in csv.split(",")) + "}"

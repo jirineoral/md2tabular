@@ -72,18 +72,18 @@ REASONS = {
 
 
 def mdx_rows(server, db, rows, measures, where):
-    q = (f"SELECT {{{', '.join(f'[Measures].[{m}]' for m in measures)}}} ON 0, NON EMPTY {rows} ON 1 "
+    q = (f"SELECT {{{', '.join(f'[Measures].{tom.ref(m)}' for m in measures)}}} ON 0, NON EMPTY {rows} ON 1 "
          f"FROM {CUBE} WHERE {where}")
     _, r = tom.query(server, db, q)
     return r
 
 
 def dax_rows(server, db, cols, measures, filters):
-    ms = ", ".join(f'"m{i}", [{m}]' for i, m in enumerate(measures))
+    ms = ", ".join(f'"m{i}", {tom.ref(m)}' for i, m in enumerate(measures))
     if cols:
         body = f"SUMMARIZECOLUMNS({', '.join(cols + filters)}, {ms})"
     else:
-        body = "ROW(" + ", ".join(f'"m{i}", CALCULATE([{m}], {", ".join(filters)})' for i, m in enumerate(measures)) + ")"
+        body = "ROW(" + ", ".join(f'"m{i}", CALCULATE({tom.ref(m)}, {", ".join(filters)})' for i, m in enumerate(measures)) + ")"
     _, r = tom.query(server, db, f"EVALUATE {body}")
     return r
 
@@ -116,7 +116,7 @@ def time_calcs(mdx):
     timed = {m for m, x in mdx.items() if NAV.search(x)}
     while True:
         more = {m for m, x in mdx.items() if m not in timed and
-                any(f"[Measures].[{t}]".lower() in x.lower() for t in timed)}
+                any(f"[Measures].{tom.ref(t)}".lower() in x.lower() for t in timed)}
         if not more:
             return timed
         timed |= more

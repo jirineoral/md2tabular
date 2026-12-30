@@ -239,8 +239,8 @@ class SemanticRules(unittest.TestCase):
         self.assertIn("CALCULATE(CALCULATE([Sales Amount]", dax)
         dax = mdx_map.translate(self.spec,
                                 f"Aggregate(YTD([Date].[Calendar].CurrentMember), {t}) + {t}")[0]
-        ytd = dax[dax.index("DATESYTD") - 200:dax.index("DATESYTD")]
-        self.assertIn("'Product'[Category Key] = 1", ytd)
+        self.assertIn("CALCULATE(CALCULATE([Sales Amount], REMOVEFILTERS('Product'[Category]", dax)
+        self.assertIn("'Product'[Category Key] = 1), DATESYTD('Date'", dax)
 
     def test_zero_guard_needs_every_test_on_the_denominator(self):
         dax = self.tr("IIf([Measures].[Order Quantity] = 0 OR [Measures].[Sales Amount] = 0, Null, "
@@ -757,7 +757,7 @@ class SemanticRules(unittest.TestCase):
         spec["dimensions"]["Version"]["attributes"]["Version"]["utility"] = "Version"
         store = "[Store].[Store].&"
         res = mdx_map.map_cube(spec, {"kpis": [], "mdx_script": self.BAD +
-                                      f"Scope({store}[1]); Scope({pv}.&[3]); This = [Measures].[Bad]; End Scope; "
+                                      f"Scope({store}[1]); Scope({pv}.&[3]); This = ([Measures].[Bad], {pv}.&[1]); End Scope; "
                                       f"Scope({ver}.&[2]); This = 1; End Scope; End Scope; "
                                       f"Scope({store}[2]); Scope({pv}.&[4]); This = 2; End Scope; "
                                       f"Scope({ver}.&[2]); This = 3; End Scope; End Scope;"})
@@ -834,7 +834,7 @@ class SemanticRules(unittest.TestCase):
 
     def test_blocked_scope_on_a_utility_member_fails_the_group(self):
         pv = "[Period View].[Period View]"
-        plan, res = self.demo_cube(self.BAD + f"Scope({pv}.&[3]); This = [Measures].[Bad]; End Scope; "
+        plan, res = self.demo_cube(self.BAD + f"Scope({pv}.&[3]); This = ([Measures].[Bad], {pv}.&[1]); End Scope; "
                                    f"Scope({pv}.&[4]); Format_String(This) = '0'; End Scope; "
                                    "Create Member CurrentCube.[Measures].[R2] As "
                                    f"([Measures].[Cost Amount], {pv}.&[2]); "
@@ -1063,7 +1063,7 @@ class SemanticRules(unittest.TestCase):
     def test_navigation_uses_hierarchy_order(self):
         tr = mdx_map.Translator(dict(self.spec, time_shift="positional"))
         dax = tr.translate("([Date].[Fiscal].CurrentMember.PrevMember, [Measures].[Sales Amount])")
-        self.assertIn("TREATAS({", dax)
+        self.assertIn("VAR Target = (", dax)
         self.assertIn("'Date'[Fiscal Month Position]", dax)
         self.assertNotIn("DATEADD", dax)
         # the month position orders by fiscal year, semester, quarter, then month (sort, key as tie-breaker)
@@ -1130,7 +1130,7 @@ class ApplyToModel(unittest.TestCase):
         self.assertEqual([g.name for g in gen.calc_groups], ["Scenario Calculations"])
         self.assertEqual([i[0] for i in gen.calc_groups[0].items], ["Budget Variance", "Budget Variance %"])
         kpis = [m.name for t in gen.tables.values() for m in t.measures if m.kpi]
-        self.assertEqual(len(kpis), 10)
+        self.assertEqual(len(kpis), 12)
         cols = [c.name for c in gen.tables["Product"].columns.values() if c.dax and c.datatype == "boolean"]
         self.assertIn("Long Lead Products", cols)
         # ByAccount + unary operators: signed rollup over the Account parent-child hierarchy

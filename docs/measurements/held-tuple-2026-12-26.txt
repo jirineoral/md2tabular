@@ -1,0 +1,461 @@
+Members of one dimension in a tuple around stored and calculated measures, and Sum/Aggregate over members, Adventure Works
+Enterprise, 2026-12-26 (private engines with an empty data folder, tools/held_tuple_probe.py). Follows held-year-2026-12-25.txt.
+"old" is the converter before the change (3c77090), "worse" counts cells it had right and the new one has not: 0 in every shape but al-py (10 of 9 000).
+
+MDX rule that fits: all members of the tuple act together. A related attribute keeps what a cleared attribute had set in it
+unless one of the members sets or clears it; levels of a user hierarchy addressed by any of the members leave nothing. The order
+of the members does not matter (fy-moy = moy-fy). A calculated measure is evaluated in the same cell, so arithmetic over stored
+measures follows the same rule. Where no member is left MDX shows an empty cell, also for a formula with a value over no
+rows (1 - a / b); the DAX asks ISEMPTY of every dimension table of the tuple for those (one-*, iif-fy, case-fy, five-fy). Sum/Aggregate over members of an attribute does the same for each member.
+
+What still differs, all of it as before the change:
+- several members selected in a slicer with another attribute of the dimension on rows (not in this probe, found by review,
+  note in the report): MDX keeps what the slicer set, the DAX only what the slicer and the row have in common, e.g.
+  (S, CY 2012, March) on July with Q1 and Q3 CY 2012 selected: MD 373 483, DAX blank. 12 cells differ, 11 of them were right
+  before, against 171 that were wrong before;
+- a tuple with members of one dimension that leaves nothing to hold (([hp one], [Category].&[1]) on a color it does not have)
+  is as before: a formula with a value over no rows shows it, MDX an empty cell;
+- [hp gpfy] with 1 - a / b read through [Fiscal].PrevMember (found by review): 582 cells that agreed before are blank, the
+  shifted period and FY 2012 share no day; the note about time shifts says so;
+- al-py: [Month Name].[All] a year back on rows month x fiscal week; the total is too high as the note says;
+- rows of single days (note in the report): the attributes only the date sets are not held;
+- ra-fy, nav-fy: the calculated measure has a tuple or navigation in its formula (note in the report);
+- prev-gp, pp-2, ytd-gp: a period shifted or summed on rows outside its own hierarchy (calendar weeks, fiscal x calendar);
+- rows this probe matches by name although two members share it (City "Berlin", "Birmingham"), a member without a name
+  (Product Size), and members of a state or city under a country of the tuple (cty-state, sum-cty, res-fy): not looked into.
+
+-- gp-fy ([Measures].[Internet Gross Profit], [Date].[Fiscal Year].&[2012])  | held filter | note: A member of [Fiscal Year] clears the key attribute of 'Date'
+-- gp-fyh ([Measures].[Internet Gross Profit], [Date].[Fiscal].[Fiscal Year].&[2012])  | held filter 
+-- gp-cy ([Measures].[Internet Gross Profit], [Date].[Calendar Year].&[2012])  | held filter | note: A member of [Calendar Year] clears the key attribute of 'Date'
+-- gp-moy ([Measures].[Internet Gross Profit], [Date].[Month of Year].&[3])  | held filter | note: A member of [Month of Year] clears the key attribute of 'Date'
+-- mg-fy ([Measures].[Internet Gross Profit Margin], [Date].[Fiscal Year].&[2012])  | held filter | note: A member of [Fiscal Year] clears the key attribute of 'Date'
+-- avg-fy ([Measures].[Internet Average Sales Amount], [Date].[Fiscal Year].&[2012])  | held filter | note: A member of [Fiscal Year] clears the key attribute of 'Date'
+-- ra-fy ([Measures].[Internet Ratio to All Products], [Date].[Fiscal Year].&[2012])   | note: A member of [Fiscal Year] clears the key attribute of 'Date' / A member of [Fiscal Year] clears the attributes below it
+-- nest-fy ([Measures].[hp nest], [Date].[Fiscal Year].&[2012])  | held filter | note: A member of [Fiscal Year] clears the key attribute of 'Date'
+-- nav-fy ([Measures].[hp nav], [Date].[Fiscal Year].&[2012])   | note: A member of [Fiscal Year] clears the key attribute of 'Date' / A member of [Fiscal Year] clears the attributes below it
+-- fy-moy ([Measures].[Internet Sales Amount], [Date].[Fiscal Year].&[2012], [Date].[Month of Year].&[3])  | held filter | note: A member of [Month of Year] clears the key attribute of 'Date'
+-- moy-fy ([Measures].[Internet Sales Amount], [Date].[Month of Year].&[3], [Date].[Fiscal Year].&[2012])  | held filter | note: A member of [Fiscal Year] clears the key attribute of 'Date'
+-- fyh-moy ([Measures].[Internet Sales Amount], [Date].[Fiscal].[Fiscal Year].&[2012], [Date].[Month of Year].&[3])  | held filter 
+-- cy-moy ([Measures].[Internet Sales Amount], [Date].[Calendar Year].&[2012], [Date].[Month of Year].&[3])  | held filter | note: A member of [Month of Year] clears the key attribute of 'Date'
+-- cyh-moy ([Measures].[Internet Sales Amount], [Date].[Calendar].[Calendar Year].&[2012], [Date].[Month of Year].&[3])  | held filter 
+-- fy-fqy ([Measures].[Internet Sales Amount], [Date].[Fiscal Year].&[2012], [Date].[Fiscal Quarter of Year].&[FY Q1])  | held filter | note: A member of [Fiscal Quarter of Year] clears the key attribute of 'Date
+-- cy-fqy ([Measures].[Internet Sales Amount], [Date].[Calendar Year].&[2012], [Date].[Fiscal Quarter of Year].&[FY Q1])  | held filter | note: A member of [Fiscal Quarter of Year] clears the key attribute of 'Date
+-- fyh-fqy ([Measures].[Internet Sales Amount], [Date].[Fiscal].[Fiscal Year].&[2012], [Date].[Fiscal Quarter of Year].&[FY Q1])  | held filter 
+-- fy-cy ([Measures].[Internet Sales Amount], [Date].[Fiscal Year].&[2012], [Date].[Calendar Year].&[2012])  | held filter | note: A member of [Calendar Year] clears the key attribute of 'Date'
+-- fyh-cyh ([Measures].[Internet Sales Amount], [Date].[Fiscal].[Fiscal Year].&[2012], [Date].[Calendar].[Calendar Year].&[2012])  | held filter 
+-- fy-wk ([Measures].[Internet Sales Amount], [Date].[Fiscal Year].&[2012], [Date].[Fiscal Week of Year].&[10])  | held filter | note: A member of [Fiscal Week of Year] clears the key attribute of 'Date'
+-- fq-moy ([Measures].[Internet Sales Amount], [Date].[Fiscal Quarter].[Q1 FY 2012], [Date].[Month of Year].&[3])  | held filter | note: A member of [Month of Year] clears the key attribute of 'Date'
+-- csh-moy ([Measures].[Internet Sales Amount], [Date].[Calendar].[Calendar Semester].[H1 CY 2012], [Date].[Month of Year].&[3])  | held filter 
+-- fy-moy-cy ([Measures].[Internet Sales Amount], [Date].[Fiscal Year].&[2012], [Date].[Month of Year].&[3], [Date].[Calendar Year].&[2012])  | held filter | note: A member of [Calendar Year] clears the key attribute of 'Date'
+-- gp-fy-moy ([Measures].[Internet Gross Profit], [Date].[Fiscal Year].&[2012], [Date].[Month of Year].&[3])  | held filter | note: A member of [Month of Year] clears the key attribute of 'Date'
+-- sum-fy Sum({[Date].[Fiscal Year].&[2011], [Date].[Fiscal Year].&[2012]}, [Measures].[Internet Sales Amount])  | held filter | note: A member of [Fiscal Year] clears the key attribute of 'Date'
+-- sum-fy1 Sum({[Date].[Fiscal Year].&[2012]}, [Measures].[Internet Sales Amount])  | held filter | note: A member of [Fiscal Year] clears the key attribute of 'Date'
+-- agg-fy Aggregate({[Date].[Fiscal Year].&[2011], [Date].[Fiscal Year].&[2012]}, [Measures].[Internet Sales Amount])  | held filter | note: A member of [Fiscal Year] clears the key attribute of 'Date'
+-- sum-moy Sum({[Date].[Month of Year].&[3], [Date].[Month of Year].&[4]}, [Measures].[Internet Sales Amount])  | held filter | note: A member of [Month of Year] clears the key attribute of 'Date'
+-- sum-fyh Sum({[Date].[Fiscal].[Fiscal Year].&[2012]}, [Measures].[Internet Sales Amount])  | held filter 
+-- sum-all Sum([Date].[Fiscal Year].[Fiscal Year].Members, [Measures].[Internet Sales Amount])  | held filter | note: A member of [Fiscal Year] clears the key attribute of 'Date'
+-- sum-allh Sum([Date].[Fiscal].[Fiscal Year].Members, [Measures].[Internet Sales Amount])  | held filter 
+-- sum-ex Sum(Except([Date].[Fiscal Year].[Fiscal Year].Members, {[Date].[Fiscal Year].&[2012]}), [Measures].[Internet Sales Amount])  | held filter | note: A member of [Fiscal Year] clears the key attribute of 'Date'
+-- fyh-fq07 ([Measures].[Internet Sales Amount], [Date].[Fiscal].[Fiscal Year].&[2012], [Date].[Fiscal Quarter].[Q1 FY 2007])  | held filter 
+-- fy-date ([Measures].[Internet Sales Amount], [Date].[Fiscal Year].&[2012], [Date].[Date].&[20120315])   
+-- fy-sem ([Measures].[Internet Sales Amount], [Date].[Fiscal Year].&[2012], [Date].[Calendar Semester of Year].&[CY H1])  | held filter | note: A member of [Calendar Semester of Year] clears the key attribute of 'D
+-- mon-fqy ([Measures].[Internet Sales Amount], [Date].[Month Name].[March 2012], [Date].[Fiscal Quarter of Year].&[FY Q1])   | note: A member of [Fiscal Quarter of Year] clears the key attribute of 'Date
+-- prev-gp ([Measures].[hp gpfy], [Date].[Calendar].PrevMember)   
+-- pp-2 ([Measures].[hp two], ParallelPeriod([Date].[Calendar].[Calendar Year], 1, [Date].[Calendar].CurrentMember))   
+-- ytd-gp Sum(YTD([Date].[Calendar].CurrentMember), [Measures].[Internet Sales Amount]) + ([Measures].[Internet Gross Profit], [Date].[Fiscal Year].&[2012])  | held filter | note: A member of [Fiscal Year] clears the key attribute of 'Date'
+-- share [Measures].[Internet Gross Profit] / ([Measures].[Internet Gross Profit], [Date].[Fiscal Year].&[2012], [Date].[Month of Year].&[3])  | held filter | note: A member of [Month of Year] clears the key attribute of 'Date'
+-- cust-fy ([Measures].[Customer Count], [Date].[Fiscal Year].&[2012], [Date].[Month of Year].&[3])  | held filter | note: A member of [Month of Year] clears the key attribute of 'Date'
+-- res-fy ([Measures].[Reseller Gross Profit], [Date].[Fiscal Year].&[2012], [Date].[Month of Year].&[3])  | held filter | note: A member of [Month of Year] clears the key attribute of 'Date'
+-- c1-blk ([Measures].[Internet Sales Amount], [Product].[Category].&[1], [Product].[Color].&[Black])   | note: A member of [Color] clears the key attribute of 'Product'
+-- c1h-blk ([Measures].[Internet Sales Amount], [Product].[Product Categories].[Category].&[1], [Product].[Color].&[Black])   
+-- gp-c1 ([Measures].[Internet Gross Profit], [Product].[Category].&[1])   | note: A member of [Category] clears the key attribute of 'Product'
+-- gp-line ([Measures].[Internet Gross Profit], [Product].[Product Line].&[R])   | note: A member of [Product Line] clears the key attribute of 'Product'
+-- sum-cat Sum({[Product].[Category].&[1], [Product].[Category].&[4]}, [Measures].[Internet Sales Amount])   | note: A member of [Category] clears the key attribute of 'Product'
+-- c1-fy ([Measures].[Internet Gross Profit], [Product].[Category].&[1], [Date].[Fiscal Year].&[2012])  | held filter | note: A member of [Category] clears the key attribute of 'Product' / A member of [Fiscal Year] clears the key attribute of 'Date'
+-- cty-state ([Measures].[Internet Sales Amount], [Customer].[Country].&[Australia], [Customer].[Gender].&[F])   | note: A member of [Gender] clears the key attribute of 'Customer'
+-- sum-cty Sum({[Customer].[Customer Geography].[Country].&[Australia], [Customer].[Customer Geography].[Country].&[Canada]}, [Measures].[Internet Sales Amount])   
+-- one-fy ([Measures].[hp one], [Date].[Fiscal Year].&[2012])  | held filter | note: A member of [Fiscal Year] clears the key attribute of 'Date'
+-- one-moy ([Measures].[hp one], [Date].[Fiscal Year].&[2012], [Date].[Month of Year].&[3])  | held filter | note: A member of [Month of Year] clears the key attribute of 'Date'
+-- iif-fy ([Measures].[hp iif], [Date].[Fiscal Year].&[2012])  | held filter | note: A member of [Fiscal Year] clears the key attribute of 'Date'
+-- case-fy ([Measures].[hp case], [Date].[Fiscal Year].&[2012])  | held filter | note: A member of [Fiscal Year] clears the key attribute of 'Date'
+-- five-fy ([Measures].[hp five], [Date].[Fiscal Year].&[2012])  | held filter | note: A member of [Fiscal Year] clears the key attribute of 'Date'
+-- one-all ([Measures].[hp one], [Date].[Fiscal Quarter].[All])  | held filter | note: A member of [Fiscal Quarter] clears the key attribute of 'Date'
+-- one-cat ([Measures].[hp one], [Product].[Category].&[1], [Date].[Fiscal Year].&[2012])  | held filter | note: A member of [Category] clears the key attribute of 'Product' / A member of [Fiscal Year] clears the key attribute of 'Date'
+-- al-mon ([Measures].[Internet Sales Amount], [Date].[Month Name].[All])   | note: A member of [Month Name] clears the key attribute of 'Date'
+-- al-fq ([Measures].[Internet Sales Amount], [Date].[Fiscal Quarter].[All])  | held filter | note: A member of [Fiscal Quarter] clears the key attribute of 'Date'
+-- al-cq ([Measures].[Internet Sales Amount], [Date].[Calendar Quarter].[All])  | held filter | note: A member of [Calendar Quarter] clears the key attribute of 'Date'
+-- al-date ([Measures].[Internet Sales Amount], [Date].[Date].[All])   
+-- al-wk ([Measures].[Internet Sales Amount], [Date].[Fiscal Week].[All])   | note: A member of [Fiscal Week] clears the key attribute of 'Date'
+-- al-moy ([Measures].[Internet Sales Amount], [Date].[Month of Year].[All])  | held filter | note: A member of [Month of Year] clears the key attribute of 'Date'
+-- al-fy ([Measures].[Internet Sales Amount], [Date].[Fiscal Year].[All])  | held filter | note: A member of [Fiscal Year] clears the key attribute of 'Date'
+-- al-fiscal ([Measures].[Internet Sales Amount], [Date].[Fiscal].[All])  | held filter 
+-- al-sub ([Measures].[Internet Sales Amount], [Product].[Subcategory].[All])   | note: A member of [Subcategory] clears the key attribute of 'Product'
+-- al-prod ([Measures].[Internet Sales Amount], [Product].[Product].[All])   
+-- al-model ([Measures].[Internet Sales Amount], [Product].[Model Name].[All])   | note: A member of [Model Name] clears the key attribute of 'Product'
+-- al-city ([Measures].[Internet Sales Amount], [Customer].[City].[All])   | note: A member of [City] clears the key attribute of 'Customer'
+-- al-state ([Measures].[Internet Sales Amount], [Customer].[State-Province].[All])   | note: A member of [State-Province] clears the key attribute of 'Customer'
+-- al-two ([Measures].[Internet Sales Amount], [Date].[Month Name].[All], [Product].[Subcategory].[All])   | note: A member of [Month Name] clears the key attribute of 'Date' / A member of [Subcategory] clears the key attribute of 'Product'
+-- al-gp ([Measures].[Internet Gross Profit], [Date].[Fiscal Quarter].[All])  | held filter | note: A member of [Fiscal Quarter] clears the key attribute of 'Date'
+-- al-py ([Measures].[hp all], ParallelPeriod([Date].[Calendar].[Calendar Year], 1, [Date].[Calendar].CurrentMember))   
+-- pr-mon ([Measures].[Internet Sales Amount], [Date].[Month Name].CurrentMember.Parent)   | note: A member of [Month Name] clears the key attribute of 'Date'
+-- pr-fq ([Measures].[Internet Sales Amount], [Date].[Fiscal Quarter].CurrentMember.Parent)  | held filter | note: A member of [Fiscal Quarter] clears the key attribute of 'Date'
+-- pr-cy ([Measures].[Internet Sales Amount], [Date].[Calendar Year].CurrentMember.Parent)  | held filter | note: A member of [Calendar Year] clears the key attribute of 'Date'
+-- pr-sub ([Measures].[Internet Sales Amount], [Product].[Subcategory].CurrentMember.Parent)   | note: A member of [Subcategory] clears the key attribute of 'Product'
+-- pr-state ([Measures].[Internet Sales Amount], [Customer].[State-Province].CurrentMember.Parent)   | note: A member of [State-Province] clears the key attribute of 'Customer'
+== Fiscal Year  rows 10
+   no difference
+== Fiscal Semester  rows 18
+   no difference
+== Fiscal Quarter  rows 36
+   nav-fy: 36 differ (old 36, worse 0) [(('Q3 FY 2005',), 0.4851546323803497, 0.3339731444435363), (('Q4 FY 2005',), 0.5604974226363592, 0.3339731444435363)]
+== Calendar Quarter  rows 40
+   ra-fy: 36 differ (old 36, worse 0) [(('Q1 CY 2005',), None, 1.0), (('Q2 CY 2005',), None, 1.0)]
+   nav-fy: 40 differ (old 40, worse 0) [(('Q1 CY 2005',), None, 0.3339731444435363), (('Q2 CY 2005',), None, 0.3339731444435363)]
+== Calendar Semester  rows 20
+   no difference
+== Month Name  rows 120
+   ra-fy: 108 differ (old 108, worse 0) [(('January 2005',), None, 1.0), (('February 2005',), None, 1.0)]
+   nav-fy: 120 differ (old 120, worse 0) [(('January 2005',), None, 0.3339731444435363), (('February 2005',), None, 0.3339731444435363)]
+   pp-2: 2 differ (old 2, worse 0) [(('January 2014',), 1049907.39, None), (('February 2014',), 1049907.39, None)]
+== Fiscal Week  rows 478
+   nav-fy: 478 differ (old 478, worse 0) [(('Week 1  FY 2005',), 0.24102333776313153, 0.3339731444435363), (('Week 1  FY 2006',), 0.24102333776313153, 0.3339731444435363)]
+== Calendar Week  rows 530
+   prev-gp: 54 differ (old 54, worse 0) [(('Week 1  CY 2014',), 55359.2008, None), (('Week 2  CY 2014',), 81898.0943, None)]
+   pp-2: 6 differ (old 6, worse 0) [(('Week 9  CY 2014',), 79595.73, None), (('Week 10 CY 2014',), 238497.47, None)]
+   ytd-gp: 165 differ (old 165, worse 0) [(('Week 1  CY 2011',), 7156.54, None), (('Week 1  CY 2012',), 112478.529, None)]
+   al-py: 160 differ (old 160, worse 0) [(('Week 1  CY 2012',), 7156.54, None), (('Week 1  CY 2013',), 112478.529, None)]
+== Fiscal Quarter of Year  rows 4
+   no difference
+== Month of Year  rows 12
+   no difference
+== Calendar Year  rows 10
+   no difference
+== Fiscal Quarter x Month of Year  rows 108
+   no difference
+== Fiscal Quarter x Calendar Year  rows 40
+   ra-fy: 4 differ (old 4, worse 0) [(('Q3 FY 2011', 'CY 2012'), None, 1.0), (('Q4 FY 2011', 'CY 2012'), None, 1.0)]
+   nav-fy: 8 differ (old 8, worse 0) [(('Q3 FY 2011', 'CY 2012'), None, 0.539542698488959), (('Q4 FY 2011', 'CY 2012'), None, 0.539542698488959)]
+   prev-gp: 4 differ (old 4, worse 0) [(('Q1 FY 2013', 'CY 2013'), None, 610287.4736), (('Q2 FY 2013', 'CY 2013'), None, 716194.2128)]
+   pp-2: 1 differ (old 1, worse 0) [(('Q3 FY 2013', 'CY 2014'), None, 1049907.39)]
+   ytd-gp: 12 differ (old 14, worse 0) [(('Q4 FY 2010', 'CY 2011'), 1801595.143, 3222952.6202), (('Q1 FY 2011', 'CY 2011'), 1814387.9894, 5037340.6096)]
+   al-py: 12 differ (old 12, worse 0) [(('Q3 FY 2011', 'CY 2012'), None, 1421357.4772), (('Q4 FY 2011', 'CY 2012'), None, 1801595.143)]
+== Month Name x Fiscal Week of Year  rows 625
+   ra-fy: 561 differ (old 561, worse 0) [(('January 2005', 'FY Week 28'), None, 1.0), (('January 2005', 'FY Week 29'), None, 1.0)]
+   nav-fy: 625 differ (old 625, worse 0) [(('January 2005', 'FY Week 28'), None, 0.5188123420207355), (('January 2005', 'FY Week 29'), None, 0.46597694033100817)]
+   prev-gp: 64 differ (old 64, worse 0) [(('August 2012', 'FY Week 5'), 18680.5192, 26883.5748), (('August 2012', 'FY Week 6'), None, 40697.1114)]
+   pp-2: 7 differ (old 7, worse 0) [(('February 2014', 'FY Week 36'), 79595.73, None), (('March 2014', 'FY Week 36'), 79595.73, 39771.1)]
+   ytd-gp: 246 differ (old 624, worse 0) [(('January 2011', 'FY Week 29'), 90815.9246, 97972.4646), (('January 2011', 'FY Week 30'), 92970.9982, 190943.4628)]
+   al-py: 552 differ (old 542, worse 10) [(('February 2006', 'FY Week 32'), None, 29358677.2207), (('March 2006', 'FY Week 36'), None, 29358677.2207)]
+== Product.Category  rows 4
+   no difference
+== Product.Subcategory  rows 37
+   no difference
+== Product.Color  rows 10
+   no difference
+== Product.Model Name  rows 120
+   no difference
+== Product.Category x Product.Color  rows 23
+   no difference
+== Product.Subcategory x Product.Size  rows 94
+   gp-fy: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 10366.56, None), (('Bike Stands', ''), 11844.546, None)]
+   gp-fyh: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 10366.56, None), (('Bike Stands', ''), 11844.546, None)]
+   gp-cy: 6 differ (old 6, worse 0) [(('Bike Stands', ''), 99.534, None), (('Bottles and Cages', ''), 175.6666, None)]
+   gp-moy: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 2629.2, None), (('Bike Stands', ''), 1990.68, None)]
+   mg-fy: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 0.626, None), (('Bike Stands', ''), 0.626, None)]
+   avg-fy: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 120.0, None), (('Bike Stands', ''), 159.0, None)]
+   ra-fy: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 0.0016889325381047146, None), (('Bike Stands', ''), 0.001929727811200441, None)]
+   nest-fy: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 20735.12, None), (('Bike Stands', ''), 23691.092, None)]
+   nav-fy: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 0.42073170731707316, None), (('Bike Stands', ''), 0.4779116465863454, None)]
+   fy-moy: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 4200.0, None), (('Bike Stands', ''), 3180.0, None)]
+   moy-fy: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 4200.0, None), (('Bike Stands', ''), 3180.0, None)]
+   fyh-moy: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 4200.0, None), (('Bike Stands', ''), 3180.0, None)]
+   fy-cy: 6 differ (old 6, worse 0) [(('Bike Stands', ''), 159.0, None), (('Bottles and Cages', ''), 280.62, None)]
+   fyh-cyh: 6 differ (old 6, worse 0) [(('Bike Stands', ''), 159.0, None), (('Bottles and Cages', ''), 280.62, None)]
+   gp-fy-moy: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 2629.2, None), (('Bike Stands', ''), 1990.68, None)]
+   sum-fy: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 16560.0, None), (('Bike Stands', ''), 18921.0, None)]
+   sum-fy1: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 16560.0, None), (('Bike Stands', ''), 18921.0, None)]
+   agg-fy: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 16560.0, None), (('Bike Stands', ''), 18921.0, None)]
+   sum-moy: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 6360.0, None), (('Bike Stands', ''), 7314.0, None)]
+   sum-fyh: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 16560.0, None), (('Bike Stands', ''), 18921.0, None)]
+   sum-all: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 39360.0, None), (('Bike Stands', ''), 39591.0, None)]
+   sum-allh: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 39360.0, None), (('Bike Stands', ''), 39591.0, None)]
+   sum-ex: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 22800.0, None), (('Bike Stands', ''), 20670.0, None)]
+   fy-sem: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 16560.0, None), (('Bike Stands', ''), 18762.0, None)]
+   ytd-gp: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 10366.56, None), (('Bike Stands', ''), 11844.546, None)]
+   share: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 9.371428571428572, None), (('Bike Stands', ''), 12.45, None)]
+   cust-fy: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 35, None), (('Bike Stands', ''), 20, None)]
+   res-fy: 14 differ (old 14, worse 0) [(('Bike Racks', ''), 4794.624, None), (('Bottles and Cages', ''), 205.0473, None)]
+   gp-line: 2 differ (old 2, worse 0) [(('Bottles and Cages', ''), 9634.6224, None), (('Tires and Tubes', ''), 51974.941, None)]
+   sum-cat: 23 differ (old 23, worse 0) [(('Bike Racks', ''), 660452.29, None), (('Bike Stands', ''), 660452.29, None)]
+   cty-state: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 2880.0, None), (('Bike Stands', ''), 5565.0, None)]
+   sum-cty: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 13080.0, None), (('Bike Stands', ''), 15423.0, None)]
+   one-fy: 23 differ (old 23, worse 0) [(('Bike Racks', ''), 0.626, None), (('Bike Stands', ''), 0.626, None)]
+   one-moy: 23 differ (old 23, worse 0) [(('Bike Racks', ''), 0.626, None), (('Bike Stands', ''), 0.626, None)]
+   iif-fy: 23 differ (old 23, worse 0) [(('Bike Racks', ''), 2, None), (('Bike Stands', ''), 2, None)]
+   case-fy: 23 differ (old 23, worse 0) [(('Bike Racks', ''), 7, None), (('Bike Stands', ''), 7, None)]
+   five-fy: 23 differ (old 23, worse 0) [(('Bike Racks', ''), 5.0, None), (('Bike Stands', ''), 5.0, None)]
+   one-all: 23 differ (old 23, worse 0) [(('Bike Racks', ''), 0.626, None), (('Bike Stands', ''), 0.626, None)]
+   al-mon: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 39360.0, None), (('Bike Stands', ''), 39591.0, None)]
+   al-fq: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 39360.0, None), (('Bike Stands', ''), 39591.0, None)]
+   al-cq: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 39360.0, None), (('Bike Stands', ''), 39591.0, None)]
+   al-date: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 39360.0, None), (('Bike Stands', ''), 39591.0, None)]
+   al-wk: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 39360.0, None), (('Bike Stands', ''), 39591.0, None)]
+   al-moy: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 39360.0, None), (('Bike Stands', ''), 39591.0, None)]
+   al-fy: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 39360.0, None), (('Bike Stands', ''), 39591.0, None)]
+   al-fiscal: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 39360.0, None), (('Bike Stands', ''), 39591.0, None)]
+   al-sub: 23 differ (old 23, worse 0) [(('Bike Racks', ''), 680140.39, None), (('Bike Stands', ''), 680140.39, None)]
+   al-prod: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 39360.0, None), (('Bike Stands', ''), 39591.0, None)]
+   al-model: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 39360.0, None), (('Bike Stands', ''), 39591.0, None)]
+   al-city: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 39360.0, None), (('Bike Stands', ''), 39591.0, None)]
+   al-state: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 39360.0, None), (('Bike Stands', ''), 39591.0, None)]
+   al-two: 23 differ (old 23, worse 0) [(('Bike Racks', ''), 680140.39, None), (('Bike Stands', ''), 680140.39, None)]
+   al-gp: 8 differ (old 8, worse 0) [(('Bike Racks', ''), 24639.36, None), (('Bike Stands', ''), 24783.966, None)]
+   pr-sub: 23 differ (old 23, worse 0) [(('Bike Racks', ''), 680140.39, None), (('Bike Stands', ''), 680140.39, None)]
+== Product.Category x Fiscal Quarter  rows 144
+   ra-fy: 108 differ (old 108, worse 0) [(('Accessories', 'Q3 FY 2005'), 0.04503077262429668, 0.030077243937176784), (('Accessories', 'Q4 FY 2005'), 0.04331518003295933, 0.030077243937176784)]
+   nav-fy: 108 differ (old 108, worse 0) [(('Accessories', 'Q3 FY 2005'), 0.7988737030678709, 0.4208397837113867), (('Accessories', 'Q4 FY 2005'), 1.0, 0.4208397837113867)]
+== Product.Product Line x Month Name  rows 600
+   ra-fy: 480 differ (old 480, worse 0) [(('Accessory', 'January 2005'), None, 0.02522225947280902), (('Accessory', 'February 2005'), None, 0.02522225947280902)]
+   nav-fy: 480 differ (old 480, worse 0) [(('Accessory', 'January 2005'), None, 0.40940840816530594), (('Accessory', 'February 2005'), None, 0.40940840816530594)]
+   pp-2: 8 differ (old 8, worse 0) [(('Accessory', 'January 2014'), 46884.9, None), (('Accessory', 'February 2014'), 46884.9, None)]
+== Customer.Country  rows 6
+   no difference
+== Customer.State-Province  rows 71
+   res-fy: 18 differ (old 18, worse 0) [(('Brunswick',), -3230.9351, None), (('Colorado',), -3230.9351, None)]
+   cty-state: 18 differ (old 18, worse 0) [(('Brunswick',), 4634992.8603, None), (('Colorado',), 4634992.8603, None)]
+   sum-cty: 18 differ (old 18, worse 0) [(('Brunswick',), 11038845.4465, None), (('Colorado',), 11038845.4465, None)]
+   one-fy: 18 differ (old 18, worse 0) [(('Brunswick',), 1, None), (('Colorado',), 1, None)]
+   one-moy: 18 differ (old 18, worse 0) [(('Brunswick',), 1, None), (('Colorado',), 1, None)]
+   iif-fy: 18 differ (old 18, worse 0) [(('Brunswick',), 2, None), (('Colorado',), 2, None)]
+   case-fy: 18 differ (old 18, worse 0) [(('Brunswick',), 7, None), (('Colorado',), 7, None)]
+   five-fy: 18 differ (old 18, worse 0) [(('Brunswick',), 5, None), (('Colorado',), 5, None)]
+   one-all: 18 differ (old 18, worse 0) [(('Brunswick',), 1, None), (('Colorado',), 1, None)]
+   one-cat: 18 differ (old 18, worse 0) [(('Brunswick',), 1, None), (('Colorado',), 1, None)]
+   al-state: 18 differ (old 18, worse 0) [(('Brunswick',), 29358677.2207, None), (('Colorado',), 29358677.2207, None)]
+   pr-state: 18 differ (old 18, worse 0) [(('Brunswick',), 29358677.2207, None), (('Colorado',), 29358677.2207, None)]
+== Customer.City  rows 562
+   gp-fy: 12 differ (old 12, worse 0) [(('Berlin',), 10277.4258, 41778.0428), (('Birmingham',), 8359.4124, 8360.8459)]
+   gp-fyh: 12 differ (old 12, worse 0) [(('Berlin',), 10277.4258, 41778.0428), (('Birmingham',), 8359.4124, 8360.8459)]
+   gp-cy: 12 differ (old 12, worse 0) [(('Berlin',), 7606.9662, 29794.5154), (('Bonn',), 2010.2152, 2934.7788)]
+   gp-moy: 11 differ (old 11, worse 0) [(('Berlin',), 969.1556, 8526.8739), (('Bonn',), 230.9267, 326.4413)]
+   mg-fy: 12 differ (old 12, worse 0) [(('Berlin',), 0.3871446262600655, 0.4112284391886844), (('Birmingham',), 0.41483193520512834, 0.4148559276705777)]
+   avg-fy: 12 differ (old 12, worse 0) [(('Berlin',), 663.668375, 860.9599347457627), (('Birmingham',), 1007.56616, 959.6958666666667)]
+   ra-fy: 2 differ (old 2, worse 0) [(('Vancouver',), None, 1.0), (('Westminster',), None, 1.0)]
+   nest-fy: 12 differ (old 12, worse 0) [(('Berlin',), 20556.8516, 83558.0856), (('Birmingham',), 16720.8248, 16723.6918)]
+   nav-fy: 12 differ (old 12, worse 0) [(('Berlin',), 0.34932018116585734, 0.3893497418417847), (('Birmingham',), 0.37624617269574695, 0.3760271230878967)]
+   fy-moy: 11 differ (old 11, worse 0) [(('Berlin',), 244.43, 11749.3), (('Bonn',), 595.24, 787.66)]
+   moy-fy: 11 differ (old 11, worse 0) [(('Berlin',), 244.43, 11749.3), (('Bonn',), 595.24, 787.66)]
+   fyh-moy: 11 differ (old 11, worse 0) [(('Berlin',), 244.43, 11749.3), (('Bonn',), 595.24, 787.66)]
+   cy-moy: 7 differ (old 7, worse 0) [(('Berlin',), 2181.5625, 8616.1071), (('Burbank',), None, 1565.98)]
+   cyh-moy: 7 differ (old 7, worse 0) [(('Berlin',), 2181.5625, 8616.1071), (('Burbank',), None, 1565.98)]
+   fy-fqy: 9 differ (old 9, worse 0) [(('Berlin',), 4363.125, 23053.5488), (('Burbank',), None, 7252.4778)]
+   cy-fqy: 9 differ (old 9, worse 0) [(('Berlin',), 4363.125, 23053.5488), (('Burbank',), None, 7252.4778)]
+   fyh-fqy: 9 differ (old 9, worse 0) [(('Berlin',), 4363.125, 23053.5488), (('Burbank',), None, 7252.4778)]
+   fy-cy: 10 differ (old 10, worse 0) [(('Berlin',), 7589.465, 38383.4723), (('Burbank',), None, 20001.7245)]
+   fyh-cyh: 10 differ (old 10, worse 0) [(('Berlin',), 7589.465, 38383.4723), (('Burbank',), None, 20001.7245)]
+   csh-moy: 7 differ (old 7, worse 0) [(('Berlin',), 2181.5625, 8616.1071), (('Burbank',), None, 1565.98)]
+   gp-fy-moy: 11 differ (old 11, worse 0) [(('Berlin',), 108.2769, 4990.6741), (('Bonn',), 230.9267, 326.4413)]
+   sum-fy: 13 differ (old 13, worse 0) [(('Berlin',), 49933.2332, 155223.1371), (('Birmingham',), 27912.0307, 27914.3207)]
+   sum-fy1: 12 differ (old 12, worse 0) [(('Berlin',), 26546.735, 101593.2723), (('Birmingham',), 20151.3232, 20153.6132)]
+   agg-fy: 13 differ (old 13, worse 0) [(('Berlin',), 49933.2332, 155223.1371), (('Birmingham',), 27912.0307, 27914.3207)]
+   sum-moy: 11 differ (old 11, worse 0) [(('Berlin',), 7213.805, 39268.2021), (('Bonn',), 599.23, 3269.62)]
+   sum-fyh: 12 differ (old 12, worse 0) [(('Berlin',), 26546.735, 101593.2723), (('Birmingham',), 20151.3232, 20153.6132)]
+   sum-all: 13 differ (old 13, worse 0) [(('Berlin',), 75995.4232, 260930.6271), (('Birmingham',), 53558.8789, 53596.1689)]
+   sum-allh: 13 differ (old 13, worse 0) [(('Berlin',), 75995.4232, 260930.6271), (('Birmingham',), 53558.8789, 53596.1689)]
+   sum-ex: 13 differ (old 13, worse 0) [(('Berlin',), 49448.6882, 159337.3548), (('Birmingham',), 33407.5557, 33442.5557)]
+   fy-sem: 12 differ (old 12, worse 0) [(('Berlin',), 18957.27, 63209.8), (('Birmingham',), 12956.11, 12958.4)]
+   ytd-gp: 12 differ (old 12, worse 0) [(('Berlin',), 10277.4258, 41778.0428), (('Birmingham',), 8359.4124, 8360.8459)]
+   share: 10 differ (old 10, worse 0) [(('Berlin',), 281.5096747320989, 21.618455751298203), (('Birmingham',), 21.90855724689656, 21.931411693730535)]
+   cust-fy: 11 differ (old 11, worse 0) [(('Berlin',), 5, 19), (('Bonn',), 2, 6)]
+   res-fy: 293 differ (old 293, worse 0) [(('Abingdon',), -3230.9351, None), (('Albany',), -3230.9351, None)]
+   c1-blk: 11 differ (old 11, worse 0) [(('Berlin',), 32299.335, 82447.6235), (('Bonn',), 7289.95, 10664.92)]
+   c1h-blk: 11 differ (old 11, worse 0) [(('Berlin',), 32299.335, 82447.6235), (('Bonn',), 7289.95, 10664.92)]
+   gp-c1: 12 differ (old 12, worse 0) [(('Berlin',), 28928.5446, 103097.0471), (('Bonn',), 8218.9324, 15925.1528)]
+   gp-line: 12 differ (old 12, worse 0) [(('Berlin',), 17633.8631, 42989.2084), (('Bonn',), 1996.3461, 6278.8577)]
+   sum-cat: 13 differ (old 13, worse 0) [(('Berlin',), 75117.6932, 258114.4771), (('Birmingham',), 53108.0189, 53145.3089)]
+   c1-fy: 11 differ (old 11, worse 0) [(('Berlin',), 9440.844, 39537.1462), (('Bonn',), 3929.7866, 5874.9274)]
+   cty-state: 293 differ (old 293, worse 0) [(('Abingdon',), 4634992.8603, None), (('Albany',), 4634992.8603, None)]
+   sum-cty: 293 differ (old 293, worse 0) [(('Abingdon',), 11038845.4465, None), (('Albany',), 11038845.4465, None)]
+   one-fy: 305 differ (old 305, worse 0) [(('Abingdon',), 1, None), (('Albany',), 1, None)]
+   one-moy: 303 differ (old 303, worse 0) [(('Abingdon',), 1, None), (('Albany',), 1, None)]
+   iif-fy: 294 differ (old 294, worse 0) [(('Abingdon',), 2, None), (('Albany',), 2, None)]
+   case-fy: 294 differ (old 294, worse 0) [(('Abingdon',), 7, None), (('Albany',), 7, None)]
+   five-fy: 293 differ (old 293, worse 0) [(('Abingdon',), 5, None), (('Albany',), 5, None)]
+   one-all: 306 differ (old 306, worse 0) [(('Abingdon',), 1, None), (('Albany',), 1, None)]
+   one-cat: 304 differ (old 304, worse 0) [(('Abingdon',), 1, None), (('Albany',), 1, None)]
+   al-mon: 13 differ (old 13, worse 0) [(('Berlin',), 75995.4232, 260930.6271), (('Birmingham',), 53558.8789, 53596.1689)]
+   al-fq: 13 differ (old 13, worse 0) [(('Berlin',), 75995.4232, 260930.6271), (('Birmingham',), 53558.8789, 53596.1689)]
+   al-cq: 13 differ (old 13, worse 0) [(('Berlin',), 75995.4232, 260930.6271), (('Birmingham',), 53558.8789, 53596.1689)]
+   al-date: 13 differ (old 13, worse 0) [(('Berlin',), 75995.4232, 260930.6271), (('Birmingham',), 53558.8789, 53596.1689)]
+   al-wk: 13 differ (old 13, worse 0) [(('Berlin',), 75995.4232, 260930.6271), (('Birmingham',), 53558.8789, 53596.1689)]
+   al-moy: 13 differ (old 13, worse 0) [(('Berlin',), 75995.4232, 260930.6271), (('Birmingham',), 53558.8789, 53596.1689)]
+   al-fy: 13 differ (old 13, worse 0) [(('Berlin',), 75995.4232, 260930.6271), (('Birmingham',), 53558.8789, 53596.1689)]
+   al-fiscal: 13 differ (old 13, worse 0) [(('Berlin',), 75995.4232, 260930.6271), (('Birmingham',), 53558.8789, 53596.1689)]
+   al-sub: 13 differ (old 13, worse 0) [(('Berlin',), 75995.4232, 260930.6271), (('Birmingham',), 53558.8789, 53596.1689)]
+   al-prod: 13 differ (old 13, worse 0) [(('Berlin',), 75995.4232, 260930.6271), (('Birmingham',), 53558.8789, 53596.1689)]
+   al-model: 13 differ (old 13, worse 0) [(('Berlin',), 75995.4232, 260930.6271), (('Birmingham',), 53558.8789, 53596.1689)]
+   al-city: 293 differ (old 293, worse 0) [(('Abingdon',), 29358677.2207, None), (('Albany',), 29358677.2207, None)]
+   al-state: 293 differ (old 293, worse 0) [(('Abingdon',), 29358677.2207, None), (('Albany',), 29358677.2207, None)]
+   al-two: 13 differ (old 13, worse 0) [(('Berlin',), 75995.4232, 260930.6271), (('Birmingham',), 53558.8789, 53596.1689)]
+   al-gp: 13 differ (old 13, worse 0) [(('Berlin',), 30480.9949, 107890.6672), (('Birmingham',), 22377.3697, 22400.7132)]
+   pr-state: 304 differ (old 562, worse 0) [(('Abingdon',), 29358677.2207, None), (('Albany',), 29358677.2207, None)]
+== Customer.State-Province x Fiscal Quarter  rows 2556
+   ra-fy: 459 differ (old 459, worse 0) [(('Alabama', 'Q3 FY 2005'), None, 1.0), (('Alabama', 'Q1 FY 2006'), None, 1.0)]
+   nav-fy: 1701 differ (old 1701, worse 0) [(('Alabama', 'Q3 FY 2005'), None, 0.0614105658353446), (('Alabama', 'Q4 FY 2005'), 1.0, 0.0614105658353446)]
+   res-fy: 162 differ (old 1593, worse 0) [(('Brunswick', 'Q3 FY 2005'), -3230.9351, None), (('Brunswick', 'Q3 FY 2006'), -3230.9351, None)]
+   cty-state: 234 differ (old 234, worse 0) [(('Brunswick', 'Q3 FY 2010'), 300636.131, None), (('Brunswick', 'Q4 FY 2010'), 344224.7056, None)]
+   sum-cty: 234 differ (old 234, worse 0) [(('Brunswick', 'Q3 FY 2010'), 653872.133, None), (('Brunswick', 'Q4 FY 2010'), 777516.8222, None)]
+   one-fy: 648 differ (old 2286, worse 0) [(('Brunswick', 'Q3 FY 2005'), 1, None), (('Brunswick', 'Q4 FY 2005'), 1, None)]
+   one-moy: 162 differ (old 1593, worse 0) [(('Brunswick', 'Q3 FY 2005'), 1, None), (('Brunswick', 'Q3 FY 2006'), 1, None)]
+   iif-fy: 648 differ (old 1125, worse 0) [(('Brunswick', 'Q3 FY 2005'), 2, None), (('Brunswick', 'Q4 FY 2005'), 2, None)]
+   case-fy: 648 differ (old 1125, worse 0) [(('Brunswick', 'Q3 FY 2005'), 7, None), (('Brunswick', 'Q4 FY 2005'), 7, None)]
+   five-fy: 648 differ (old 648, worse 0) [(('Brunswick', 'Q3 FY 2005'), 5, None), (('Brunswick', 'Q4 FY 2005'), 5, None)]
+   one-all: 648 differ (old 648, worse 0) [(('Brunswick', 'Q3 FY 2005'), 1, None), (('Brunswick', 'Q4 FY 2005'), 1, None)]
+   one-cat: 648 differ (old 2016, worse 0) [(('Brunswick', 'Q3 FY 2005'), 1, None), (('Brunswick', 'Q4 FY 2005'), 1, None)]
+   al-state: 234 differ (old 234, worse 0) [(('Brunswick', 'Q3 FY 2010'), 1421357.4772, None), (('Brunswick', 'Q4 FY 2010'), 1801595.143, None)]
+   pr-state: 234 differ (old 234, worse 0) [(('Brunswick', 'Q3 FY 2010'), 1421357.4772, None), (('Brunswick', 'Q4 FY 2010'), 1801595.143, None)]
+== Date  rows 3652
+   gp-fy: 359 differ (old 3652, worse 0) [(('July 1, 2012',), 8147.3165, 41661.2126), (('July 2, 2012',), 5729.3351, 41661.2126)]
+   gp-cy: 363 differ (old 3652, worse 0) [(('January 1, 2012',), 6436.367, 45337.3516), (('January 2, 2012',), 8508.8458, 45337.3516)]
+   gp-moy: 271 differ (old 3652, worse 0) [(('January 1, 2011',), None, 193077.2409), (('January 2, 2011',), None, 193077.2409)]
+   mg-fy: 359 differ (old 3652, worse 0) [(('July 1, 2012',), 0.4134962564055489, 0.41632509898700537), (('July 2, 2012',), 0.4237794598720412, 0.41632509898700537)]
+   avg-fy: 359 differ (old 3652, worse 0) [(('July 1, 2012',), 1641.9569250000002, 1819.4353272727274), (('July 2, 2012',), 1931.3735571428572, 1819.4353272727274)]
+   ra-fy: 3287 differ (old 3287, worse 0) [(('January 1, 2005',), None, 1.0), (('January 2, 2005',), None, 1.0)]
+   nest-fy: 359 differ (old 3652, worse 0) [(('July 1, 2012',), 16296.633, 83324.4252), (('July 2, 2012',), 11460.6702, 83324.4252)]
+   nav-fy: 3652 differ (old 3652, worse 0) [(('January 1, 2005',), None, 0.3339731444435363), (('January 2, 2005',), None, 0.3339731444435363)]
+   fy-moy: 35 differ (old 3652, worse 0) [(('February 24, 2013',), None, 79595.73), (('February 25, 2013',), None, 79595.73)]
+   moy-fy: 35 differ (old 3652, worse 0) [(('February 24, 2013',), None, 79595.73), (('February 25, 2013',), None, 79595.73)]
+   cy-moy: 35 differ (old 3652, worse 0) [(('February 26, 2012',), None, 38812.4599), (('February 27, 2012',), None, 38812.4599)]
+   fy-fqy: 90 differ (old 3652, worse 0) [(('July 1, 2012',), 19703.4831, 100068.943), (('July 2, 2012',), 13519.6149, 100068.943)]
+   cy-fqy: 90 differ (old 3652, worse 0) [(('July 1, 2012',), 19703.4831, 100068.943), (('July 2, 2012',), 13519.6149, 100068.943)]
+   fy-cy: 1799 differ (old 3652, worse 0) [(('July 1, 2005',), None, 100068.943), (('July 2, 2005',), None, 100068.943)]
+   fy-wk: 30 differ (old 3652, worse 0) [(('September 1, 2012',), None, 112146.3349), (('September 2, 2012',), 9852.1275, 112146.3349)]
+   gp-fy-moy: 35 differ (old 3652, worse 0) [(('February 24, 2013',), None, 33179.5472), (('February 25, 2013',), None, 33179.5472)]
+   sum-fy: 729 differ (old 3652, worse 0) [(('December 26, 2010',), None, 43421.0364), (('December 27, 2010',), None, 43421.0364)]
+   sum-fy1: 359 differ (old 3652, worse 0) [(('July 1, 2012',), 19703.4831, 100068.943), (('July 2, 2012',), 13519.6149, 100068.943)]
+   agg-fy: 729 differ (old 3652, worse 0) [(('December 26, 2010',), None, 43421.0364), (('December 27, 2010',), None, 43421.0364)]
+   sum-moy: 544 differ (old 3652, worse 0) [(('January 1, 2011',), None, 485198.6594), (('January 2, 2011',), None, 485198.6594)]
+   sum-all: 1124 differ (old 3652, worse 0) [(('December 26, 2010',), None, 43421.0364), (('December 27, 2010',), None, 43421.0364)]
+   sum-ex: 765 differ (old 3652, worse 0) [(('December 26, 2010',), None, 43421.0364), (('December 27, 2010',), None, 43421.0364)]
+   fy-sem: 178 differ (old 3652, worse 0) [(('January 1, 2013',), 29456.25, 134990.81), (('January 2, 2013',), 12775.33, 134990.81)]
+   ytd-gp: 359 differ (old 3652, worse 0) [(('July 1, 2012',), 2718065.7667, 2751579.6628), (('July 2, 2012',), 2729167.4002, 2765099.2777)]
+   share: 30 differ (old 31, worse 0) [(('March 1, 2013',), 1.0, 0.4960830598676766), (('March 2, 2013',), 1.0, 0.5039169401323235)]
+   cust-fy: 35 differ (old 3652, worse 0) [(('February 24, 2013',), None, 110), (('February 25, 2013',), None, 110)]
+   res-fy: 6 differ (old 3651, worse 0) [(('March 24, 2013',), None, -3230.9351), (('March 25, 2013',), None, -3230.9351)]
+   c1-fy: 359 differ (old 3652, worse 0) [(('July 1, 2012',), 8147.3165, 41661.2126), (('July 2, 2012',), 5729.3351, 41661.2126)]
+   one-fy: 359 differ (old 3652, worse 0) [(('July 1, 2012',), 0.413496256405549, 0.4163250989870054), (('July 2, 2012',), 0.42377945987204113, 0.4163250989870054)]
+   one-moy: 35 differ (old 3652, worse 0) [(('February 24, 2013',), None, 0.4168508436319385), (('February 25, 2013',), None, 0.4168508436319385)]
+   iif-fy: 295 differ (old 3652, worse 0) [(('July 1, 2012',), 2, 1), (('July 2, 2012',), 2, 1)]
+   case-fy: 295 differ (old 3652, worse 0) [(('July 1, 2012',), 7, 1), (('July 2, 2012',), 7, 1)]
+   one-all: 1158 differ (old 3652, worse 0) [(('December 1, 2010',), 1, 0.41106739681598203), (('December 2, 2010',), 1, 0.41106739681598203)]
+   one-cat: 359 differ (old 3652, worse 0) [(('July 1, 2012',), 0.413496256405549, 0.4163250989870054), (('July 2, 2012',), 0.42377945987204113, 0.4163250989870054)]
+   al-mon: 3652 differ (old 3652, worse 0) [(('January 1, 2005',), None, 29358677.2207), (('January 2, 2005',), None, 29358677.2207)]
+   al-fq: 1158 differ (old 3652, worse 0) [(('December 1, 2010',), None, 43421.0364), (('December 2, 2010',), None, 43421.0364)]
+   al-cq: 3652 differ (old 3652, worse 0) [(('January 1, 2005',), None, 1868572.6709), (('January 2, 2005',), None, 1868572.6709)]
+   al-wk: 3652 differ (old 3652, worse 0) [(('January 1, 2005',), None, 29358677.2207), (('January 2, 2005',), None, 29358677.2207)]
+   al-moy: 1278 differ (old 3652, worse 0) [(('October 1, 2010',), None, 43421.0364), (('October 2, 2010',), None, 43421.0364)]
+   al-fy: 1124 differ (old 3652, worse 0) [(('December 26, 2010',), None, 43421.0364), (('December 27, 2010',), None, 43421.0364)]
+   al-two: 3652 differ (old 3652, worse 0) [(('January 1, 2005',), None, 29358677.2207), (('January 2, 2005',), None, 29358677.2207)]
+   al-gp: 1158 differ (old 3652, worse 0) [(('December 1, 2010',), None, 17848.9724), (('December 2, 2010',), None, 17848.9724)]
+   al-py: 1 differ (old 1, worse 0) [(('February 29, 2012',), None, 20859.78)]
+   pr-mon: 1124 differ (old 1124, worse 0) [(('December 29, 2010',), 14477.3382, None), (('December 30, 2010',), 13931.52, None)]
+   pr-fq: 1124 differ (old 1124, worse 0) [(('December 29, 2010',), 14477.3382, None), (('December 30, 2010',), 13931.52, None)]
+   pr-cy: 1124 differ (old 1124, worse 0) [(('December 29, 2010',), 14477.3382, None), (('December 30, 2010',), 13931.52, None)]
+== Month of Year where Q1 FY 2007 rows 3
+   no difference
+== Fiscal Quarter where CY 2011 rows 4
+   ytd-gp: 3 differ (old 3, worse 0) [(('Q4 FY 2010',), 1801595.143, 3222952.6202), (('Q1 FY 2011',), 1814387.9894, 5037340.6096)]
+== Product.Category where Q1 FY 2007 rows 4
+   ra-fy: 3 differ (old 3, worse 0) [(('Accessories',), None, 0.030077243937176784), (('Bikes',), 1.0, 0.9557608792705123)]
+   nav-fy: 3 differ (old 3, worse 0) [(('Accessories',), None, 0.4208397837113867), (('Bikes',), 0.1972125725950466, 0.3309272148190807)]
+== Product.Category where March 2011 rows 4
+   ra-fy: 3 differ (old 3, worse 0) [(('Accessories',), None, 0.030077243937176784), (('Bikes',), None, 0.9557608792705123)]
+   nav-fy: 3 differ (old 3, worse 0) [(('Accessories',), None, 0.4208397837113867), (('Bikes',), None, 0.3309272148190807)]
+== Fiscal Week where FY Q1 rows 126
+   ra-fy: 1 differ (old 1, worse 0) [(('Week 53 FY 2007',), None, 1.0)]
+   nav-fy: 126 differ (old 126, worse 0) [(('Week 1  FY 2006',), 0.2618632629049302, 0.1904176073977668), (('Week 1  FY 2007',), 0.2618632629049302, 0.1904176073977668)]
+== Fiscal Quarter where Road Bikes rows 36
+   ra-fy: 36 differ (old 36, worse 0) [(('Q3 FY 2005',), 0.3734134450875315, 0.40330674054314763), (('Q4 FY 2005',), 0.3241842854903471, 0.40330674054314763)]
+   nav-fy: 36 differ (old 36, worse 0) [(('Q3 FY 2005',), 0.3105435355072391, 0.2723324704167774), (('Q4 FY 2005',), 0.3568237644882972, 0.2723324704167774)]
+== Product.Color where Road Bikes rows 3
+   no difference
+
+total differ
+   gp-fy: new 379, old 7340, worse 0
+   gp-fyh: new 20, old 664, worse 0
+   gp-cy: new 381, old 5422, worse 0
+   gp-moy: new 290, old 4345, worse 0
+   mg-fy: new 379, old 7304, worse 0
+   avg-fy: new 379, old 7340, worse 0
+   ra-fy: new 5096, old 5096, worse 0
+   nest-fy: new 379, old 7340, worse 0
+   nav-fy: new 7436, old 7436, worse 0
+   fy-moy: new 54, old 5935, worse 0
+   moy-fy: new 54, old 5935, worse 0
+   fyh-moy: new 19, old 536, worse 0
+   cy-moy: new 42, old 4634, worse 0
+   cyh-moy: new 7, old 537, worse 0
+   fy-fqy: new 99, old 5405, worse 0
+   cy-fqy: new 99, old 5911, worse 0
+   fyh-fqy: new 9, old 652, worse 0
+   fy-cy: new 1815, old 6942, worse 0
+   fyh-cyh: new 16, old 1150, worse 0
+   fy-wk: new 30, old 5238, worse 0
+   fq-moy: new 0, old 0, worse 0
+   csh-moy: new 7, old 52, worse 0
+   fy-moy-cy: new 0, old 0, worse 0
+   gp-fy-moy: new 54, old 5935, worse 0
+   sum-fy: new 750, old 7430, worse 0
+   sum-fy1: new 379, old 7340, worse 0
+   agg-fy: new 750, old 7430, worse 0
+   sum-moy: new 563, old 4399, worse 0
+   sum-fyh: new 20, old 664, worse 0
+   sum-all: new 1145, old 7586, worse 0
+   sum-allh: new 21, old 665, worse 0
+   sum-ex: new 786, old 7370, worse 0
+   fyh-fq07: new 0, old 0, worse 0
+   fy-date: new 0, old 0, worse 0
+   fy-sem: new 198, old 6853, worse 0
+   mon-fqy: new 0, old 0, worse 0
+   prev-gp: new 122, old 122, worse 0
+   pp-2: new 24, old 24, worse 0
+   ytd-gp: new 805, old 7555, worse 0
+   share: new 48, old 67, worse 0
+   cust-fy: new 54, old 5935, worse 0
+   res-fy: new 493, old 7046, worse 0
+   c1-blk: new 11, old 11, worse 0
+   c1h-blk: new 11, old 11, worse 0
+   gp-c1: new 12, old 12, worse 0
+   gp-line: new 14, old 14, worse 0
+   sum-cat: new 36, old 36, worse 0
+   c1-fy: new 370, old 6970, worse 0
+   cty-state: new 553, old 553, worse 0
+   sum-cty: new 553, old 553, worse 0
+   one-fy: new 1353, old 8925, worse 0
+   one-moy: new 541, old 8404, worse 0
+   iif-fy: new 1278, old 7081, worse 0
+   case-fy: new 1278, old 7081, worse 0
+   five-fy: new 982, old 6061, worse 0
+   one-all: new 2153, old 5915, worse 0
+   one-cat: new 1329, old 8839, worse 0
+   al-mon: new 3673, old 3673, worse 0
+   al-fq: new 1179, old 4941, worse 0
+   al-cq: new 3673, old 4551, worse 0
+   al-date: new 21, old 21, worse 0
+   al-wk: new 3673, old 3673, worse 0
+   al-moy: new 1299, old 4901, worse 0
+   al-fy: new 1145, old 7586, worse 0
+   al-fiscal: new 21, old 665, worse 0
+   al-sub: new 36, old 36, worse 0
+   al-prod: new 21, old 21, worse 0
+   al-model: new 21, old 21, worse 0
+   al-city: new 301, old 301, worse 0
+   al-state: new 553, old 553, worse 0
+   al-two: new 3688, old 3688, worse 0
+   al-gp: new 1179, old 4941, worse 0
+   al-py: new 725, old 1258, worse 10
+   pr-mon: new 1124, old 1124, worse 0
+   pr-fq: new 1124, old 1474, worse 0
+   pr-cy: new 1124, old 2121, worse 0
+   pr-sub: new 23, old 23, worse 0
+   pr-state: new 556, old 814, worse 0

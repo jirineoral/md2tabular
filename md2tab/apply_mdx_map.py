@@ -94,6 +94,45 @@ def apply(gen, fiscal_year_end=None, time_shift=None, current_member=None):
         if kind == "SCOPE steps":
             applied += apply_scope_plan(gen, r["plan"], note, claim_table_name, used_tables, groups)
             continue
+        if kind == "KPI" and status == "manual":
+            # say why the mapping layer gave up: the generator item only carries the generic "convert by hand"
+            why = " ".join(r["notes"]) or r.get("reason") or ""
+            for i in gen.report.items:
+                if i["feature"] == "KPI" and i["status"] == "manual" and i["object"] == r["object"] and why \
+                        and "Mapping layer:" not in i["detail"]:
+                    i["detail"] += " Mapping layer: " + why
+        if kind == "SCOPE" and status == "manual" and r.get("reason"):      # the row of the statement carries only a general text
+            for i in gen.report.items:
+                if str(i["object"]).startswith(f"statement {r['object'].removeprefix('SCOPE ')} (") and i["status"] == "manual" \
+                        and "Mapping layer:" not in i["detail"]:
+                    i["detail"] += " Mapping layer: " + r["reason"]
+        if kind == "calculated member" and status == "manual" and r.get("reason"):
+            # the generator item only names the MDX functions; the mapping layer knows why they cannot be mapped here
+            hit = gen.measure_by_mdname.get(r["object"].removeprefix("[Measures].[").removesuffix("]"))
+            for i in gen.report.items if hit else ():
+                if i["object"] == f"[{hit[1].name}]" and i["feature"] == "calculated measure" \
+                        and i["status"] == "placeholder" and "Mapping layer:" not in i["detail"]:
+                    i["detail"] += " Mapping layer: " + r["reason"]
+        for mname, reason in r.get("measures_refused", {}).items():   # the statement rows do not say why
+            own = next((m for t in gen.tables.values() for m in t.measures if m.name == mname), None)
+            kept = "the measure keeps its stored aggregation"
+            if own is not None and "MD_MDX" in own.annotations:          # calculated: it has no stored aggregation
+                kept = "the calculated measure is a BLANK() placeholder" \
+                    if own.annotations.get("MD2TAB_Status") == "placeholder" else \
+                    "the calculated measure keeps its formula without them"
+            gen.report.add("mdx", f"[{mname}]", "SCOPE assignments", "C", "manual",
+                           f"Not converted, {kept}: {reason}.")
+        if r.get("no_effect"):        # FREEZE with no effect: say so in the report, the statement is covered
+            where = ", ".join(f"#{i}" for i in r["freezes"])
+            note(r | {"kind": "FREEZE", "dax": None}, ", ".join(f"[{n}]" for n in r["no_effect"]),
+                 f"Statement {where}.", "dropped")
+            if status == "dropped":
+                for i in r.get("statements") or []:
+                    supersede(f"statement #{i}")
+        if r.get("stale_freeze"):   # the deterministic translation is in the model already: it must not stay
+            hit = gen.measure_by_mdname.get(r["name"])
+            if hit:
+                refuse_stale(gen, hit[1], r)
         if status not in ("pattern", "converted"):
             continue
         if kind == "calculated member":
@@ -175,7 +214,7 @@ def apply(gen, fiscal_year_end=None, time_shift=None, current_member=None):
                 note(r, name, "Named set -> calculated table.")
                 supersede(name, "named set")
                 applied += 1
-        elif kind == "SCOPE" and r.get("patterns") and r["target"].startswith("measure steps"):
+        elif kind in ("SCOPE", "FREEZE") and r.get("patterns") and r["target"].startswith("measure steps"):
             for i in r.get("statements") or []:
                 supersede(f"statement #{i}")
         elif kind == "KPI" and status == "pattern":
@@ -186,6 +225,21 @@ def apply(gen, fiscal_year_end=None, time_shift=None, current_member=None):
     block_dependents(gen)
     expand_calculated_in_utility_items(gen)
     return results, applied
+
+
+def refuse_stale(gen, m, r):
+    """A calculated measure a FREEZE holds back (mdx_scope.stale_readers) becomes a BLANK() placeholder: MD keeps the
+    value from before a later assignment, the formula would show the new one. MD2TAB_HandOff says why, so that it is
+    not translated from the formula again; block_dependents passes it on to the readers."""
+    for i in gen.report.items:
+        if i["object"] == f"[{m.name}]" and i["feature"] == "calculated measure":
+            i["status"] = "superseded"
+    m.expr = "BLANK()"
+    m.annotations["MD2TAB_Status"] = "placeholder"
+    m.annotations["MD2TAB_HandOff"] = " ".join(r["reason"].split())
+    m.annotations.pop("MD2TAB_Patterns", None)
+    gen.report.add("mdx", f"[{m.name}]", "calculated measure", "C", "placeholder",
+                   f"Not converted: {r['reason']}.", original=r.get("original"))
 
 
 def has_member_tuple(text):
@@ -231,12 +285,15 @@ def expand_calculated_in_utility_items(gen):
         def isel(mm):
             names = [x.replace("]]", "]") for x in rx.findall(mm.group(1))]
             return "TRUE()" if measure in names else "FALSE()"
-        out = re.sub(r"ISSELECTEDMEASURE\(([^()]*)\)", isel, item_expr)
+        # measure names may hold parentheses: [Amount (USD)]
+        out = re.sub(r"ISSELECTEDMEASURE\(((?:\[(?:[^\]]|\]\])+\]|[^()\[\]])*)\)", isel, item_expr)
         return out.replace("SELECTEDMEASURE()", mdx_map.mref(measure))
 
-    def expand(name, item_expr, depth=0):
+    def expand(name, item_expr, fixed, depth=0):
         if depth > 20:
             raise RecursionError(name)
+        if name in fixed:                     # names the utility member itself in everything it reads
+            return ms[name].expr
 
         def sub(mm):
             n = mm.group(1).replace("]]", "]")
@@ -246,7 +303,7 @@ def expand_calculated_in_utility_items(gen):
             if n in missing:
                 raise LookupError(n)
             if n in ms and n != name:
-                return "CALCULATE(" + expand(n, item_expr, depth + 1) + ")"
+                return "CALCULATE(" + expand(n, item_expr, fixed, depth + 1) + ")"
             return mm.group(0)
         return rx.sub(sub, ms[name].expr)
 
@@ -261,7 +318,7 @@ def expand_calculated_in_utility_items(gen):
                 branches = []
                 for n in calc:
                     try:
-                        body = expand(n, item[1])
+                        body = expand(n, item[1], getattr(g, "fixed", set()))
                     except LookupError:
                         continue  # reads a measure that is not converted: blocked already, no branch
                     if test and at_grain:  # the cell at the item's grain is assigned per cell, like in MD
@@ -287,7 +344,7 @@ def block_dependents(gen):
     """A converted measure that references a measure left as a placeholder (not converted) gives wrong numbers:
     mark it `blocked`, report it with the reason, and repeat until nothing changes (the whole dependency chain)."""
     def refs(expr, names):
-        return [n for n in names if re.search(r"(?<!')\[" + re.escape(n.replace("]", "]]")) + r"\]", expr or "")]
+        return mdx.dax_measure_refs(expr) & names
     measures = [(t, m) for t in gen.tables.values() for m in t.measures]
     bad = {m.name for t, m in measures if m.annotations.get("MD2TAB_Status") in ("placeholder", "blocked")}
     changed = True
@@ -305,6 +362,22 @@ def block_dependents(gen):
                 gen.report.add("measure", f"[{m.name}]", "dependency", "C", "blocked",
                                "Converted, but it references " + ", ".join(f"[{h}]" for h in sorted(hit)) +
                                " which is not converted (placeholder) - its numbers are wrong until that is done.")
+    # named sets built as a calculated table or a flag column (a flag measure is a measure above)
+    sets = [(ct.name, ct, ct.expr) for ct in getattr(gen, "calc_tables", []) if "MD_NamedSet" in ct.annotations]
+    sets += [(f"{t.name}[{c.name}]", c, c.dax) for t in gen.tables.values() for c in t.columns.values()
+             if "MD_NamedSet" in c.annotations]
+    for obj, item, expr in sets:
+        hit = refs(expr, bad)
+        if not hit:
+            continue
+        item.annotations["MD2TAB_Status"] = "blocked"
+        item.annotations["MD2TAB_BlockedBy"] = ", ".join(sorted(hit))
+        for i in gen.report.items:
+            if i["object"] == obj and i["feature"].startswith("named set") and i["status"] == "pattern":
+                i["status"] = "superseded"
+        gen.report.add("named set", obj, "dependency", "C", "blocked",
+                       "Converted, but it references " + ", ".join(f"[{h}]" for h in sorted(hit)) +
+                       " which is not converted (placeholder) - its members are wrong until that is done.")
     for g in getattr(gen, "calc_groups", []):
         for item in g.items:
             hit = refs(item[1], bad)
@@ -359,6 +432,9 @@ def apply_scope_plan(gen, plan, note, claim_table_name, used_tables, groups):
                        + (" Not reproduced: refused assignments on the cells of " + "; ".join(limits) + "."
                           if limits else ""))
         done += 1
+    for dname, reason in plan.get("groups_refused", {}).items():
+        gen.report.add("mdx", dname, "utility dimension", "C", "manual",
+                       f"No calculation group, [{dname}] stays a plain dimension: {reason}.")
     for g in plan["groups"]:
         t = gen.tables.get(g["table"])
         if t is not None:
@@ -371,13 +447,17 @@ def apply_scope_plan(gen, plan, note, claim_table_name, used_tables, groups):
                            "Not applied: a table with this name already exists.")
             continue
         cg = CalcGroup(g["table"], g["column"])
+        cg.fixed = set(g.get("fixed") or ())
         cg.expand = {it["name"]: (it.get("grain_test"), it.get("grain_expr")) for it in g["items"] if it.get("expand")}
         for it in g["items"]:
             cg.items.append([it["name"], it["dax"], dax_str(it["format"]) if it.get("format") else None])
         cg.annotations["MD2TAB_Purpose"] = f"utility dimension [{g['dimension']}] filled by MDX script assignments"
         gen.calc_groups.append(cg)
         groups[(g["dimension"].lower(), g["column"].lower())] = cg
-        gen.report.add("mdx", g["table"], "utility dimension", "B", "pattern", " ".join(g["notes"]))
+        gen.report.add("mdx", g["table"], "utility dimension", "B", "pattern", " ".join(g["notes"]) + (
+            # read by gap_check.py: no measure step came from these statements
+            f" Calculation items only (statements {', '.join('#' + str(n) for n in g['statements'])})."
+            if g["statements"] else ""))
         done += 1
     return done
 
@@ -567,6 +647,15 @@ def apply_account_rollup(gen, spec):
     return done
 
 
+def table_of_first_measure(tables, dax):
+    """Table of the first measure the expression names; columns ('Store'[Store] in a level test before it) do not count."""
+    for name in re.findall(r"(?<!['\w])\[((?:[^\]]|\]\])+)\]", dax):
+        home = next((t for t in tables if any(m.name == name.replace("]]", "]") for m in t.measures)), None)
+        if home is not None:
+            return home
+    return None
+
+
 def apply_kpi(gen, r, note):
     parts = r["parts"]
     home = None
@@ -581,10 +670,7 @@ def apply_kpi(gen, r, note):
         return 0
     if vm is None:
         # new value measure: put it on the table of the first measure it references
-        ref = re.search(r"\[((?:[^\]]|\]\])+)\]", parts.get("value_expr") or "")
-        for t in gen.tables.values():
-            if ref and any(m.name == ref.group(1).replace("]]", "]") for m in t.measures):
-                home = t
+        home = table_of_first_measure(gen.tables.values(), parts.get("value_expr") or "")
         if home is None or "value_expr" not in parts:
             note(r, r["object"], "Not applied: no home table for the KPI value measure.", "manual")
             return 0
@@ -612,4 +698,9 @@ def apply_kpi(gen, r, note):
     vm.kpi = {"target": target, "status": status, "trend": trend,
               "status_graphic": r.get("status_graphic"), "trend_graphic": r.get("trend_graphic")}
     note(r, f"[{vm.name}] KPI {r['object']}", "KPI attached to the value measure.")
+    lost = next((n for n in r["notes"] if n.startswith("trend: not translated")), None)
+    if lost:        # the item above reads as done; a user of the cube sees a KPI without its arrow
+        gen.report.add("mdx", f"[{vm.name}] KPI {r['object']}", "KPI trend", "B", "manual", "The KPI has no trend: " + lost,
+                       original=next((x[7:] for x in (r.get("original") or "").splitlines() if x.startswith("TREND: ")), None),
+                       suggestion="trendExpression of the KPI, a DAX expression with the result -1 to 1.")
     return 1

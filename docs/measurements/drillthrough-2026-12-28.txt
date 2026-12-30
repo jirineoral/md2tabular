@@ -1,0 +1,15 @@
+Detail rows of the converted model against DRILLTHROUGH of the cube, Adventure Works Enterprise, 2026-12-28
+(tools/compare_drillthrough.py; the proposals of the report written as defaultDetailRowsDefinition of the fact tables).
+Compared: number of rows, every column, whole rows without their order. Actions x cells: 20 of 20 equal.
+Cells: total; CY 2012; Bikes in Canada; Scenario = Budget; Account 50.
+
+Reseller Details       60 855 / 22 133 / 4 442 / 60 855 / 60 855 rows, 26 of 27 columns
+Internet Details       60 398 /  3 397 /   924 / 60 398 / 60 398 rows, 19 of 20 columns
+Finance Details        15 304 /  5 084 /     0 /  4 034 /    662 rows,  9 of  9 columns
+Sales Summary Details 121 253 / 25 530 / 5 366 / 121 253 / 121 253 rows, 20 of 21 columns
+Left out: the many-to-many column of each action (Destination Currency Code, Sales Reason).
+
+Found by the first run: Finance Details returned all 39 409 rows. MD uses the default member of a dimension while nothing of it is
+selected and returns nothing beside an unrelated dimension: `rows` of the report, a FILTER in the proposal. The parent
+attribute of a parent-child hierarchy is the parent of the row's member, a member without a parent itself.
+Not measured: an action with a condition, a Count measure among the columns, a dimension joined above its key.

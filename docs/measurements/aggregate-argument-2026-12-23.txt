@@ -1,0 +1,29 @@
+Raw output behind docs/utility-dimension-scope.md, Aggregate() over a period-to-date of anything but a stored measure,
+measured 2026-12-23 on clean private engines. No assignment in the script; [Dbl] is the third value of a row.
+freeze_probe.py shows an error cell of MD as None, the text of the error is in the second part.
+
+## tools/freeze_probe.py, the converter of this commit
+== cs-plain-stored: 50 rows, 0 differ; total MD [40716.0, 634110.0, None] Tabular [40716.0, 634110.0, None]
+== cs-plain-stored-paren: 50 rows, 0 differ; total MD [40716.0, 634110.0, None] Tabular [40716.0, 634110.0, None]
+== cs-plain-tuple: 50 rows, 0 differ; total MD [40716.0, 634110.0, None] Tabular [40716.0, 634110.0, None]
+== cs-plain-calculated: 50 rows, 0 differ; total MD [40716.0, 634110.0, None] Tabular [40716.0, 634110.0, None]
+== cs-plain-calculated-times: 50 rows, 0 differ; total MD [40716.0, 634110.0, None] Tabular [40716.0, 634110.0, None]
+== cs-plain-calculated-minus: 50 rows, 0 differ; total MD [40716.0, 634110.0, None] Tabular [40716.0, 634110.0, None]
+== cs-plain-calculated-iif: 50 rows, 0 differ; total MD [40716.0, 634110.0, None] Tabular [40716.0, 634110.0, None]
+== cs-plain-stored-times: 50 rows, 0 differ; total MD [40716.0, 634110.0, None] Tabular [40716.0, 634110.0, None]
+== cs-plain-sum-tuple: 50 rows, 34 differ; total MD [40716.0, 634110.0, None] Tabular [40716.0, 634110.0, None]
+   year 2024: MD [27439.0, 427727.0, 4996.0] Tabular [27439.0, 427727.0, None]
+== cs-plain-sum-calculated: 50 rows, 34 differ; total MD [40716.0, 634110.0, None] Tabular [40716.0, 634110.0, None]
+   year 2024: MD [27439.0, 427727.0, 54878.0] Tabular [27439.0, 427727.0, None]
+
+## tools/this_cells.py, states of the 10 MD cells of [Dbl]
+cs-plain-stored [Dbl]: total empty, {'empty': 10}
+cs-plain-stored-paren [Dbl]: total empty, {'empty': 10}
+cs-plain-tuple [Dbl]: total error, {'error': 10}, MdxScript(Retail Planning) (3, 47) Aggregate functions cannot be used on calculated members in the Measures dimension.
+cs-plain-calculated [Dbl]: total error, {'error': 10}, MdxScript(Retail Planning) (3, 47) Aggregate functions cannot be used on calculated members in the Measures dimension.
+cs-plain-calculated-times [Dbl]: total error, {'error': 10}, MdxScript(Retail Planning) (3, 47) Aggregate functions cannot be used on calculated members in the Measures dimension.
+cs-plain-calculated-minus [Dbl]: total error, {'error': 10}, MdxScript(Retail Planning) (3, 47) Aggregate functions cannot be used on calculated members in the Measures dimension.
+cs-plain-calculated-iif [Dbl]: total error, {'error': 10}, MdxScript(Retail Planning) (3, 47) Aggregate functions cannot be used on calculated members in the Measures dimension.
+cs-plain-stored-times [Dbl]: total error, {'error': 10}, MdxScript(Retail Planning) (3, 47) Aggregate functions cannot be used on calculated members in the Measures dimension.
+cs-plain-sum-tuple [Dbl]: total empty, {'empty': 10}
+cs-plain-sum-calculated [Dbl]: total empty, {'empty': 10}

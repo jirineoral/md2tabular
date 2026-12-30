@@ -6,6 +6,8 @@ jobs:
   pytest:
     runs-on: windows-latest
     steps:
+      # some sample paths are longer than 260 characters once the repository name is added twice
+      - run: git config --system core.longpaths true
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:

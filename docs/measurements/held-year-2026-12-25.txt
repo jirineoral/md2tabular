@@ -1,0 +1,216 @@
+A member in a tuple and rows of attributes below it, Adventure Works Enterprise, 2026-12-25 (private engines with an empty
+data folder). Every column is ([Measures].[Internet Sales Amount], <member>) without a time shift:
+FY [Date].[Fiscal Year].&[2012], FYh the same through [Date].[Fiscal], FYw through [Date].[Fiscal Weeks], CY / CYh the calendar
+year 2012, FQ / FQh Q1 FY 2012, CSh H1 CY 2012 through [Date].[Calendar], CQ Q1 CY 2012, FS H1 FY 2012, FQoY FY Q1, MoY March.
+Each line: number of rows that differ and the first ones (row, MD, Tabular).
+
+MDX rule that fits every row: the member clears the attributes below it; what those had set in other related attributes stays
+(Q1 FY 2007 leaves [Fiscal Quarter of Year] = Q1). A member of a user hierarchy replaces all levels of that hierarchy, so they
+leave nothing. Before the change FY differed in all 36 rows of fiscal quarters and the report did not say so.
+Open, with a note in the report: rows of single days. The attributes only the date sets (day of the week, day of the month,
+...) are not reproduced; MDX shows the overlap.
+
+Only for a stored measure that sums or counts rows, with one coordinate of the dimension in the tuple. A calculated or
+assigned measure, a measure with a granularity guard, and a tuple with two coordinates of the dimension (a fiscal year and
+March, a year and PrevMember) keep the DAX they had, with a note in the report. The first version put the filter there too and
+review measured cells that got worse: ([Fiscal].[Fiscal Year].&[2012], [Month of Year].&[3]) blank in 117 of 120 months, a
+share of the parent 100 % on calendar years. Remeasured with the final code: about 60 shapes (two coordinates, slicers,
+nested measures, navigation, SCOPE, other dimensions), no cell worse than before the change.
+
+{'FY': '[Date].[Fiscal Year].&[2012]', 'FYh': '[Date].[Fiscal].[Fiscal Year].&[2012]', 'CY': '[Date].[Calendar Year].&[2012]', 'CYh': '[Date].[Calendar].[Calendar Year].&[2012]', 'FYw': '[Date].[Fiscal Weeks].[Fiscal Year].&[2012]', 'FQh': '[Date].[Fiscal].[Fiscal Quarter].[Q1 FY 2012]', 'CSh': '[Date].[Calendar].[Calendar Semester].[H1 CY 2012]', 'FQ': '[Date].[Fiscal Quarter].[Q1 FY 2012]', 'CQ': '[Date].[Calendar Quarter].[Q1 CY 2012]', 'FS': '[Date].[Fiscal Semester].[H1 FY 2012]', 'FQoY': '[Date].[Fiscal Quarter of Year].[FY Q1]', 'MoY': '[Date].[Month of Year].[March]'}
+== Fiscal Year md 10 tab 10
+   FY: 0 differ 
+   FYh: 0 differ 
+   CY: 0 differ 
+   CYh: 0 differ 
+   FYw: 0 differ 
+   FQh: 0 differ 
+   CSh: 0 differ 
+   FQ: 0 differ 
+   CQ: 0 differ 
+   FS: 0 differ 
+   FQoY: 0 differ 
+   MoY: 0 differ 
+== Fiscal Semester md 18 tab 18
+   FY: 0 differ 
+   FYh: 0 differ 
+   CY: 0 differ 
+   CYh: 0 differ 
+   FYw: 0 differ 
+   FQh: 0 differ 
+   CSh: 0 differ 
+   FQ: 0 differ 
+   CQ: 0 differ 
+   FS: 0 differ 
+   FQoY: 0 differ 
+   MoY: 0 differ 
+== Fiscal Quarter md 36 tab 36
+   FY: 0 differ 
+   FYh: 0 differ 
+   CY: 0 differ 
+   CYh: 0 differ 
+   FYw: 0 differ 
+   FQh: 0 differ 
+   CSh: 0 differ 
+   FQ: 0 differ 
+   CQ: 0 differ 
+   FS: 0 differ 
+   FQoY: 0 differ 
+   MoY: 0 differ 
+== Calendar Quarter md 40 tab 40
+   FY: 0 differ 
+   FYh: 0 differ 
+   CY: 0 differ 
+   CYh: 0 differ 
+   FYw: 0 differ 
+   FQh: 0 differ 
+   CSh: 0 differ 
+   FQ: 0 differ 
+   CQ: 0 differ 
+   FS: 0 differ 
+   FQoY: 0 differ 
+   MoY: 0 differ 
+== Calendar Semester md 20 tab 20
+   FY: 0 differ 
+   FYh: 0 differ 
+   CY: 0 differ 
+   CYh: 0 differ 
+   FYw: 0 differ 
+   FQh: 0 differ 
+   CSh: 0 differ 
+   FQ: 0 differ 
+   CQ: 0 differ 
+   FS: 0 differ 
+   FQoY: 0 differ 
+   MoY: 0 differ 
+== Month Name md 120 tab 120
+   FY: 0 differ 
+   FYh: 0 differ 
+   CY: 0 differ 
+   CYh: 0 differ 
+   FYw: 0 differ 
+   FQh: 0 differ 
+   CSh: 0 differ 
+   FQ: 0 differ 
+   CQ: 0 differ 
+   FS: 0 differ 
+   FQoY: 0 differ 
+   MoY: 0 differ 
+== Fiscal Week md 478 tab 478
+   FY: 0 differ 
+   FYh: 0 differ 
+   CY: 0 differ 
+   CYh: 0 differ 
+   FYw: 0 differ 
+   FQh: 0 differ 
+   CSh: 0 differ 
+   FQ: 0 differ 
+   CQ: 0 differ 
+   FS: 0 differ 
+   FQoY: 0 differ 
+   MoY: 0 differ 
+== Fiscal Quarter of Year md 4 tab 4
+   FY: 0 differ 
+   FYh: 0 differ 
+   CY: 0 differ 
+   CYh: 0 differ 
+   FYw: 0 differ 
+   FQh: 0 differ 
+   CSh: 0 differ 
+   FQ: 0 differ 
+   CQ: 0 differ 
+   FS: 0 differ 
+   FQoY: 0 differ 
+   MoY: 0 differ 
+== Month of Year md 12 tab 12
+   FY: 0 differ 
+   FYh: 0 differ 
+   CY: 0 differ 
+   CYh: 0 differ 
+   FYw: 0 differ 
+   FQh: 0 differ 
+   CSh: 0 differ 
+   FQ: 0 differ 
+   CQ: 0 differ 
+   FS: 0 differ 
+   FQoY: 0 differ 
+   MoY: 0 differ 
+== Calendar Year md 10 tab 10
+   FY: 0 differ 
+   FYh: 0 differ 
+   CY: 0 differ 
+   CYh: 0 differ 
+   FYw: 0 differ 
+   FQh: 0 differ 
+   CSh: 0 differ 
+   FQ: 0 differ 
+   CQ: 0 differ 
+   FS: 0 differ 
+   FQoY: 0 differ 
+   MoY: 0 differ 
+== Calendar Week md 530 tab 530
+   FY: 0 differ 
+   FYh: 0 differ 
+   CY: 0 differ 
+   CYh: 0 differ 
+   FYw: 0 differ 
+   FQh: 0 differ 
+   CSh: 0 differ 
+   FQ: 0 differ 
+   CQ: 0 differ 
+   FS: 0 differ 
+   FQoY: 0 differ 
+   MoY: 0 differ 
+== Fiscal Quarter x Month of Year md 108 tab 108
+   FY: 0 differ 
+   FYh: 0 differ 
+   CY: 0 differ 
+   CYh: 0 differ 
+   FYw: 0 differ 
+   FQh: 0 differ 
+   CSh: 0 differ 
+   FQ: 0 differ 
+   CQ: 0 differ 
+   FS: 0 differ 
+   FQoY: 0 differ 
+   MoY: 0 differ 
+== Fiscal Quarter x Calendar Year md 40 tab 40
+   FY: 0 differ 
+   FYh: 0 differ 
+   CY: 0 differ 
+   CYh: 0 differ 
+   FYw: 0 differ 
+   FQh: 0 differ 
+   CSh: 0 differ 
+   FQ: 0 differ 
+   CQ: 0 differ 
+   FS: 0 differ 
+   FQoY: 0 differ 
+   MoY: 0 differ 
+== Month Name x Fiscal Week of Year md 625 tab 625
+   FY: 0 differ 
+   FYh: 0 differ 
+   CY: 0 differ 
+   CYh: 0 differ 
+   FYw: 0 differ 
+   FQh: 0 differ 
+   CSh: 0 differ 
+   FQ: 0 differ 
+   CQ: 0 differ 
+   FS: 0 differ 
+   FQoY: 0 differ 
+   MoY: 0 differ 
+== Date md 3652 tab 3652
+   FY: 359 differ [(('July 1, 2012',), 19703.4831, 100068.943), (('July 2, 2012',), 13519.6149, 100068.943), (('July 3, 2012',), 18628.9732, 100068.943)]
+   FYh: 0 differ 
+   CY: 363 differ [(('January 1, 2012',), 16331.0121, 112478.529), (('January 2, 2012',), 21177.2553, 112478.529), (('January 3, 2012',), 22461.4989, 112478.529)]
+   CYh: 0 differ 
+   FYw: 365 differ [(('July 1, 2012',), 19703.4831, 444558.2281), (('July 2, 2012',), 13519.6149, 444558.2281), (('July 3, 2012',), 18628.9732, 444558.2281)]
+   FQh: 0 differ 
+   CSh: 0 differ 
+   FQ: 92 differ [(('July 1, 2012',), 19703.4831, 444558.2281), (('July 2, 2012',), 13519.6149, 444558.2281), (('July 3, 2012',), 18628.9732, 444558.2281)]
+   CQ: 902 differ [(('January 1, 2005',), None, 495364.1261), (('January 2, 2005',), None, 495364.1261), (('January 3, 2005',), None, 495364.1261)]
+   FS: 184 differ [(('July 1, 2012',), 19703.4831, 444558.2281), (('July 2, 2012',), 13519.6149, 444558.2281), (('July 3, 2012',), 18628.9732, 444558.2281)]
+   FQoY: 276 differ [(('July 1, 2011',), 11929.7264, 596746.5568), (('July 2, 2011',), 14313.08, 596746.5568), (('July 3, 2011',), 28041.32, 596746.5568)]
+   MoY: 271 differ [(('January 1, 2011',), None, 485198.6594), (('January 2, 2011',), None, 485198.6594), (('January 3, 2011',), None, 485198.6594)]
+total differ 2812

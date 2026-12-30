@@ -13,8 +13,11 @@ The committed output of one conversion of the public Microsoft sample in
 
 ## How far the numbers were checked
 
-Run of 2026-11-12 on both engines over the same data; today's TMDL is identical to the TMDL of that run except for
-the database name.
+Run of 2026-11-12 on both engines over the same data; the TMDL here is identical to the TMDL of that run except for the
+database name. The files are the output of the converter published on 2026-12-06. The current version writes some of them
+differently (KPI trends and goals, time shifts, detail rows of a drillthrough action, account members, see
+[CHANGELOG.md](../../CHANGELOG.md)); the comparison of 2026-12-30 gave the same counts per status
+(one cell differs, see [validation-summary.md](../../docs/validation-summary.md)).
 
 | Comparisons (measure x attribute) | |
 |---|---|

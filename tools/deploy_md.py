@@ -22,6 +22,9 @@ READ_ONLY = {"CreatedTimestamp", "LastSchemaUpdate", "LastProcessed", "State", "
              "ProcessingState", "AttributeHierarchyProcessingState", "ConnectionStringSecurity",
              "ImpersonationInfoSecurity", "EstimatedSize", "Annotations", "LastUpdate", "EstimatedRows",
              "EstimatedCount", "AggregationDesignID_", "Version"}
+# not read-only, but dropped for the test engine: a notification binding to a table the DSV does not have (seen on a
+# public cube, 2026-12) makes every query on that dimension fail
+DROP_FOR_TEST = {"ProactiveCaching"}
 
 
 def local(tag):
@@ -30,7 +33,7 @@ def local(tag):
 
 def strip(el):
     for c in list(el):
-        if local(c.tag) in READ_ONLY:
+        if local(c.tag) in READ_ONLY | DROP_FOR_TEST:
             el.remove(c)
         else:
             strip(c)
@@ -73,8 +76,11 @@ def project_folder(path):
 def build_database(folder, db_name, sql_server, sql_db):
     ET.register_namespace("", NS)
     dbf = glob.glob(os.path.join(glob.escape(folder), "*.database"))
+    db_permissions = []
     if dbf:
         db = strip(ET.parse(dbf[0]).getroot())
+        dps = child(db, "DatabasePermissions")
+        db_permissions = list(dps) if dps is not None else []
         for c in list(db):
             if local(c.tag) in ("Dimensions", "Cubes", "DataSources", "DataSourceViews", "Roles",
                                 "Assemblies", "MiningStructures", "DatabasePermissions"):
@@ -144,6 +150,13 @@ def build_database(folder, db_name, sql_server, sql_db):
             if mem is not None:
                 r.remove(mem)  # environment-specific accounts
             rp.append(r)
+        # a role without its database permission cannot connect; keep the permissions of the roles deployed here
+        ids = {child(r, "ID").text for r in rp}
+        keep = [p for p in db_permissions if child(p, "RoleID") is not None and child(p, "RoleID").text in ids]
+        if keep:
+            dp = sub(db, "DatabasePermissions")
+            for p in keep:
+                dp.append(p)
     # element order matters for ASSL deserialization: collections after scalar properties is accepted
     return db
 

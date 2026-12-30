@@ -4,7 +4,7 @@ Usage:
   python cli.py analyze <md_project_folder> --out <out_dir> [--cube NAME] [--fiscal-year-end 6/30]
   python cli.py convert <md_project_folder> --out <out_dir> [--target ssas|pbi] [--cube NAME]
                         [--server localhost] [--database AdventureWorksDW2022] [--name DbName]
-                        [--pc-depth 6] [--no-validate] [--no-mdx-patterns] [--time-shift dateadd|positional] [--current-member slicer|grouping] [--fiscal-year-end 6/30]
+                        [--pc-depth 6] [--no-validate] [--no-mdx-patterns] [--time-shift dateadd|positional] [--role-playing merge|copy] [--current-member slicer|grouping] [--fiscal-year-end 6/30]
 """
 import argparse
 import collections
@@ -39,6 +39,8 @@ def write_report(gen, out_dir, validation, stats):
     items = gen.report.items
     with open(os.path.join(out_dir, "conversion-report.json"), "w", encoding="utf-8") as f:
         json.dump({"validation": validation, "stats": stats, "items": items,
+                   # compare.py / check_sql.py read the mode; absent = merge (the default output stays as it was)
+                   **({"role_playing": "copy"} if gen.opt.get("role_playing") == "copy" else {}),
                    "sort_checks": gen.pending_sort_checks,
                    "attribute_relationship_checks": gen.attr_rel_checks,
                    "utility_checks": getattr(gen, "utility_checks", []),
@@ -122,6 +124,7 @@ def convert(args):
                              options={"parent_child_depth": args.pc_depth, "mdx_patterns": args.mdx_patterns,
                                       "fiscal_year_end": args.fiscal_year_end, "time_shift": args.time_shift,
                                       "current_member": args.current_member,
+                                      "role_playing": args.role_playing,
                                       "custom_rollups": customs, "utility_members": utility_members}).build()
     if stale:
         gen.report.add("model", "sql-checks.json", "custom rollup formulas", "C", "manual",
@@ -163,6 +166,7 @@ def analyze(args):
     gen = gen_tmdl.Generator(ir, cube_name=args.cube, options={"time_shift": args.time_shift,
                                                                "current_member": args.current_member,
                                                                "fiscal_year_end": args.fiscal_year_end,
+                                                               "role_playing": args.role_playing,
                                                                "mdx_patterns": False}).build()
     if gen.cube is None:
         print("no cube in the project")
@@ -242,7 +246,11 @@ def main():
                    help="PrevMember/Lag/PeriodsToDate/ParallelPeriod: DAX time intelligence (DATEADD/DATESYTD, "
                         "default) or hierarchy order (positional, matches irregular calendars)")
     c.add_argument("--current-member", choices=["slicer", "grouping"], default="slicer",
-                   help="CurrentMember level: grouped or filtered to one value (default) or grouped only (ISINSCOPE)")
+                   help="CurrentMember level: grouped or filtered to one value (default) or grouped only "
+                        "(ISINSCOPE; assignment steps and calculation items always follow a filter on one member too)")
+    c.add_argument("--role-playing", choices=["merge", "copy"], default="merge",
+                   help="database dimension used by several cube dimensions (roles): one table with one active and "
+                        "inactive relationships (merge, default) or one table per cube dimension (copy)")
     an = sub.add_parser("analyze")
     an.add_argument("project")
     an.add_argument("--out", required=True)
@@ -250,15 +258,19 @@ def main():
     an.add_argument("--fiscal-year-end")
     an.add_argument("--time-shift", choices=["positional", "dateadd"], default="dateadd")
     an.add_argument("--current-member", choices=["slicer", "grouping"], default="slicer")
+    an.add_argument("--role-playing", choices=["merge", "copy"], default="merge")
     args = p.parse_args()
     try:
         args.project = parse_md.resolve_project_folder(args.project)
     except ValueError as e:
         p.error(str(e))
-    if args.cmd == "convert":
-        sys.exit(convert(args))
-    if args.cmd == "analyze":
-        sys.exit(analyze(args))
+    try:
+        if args.cmd == "convert":
+            sys.exit(convert(args))
+        if args.cmd == "analyze":
+            sys.exit(analyze(args))
+    except gen_tmdl.CubeNotFound as e:   # an unknown --cube name: a message, not a traceback
+        p.error(str(e))
 
 
 if __name__ == "__main__":

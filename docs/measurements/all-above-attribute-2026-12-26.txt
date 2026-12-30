@@ -1,0 +1,37 @@
+The All member and .Parent of an attribute that has others above it. Measured 2026-12-26 on private engines: the demo cube
+with tools/freeze_probe.py (pa-*), Adventure Works with tools/held_tuple_probe.py (al-*, pr-*, output in held-tuple-2026-12-26.txt).
+
+What MDX does with ([S], [Date].[Month].[All]):
+  current member at the attribute or below it   clears it, what is below and what is above it (the year)
+  a row of the year or the quarter alone        the value of the row
+  attributes beside it                          keep what the cleared ones had set: [Fiscal Year].[All] on a row Q3 FY 2005 is
+                                                Q3 of all years (5 521 840), [Fiscal Quarter].[All] on a row Q1 CY 2005 is that
+                                                row. The All member of a user hierarchy too: [Fiscal].[All] on fiscal weeks.
+.Parent of an attribute hierarchy is its All member, also on rows of an attribute below it (blank in the DAX before).
+
+Without the rule about attributes beside it, .Parent on those rows turned 3 349 to 3 446 cells of Adventure Works that were
+blank like MD into totals; the demo cube has no such attributes and does not show it.
+Not reproduced, note in the report: rows of single days where the day sets attributes of its own; around a measure that
+navigates; beside another coordinate of the dimension; a third All member of this kind in one tuple.
+
+Demo cube, 118 rows each, columns Quantity, Sales Amount, [Dbl], [Four] (before: parent-of-attribute-2026-12-25.txt)
+== pa-all-month: 118 rows, 0 differ; total MD [40716.0, 634110.0, 40716.0, None] Tabular [40716.0, 634110.0, 40716.0, None]
+== pa-all-quarter: 118 rows, 0 differ; total MD [40716.0, 634110.0, 40716.0, None] Tabular [40716.0, 634110.0, 40716.0, None]
+== pa-all-year: 118 rows, 0 differ; total MD [40716.0, 634110.0, 40716.0, None] Tabular [40716.0, 634110.0, 40716.0, None]
+== pa-all-date: 118 rows, 0 differ; total MD [40716.0, 634110.0, 40716.0, None] Tabular [40716.0, 634110.0, 40716.0, None]
+== pa-all-store: 118 rows, 0 differ; total MD [40716.0, 634110.0, 40716.0, None] Tabular [40716.0, 634110.0, 40716.0, None]
+== pa-all-region: 118 rows, 0 differ; total MD [40716.0, 634110.0, 40716.0, None] Tabular [40716.0, 634110.0, 40716.0, None]
+== pa-all-product: 118 rows, 0 differ; total MD [40716.0, 634110.0, 40716.0, None] Tabular [40716.0, 634110.0, 40716.0, None]
+== pa-all-two: 118 rows, 0 differ; total MD [40716.0, 634110.0, 40716.0, 1.0] Tabular [40716.0, 634110.0, 40716.0, 1.0]
+== pa-all-three: 118 rows, 0 differ; total MD [40716.0, 634110.0, 40716.0, 1.0] Tabular [40716.0, 634110.0, 40716.0, 1.0]
+== pa-all-nav: 118 rows, 0 differ; total MD [40716.0, 634110.0, None, 'inf'] Tabular [40716.0, 634110.0, None, 'inf']
+== pa-all-member: 118 rows, 0 differ; total MD [40716.0, 634110.0, 13277.0, 3.066656624237403] Tabular [40716.0, 634110.0, 13277.0, 3.066656624237403]
+== pa-all-back: 118 rows, 0 differ; total MD [40716.0, 634110.0, None, 'inf'] Tabular [40716.0, 634110.0, None, 'inf']
+== pa-month: 118 rows, 0 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== pa-quarter: 118 rows, 0 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== pa-year: 118 rows, 0 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== pa-region: 118 rows, 0 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== pa-store: 118 rows, 0 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== pa-share: 118 rows, 0 differ; total MD [40716.0, 634110.0, 'inf', None] Tabular [40716.0, 634110.0, 'inf', None]
+== pa-two: 118 rows, 0 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== pa-all-kpi: 118 rows, 0 differ (KPI value and goal with an All member; the KPI was left out of the model in a first version)

@@ -1,0 +1,22 @@
+--time-shift positional: the shifted member as a filter on the columns of its levels, demo cube, 2026-12-28 (tools/freeze_probe.py, 118 rows
+each). Before, the filter sat on a hidden position column: pa-pos-month 48, pa-pos-parent 53, pa-pos-year 52 rows differed
+(parent-of-attribute-2026-12-25.txt). A measure that names a year, .Parent or its current member now sees and replaces the shifted member.
+validate_patterns.py on Adventure Works: 80 checks, 60 exact, 20 explained, 0 without an explanation, every 'positional option' check 0, as before.
+Not covered: an attribute beside the hierarchy on rows. Review on Adventure Works, rows [Fiscal Week]: the plain PrevMember on [Fiscal]
+differs in 186 of 478 rows before and after; read through a measure that names FY 2012 451 rows differ, 138 before (Fiscal Year,
+Semester and Quarter rows are right now, they were not). Note in the report.
+
+== pa-pos-month: 118 rows, 0 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== pa-pos-parent: 118 rows, 0 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== pa-pos-constant: 118 rows, 0 differ; total MD [40716.0, 634110.0, 3.0, None] Tabular [40716.0, 634110.0, 3.0, None]
+== pa-pos-prev: 118 rows, 0 differ; total MD [40716.0, 634110.0, 3.0, None] Tabular [40716.0, 634110.0, 3.0, None]
+== pa-pos-year: 118 rows, 0 differ; total MD [40716.0, 634110.0, 27439.0, None] Tabular [40716.0, 634110.0, 27439.0, None]
+== pa-pos-step: 118 rows, 0 differ; total MD [7.0, 634110.0, None, None] Tabular [7.0, 634110.0, None, None]
+== pa-pos-created: 118 rows, 0 differ; total MD [40716.0, 634110.0, 5.0, None] Tabular [40716.0, 634110.0, 5.0, None]
+== pa-pos-ytd: 118 rows, 0 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== pa-pos-share: 118 rows, 0 differ; total MD [40716.0, 634110.0, 'inf', None] Tabular [40716.0, 634110.0, 'inf', None]
+== pa-pos-all: 118 rows, 0 differ; total MD [40716.0, 634110.0, 40716.0, None] Tabular [40716.0, 634110.0, 40716.0, None]
+== pa-pos-twice: 118 rows, 0 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== pa-pos-quarter: 118 rows, 0 differ; total MD [40716.0, 634110.0, 6542.0, None] Tabular [40716.0, 634110.0, 6542.0, None]
+== pa-pos-level: 118 rows, 0 differ; total MD [40716.0, 634110.0, 1.0, None] Tabular [40716.0, 634110.0, 1.0, None]
+

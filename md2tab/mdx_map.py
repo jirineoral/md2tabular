@@ -33,6 +33,7 @@ import mdx
 
 LEVEL_A, LEVEL_B, LEVEL_C = "A", "B", "C"
 CURRENT_MEASURE = "[__md2tab_current_measure__]"  # placeholder in custom member formulas
+OWN_FORMULA = "[__md2tab_own_formula__]"  # placeholder in assignments: the measure as its CREATE MEMBER defines it
 
 # MD attribute Type -> (DATEADD interval, multiplier) for shifting one member of that level
 TIME_UNITS = {
@@ -347,6 +348,12 @@ def mref(name):
     return "[" + name.replace("]", "]]") + "]"
 
 
+def mref_name(dax):
+    """The measure name when the DAX is nothing but one measure reference (the reverse of mref), else None."""
+    m = re.fullmatch(r"\[((?:[^\]]|\]\])+)\]", dax)
+    return m.group(1).replace("]]", "]") if m else None
+
+
 def name_lit(attr, name):
     """Literal for a member name compared with the attribute's visible column."""
     if attr.get("discretized"):
@@ -356,6 +363,13 @@ def name_lit(attr, name):
             raise Unsupported(f"member name '{name}' does not match the numeric column {attr['column']}")
         return name
     return lit(name, False)
+
+
+HELD = "KEEPFILTERS(VAR Held"     # start of the filter of Translator.held()
+DATE_FUNCTIONS = ("DATEADD(", "DATESYTD(", "DATESQTD(", "DATESMTD(")
+MOVED = "TREATAS(\n    VAR Target = "    # start of the filter of Translator.moved_to(): one member in hierarchy order
+# functions of a formula that only looks at the values of its arguments (Translator.only_reads_rows)
+ROW_FUNCTIONS = {"IIF", "ISEMPTY", "DIVIDE", "ROUND", "COALESCEEMPTY", "ABS", "INT", "EXP", "SQRT", "SQR", "LOG", "POWER"}
 
 
 class Ref:
@@ -369,13 +383,21 @@ class Ref:
 class Coord:
     """A tuple coordinate: static filters or a level ladder (list of (condition, filters))."""
 
-    def __init__(self, filters=None, ladder=None, gate=None):
+    def __init__(self, filters=None, ladder=None, gate=None, choice=None, otherwise=None, hier=None):
         self.filters = filters or []
         self.ladder = ladder
+        self.choice = choice        # (condition, filters when it holds, filters when not); works beside a ladder
+        self.otherwise = otherwise  # -> filters without the condition, with a note (too many choices in one tuple)
         self.gate = gate  # condition under which the coordinate exists (else BLANK())
+        self.hier = hier  # the hierarchy a date function (DATEADD, DATESYTD) among the filters moves along
 
 
 # ---------------------------------------------------------------- translator
+
+
+def any_sort(a):
+    """Sort column of an attribute for a list of columns to clear: a visual groups by it, whatever its type."""
+    return a.get("sort_column") or a.get("other_sort")
 
 
 class Translator:
@@ -392,6 +414,12 @@ class Translator:
         self.positions = {}      # (table, column) -> DAX of position columns this expression needs
         self.roles_used = {}     # role-playing time dimension (cube dimension name) -> role info, see time_role()
         self.measures_used = []  # spec measures referenced by this expression (checked against the roles used)
+        self.always_number = False      # the whole expression is a number in every cell, see member_is_missing()
+        self.own_goal = None     # (measure, ParallelPeriod node) of an expression that asks for itself a year back, see goal_shape()
+        self.group = None        # member_filters(): Refs of every coordinate on the dimension, around a measure that only
+                                 # sums rows; None: held_attributes() writes a note instead of a filter
+        self.sole = False        # the same for the All member or .Parent, when it is the only coordinate of its dimension
+        self.at = None           # subcube of the assignment the expression belongs to (mdx_scope.step_measure)
         self.review = False      # the DAX states the author's intent, not what the engine returns
 
     # -- bookkeeping
@@ -418,6 +446,15 @@ class Translator:
             real = (self.spec.get("dim_alias") or {}).get(name.lower())
             d = _ci(self.spec.get("dimensions"), real or "")
         if d is None:
+            roles = (self.spec.get("dim_ids") or {}).get(name.lower())
+            if roles:
+                # measured on LA Crime (empty cell): the script says [Dim Date], the ID of the database dimension behind four cube dimensions;
+                # no cube dimension has that ID, so the original cube cannot resolve it either
+                raise Unsupported(
+                    f"[{name}] is the database dimension behind the cube dimension"
+                    f"{'s' if len(roles) > 1 else ''} " + ", ".join(f"[{r}]" for r in roles)
+                    + ", not the name or ID of any cube dimension: the original cube does not resolve it "
+                    "(an empty cell), so this part of the original shows nothing")
             raise Unsupported(f"unknown dimension [{name}]")
         if real:
             self.use("cube dimension addressed by its ID", LEVEL_B,
@@ -458,13 +495,26 @@ class Translator:
         rest = parts[2:]
         if not rest:
             return href
-        if rest[0] == ("ident", "(All)") and len(rest) <= 2:
+        if rest[0][0] == "ident" and rest[0][1].lower() == "(all)" and len(rest) <= 2:
+            known = self.all_names(d, h)
+            if not known:
+                raise Unsupported(f"[{names[0]}].[{hname}] has no All member (IsAggregatable = false)")
+            if len(rest) == 2 and (rest[1][0] != "ident" or rest[1][1].lower() not in known):
+                raise Unsupported(f"[{rest[1][1]}] is not the All member of [{names[0]}].[{hname}]")
             return Ref("all", dim=d, hier=h, hier_name=hname)
         level = None
         if rest[0][0] == "ident":
             level = next((lv for lv in h["levels"] if lv["name"].lower() == rest[0][1].lower()), None)
             if level is None and h.get("parent_child") and len(rest) > 1:
                 level = {"name": rest[0][1], "attribute": h["attribute"]}  # naturalized PC level
+        calc_items = ((self.spec.get("calc_items") or {}).get(f"{names[0]}|{hname}".lower()) or {}).get("items") or []
+        if level is None and len(rest) == 1 and rest[0][0] == "ident" \
+                and rest[0][1].lower() not in (x.lower() for x in calc_items):    # a level of that name comes first
+            said, known = rest[0][1].lower(), self.all_names(d, h)
+            if not known and said in ("all", self.own_all_name(d, h)):
+                raise Unsupported(f"[{names[0]}].[{hname}] has no All member (IsAggregatable = false)")
+            if said in known:
+                return Ref("all", dim=d, hier=h, hier_name=hname)
         if level is not None:
             rest = rest[1:]
             if not rest:
@@ -487,7 +537,35 @@ class Translator:
             attr = _ci(d["attributes"], h["levels"][0]["attribute"])
         if attr is None:
             raise Unsupported("member attribute not in model")
-        return Ref("member", dim=d, attr=attr, by=kind, value=val, pc=bool(h.get("parent_child")))
+        return Ref("member", dim=d, attr=attr, by=kind, value=val, pc=bool(h.get("parent_child")),
+                   hier=h)
+
+    def all_names(self, d, h):
+        """Lower-cased names under which `[Dim].[Hierarchy].[<name>]` is the All member: "All" and the name the project
+        gives it; MD knows both (measured, probe variants al-renamed-*). Empty for a hierarchy without an All member (IsAggregatable = false on its top level)."""
+        top = _ci(d.get("attributes"), h["levels"][0]["attribute"]) if h.get("levels") else None
+        if top is not None and not top.get("is_aggregatable", True):
+            return set()
+        own = self.own_all_name(d, h)
+        return {"all"} | ({own} if own else set())
+
+    @staticmethod
+    def own_all_name(d, h):
+        """Lower-cased name the project gives the All member, None without one."""
+        own = d.get("all_member") if h.get("attribute_hierarchy") or h.get("parent_child") else h.get("all_member")
+        return own.lower() if own else None
+
+    @staticmethod
+    def around_tree(dim, a, cols):
+        """`cols` = the columns a coordinate on attribute a clears. In a dimension with a parent-child hierarchy MD does not
+        set the other attributes from the key: a title or a department leaves the employee of the row alone, and the
+        employee, by the key or by the hierarchy, leaves the title (measured, parent-child-tuple-2026-12-28.txt). Only for
+        attribute hierarchies and the parent-child one: a user hierarchy down to the key replaces its levels (no_tree_key())."""
+        tree = next((x["member_columns"] for x in dim["attributes"].values()
+                     if x.get("member_columns") and x["table"] == a["table"]), None)
+        if tree is None:
+            return list(cols)
+        return list(tree) if a.get("usage") in ("Key", "Parent") else [c for c in cols if c not in tree]
 
     # -- member -> filter list
     def member_filters(self, ref):
@@ -498,17 +576,37 @@ class Translator:
             self.use("parent-child member -> PATHCONTAINS", LEVEL_B,
                      "Parent-child member = the member and all its descendants (PATHCONTAINS); unary operators "
                      "and custom rollups are not applied.")
-            return [f"REMOVEFILTERS({dq(a['table'])})",
+            # MD: the member replaces the member and the key, the other attributes stay (measured, parent-child-tuple-2026-12-28.txt)
+            return ["REMOVEFILTERS(" + (", ".join(dc(a["table"], c) for c in a["member_columns"]) if a.get("member_columns")
+                                        else dq(a["table"])) + ")",
                     f"PATHCONTAINS({dc(a['table'], a['path_column'])}, {lit(ref.value, a.get('key_numeric'))})"]
         if a.get("usage") == "CalcItem":
             return [f"{dc(a['table'], a['column'])} = {lit(ref.value, False)}"]
+        if a.get("utility") and ref.by == "key":   # the calculation group has no key column, only the captions
+            members = ((self.spec.get("utility") or {}).get(a["utility"]) or {}).get("members") or {}
+            caption = members.get(str(ref.value))
+            if caption is not None and list(members.values()).count(caption) == 1:
+                return [f"{dc(a['table'], a['column'])} = {lit(caption, False)}"]
         out = []
+        through = self.user_hierarchy(ref)
+        if through:
+            self.no_tree_key(through, "a member")
         ow = a.get("overwrite")
-        if ow == "table" or a.get("usage") == "Key":
+        tree = self.around_tree(ref.dim, a, []) if a.get("usage") == "Key" else []
+        if tree:
+            out.append("REMOVEFILTERS(" + ", ".join(dc(a["table"], c) for c in tree) + ")")
+        elif ow == "table" or a.get("usage") == "Key":
             out.append(f"REMOVEFILTERS({dq(a['table'])})")
         else:
-            own = [a["column"], a["key_column"], a.get("sort_column")]
-            cols = [c for c in dict.fromkeys(own + list(ow or [])) if c]
+            own = [a["column"], a["key_column"], any_sort(a)]
+            cols = [c for c in dict.fromkeys(own + list(ow or []) + (self.beside(ref) if self.group else [])) if c]
+            cols = self.around_tree(ref.dim, a, cols)
+            date = self.typed_date(ref.dim, a["table"])
+            if date and date not in cols:
+                if self.whole_calendar(ref.dim, a["table"], cols):
+                    cols.append(date)
+                else:
+                    self.note_part_of_calendar(f"A member of [{a['column']}]")
             out.append("REMOVEFILTERS(" + ", ".join(dc(a["table"], c) for c in cols) + ")")
         self.use("attribute overwrite -> REMOVEFILTERS of the attribute and related attributes", LEVEL_A)
         if ref.by == "key":
@@ -518,7 +616,142 @@ class Translator:
             self.use("member by name -> name column filter", LEVEL_A,
                      "Member referenced by name: DAX filters every row with that name; MDX resolves the first "
                      "member with that name. Equal when names are unique.")
-        return out
+        return out + self.held_attributes(ref)
+
+    @staticmethod
+    def level_attributes(ref):
+        """Attributes of the levels of the user hierarchy a member is addressed through, [] for an attribute hierarchy."""
+        hier = getattr(ref, "hier", None)
+        if not hier or hier.get("attribute_hierarchy") or hier.get("parent_child"):
+            return []
+        return [x for x in (_ci(ref.dim["attributes"], lv["attribute"]) for lv in hier["levels"])
+                if x and x["table"] == ref.attr["table"]]
+
+    def beside(self, ref):
+        """[Date].[Fiscal].[Fiscal Quarter].[Q1 FY 2012] sets the levels above too, so it also clears what is below
+        them outside the hierarchy (a fiscal week, which is below the year but not below the quarter)."""
+        levels = self.level_attributes(ref)
+        above = levels[:next((i for i, x in enumerate(levels) if x is ref.attr), 0)]
+        return list(dict.fromkeys(c for x in above for c in x.get("below") or []))
+
+    def held_attributes(self, ref):
+        """What a cleared attribute leaves behind. A row [Fiscal Quarter] = Q1 FY 2007 also sets its related attribute
+        [Fiscal Quarter of Year] = Q1. The tuple member [Fiscal Year].&[2012] clears the quarter, but not Q1: the two are
+        not related to each other. MDX then shows Q1 FY 2012, not the year (measured, held-year-2026-12-25.txt).
+        A member of a user hierarchy replaces the whole hierarchy: a row on one of its own levels leaves nothing behind.
+        Several members of the dimension ([Fiscal Year].&[2012], [Month of Year].&[3]) act together: what any of them sets
+        or clears is not held for another (measured, held-tuple-2026-12-26.txt).
+        Attributes that only the key attribute sets (the day of the week) get a note instead of a filter."""
+        dim, a, refs = ref.dim, ref.attr, self.group or [ref]
+        if any(x.attr.get("overwrite") == "table" or x.attr.get("usage") == "Key" for x in refs):
+            return []
+        if ref is not refs[-1]:     # one filter for the whole tuple: what one member sets or clears is not held for another
+            return []
+        beside = [c for x in refs for c in self.beside(x)]
+        own = {x.get(k) for y in refs for x in self.level_attributes(y)
+               for k in ("column", "key_column", "sort_column", "other_sort")}
+        below = [c for c in dict.fromkeys([c for x in refs for c in x.attr.get("below") or []] + beside) if c not in own]
+        below = self.around_tree(dim, a, below)
+        gone = {c for x in refs for c in (x.attr["column"], x.attr["key_column"], *(x.attr.get("overwrite") or []))} | {*beside}
+        sets = [c for x in refs for c in (x.attr["key_column"], x.attr["column"], any_sort(x.attr)) if c]
+        return self.held(dim, a["table"], below, gone, a["column"], bool(self.group), sets)
+
+    def held(self, dim, table, below, gone, name, hold, sets=()):
+        """The filter of held_attributes(): `below` = the cleared columns that leave something behind, `gone` = every column
+        the coordinate sets or clears. `sets`: the attributes the members of the tuple replace. The row does not narrow what
+        stays through them: with Q1 and Q3 of 2012 in a slicer, (CY 2012, March) on the row July is March, both quarters stay
+        (measured, held-slicer-2026-12-28.txt); an All member replaces nothing, there the row does. Without `hold` (or for the key attribute) a note says it instead."""
+        attrs = [x for x in dim["attributes"].values() if x.get("table") == table and x.get("usage") != "Parent"]
+        keys = {c for x in attrs if x.get("usage") == "Key" for c in (x["column"], x["key_column"], any_sort(x)) if c}
+        # the hidden copy of a date key holds the period of a time function: it stands for a day only when one is left
+        copies = {x["copy"] for x in attrs if x.get("copy")}
+        tests, day_only = [], []
+
+        def filtered(c):
+            c, copied = dc(table, c), c in copies
+            return f"ISFILTERED({c})" + (f" && HASONEVALUE({c})" if copied else "")
+
+        def named(columns):
+            more = len(columns) - 4
+            return ", ".join(f"[{c}]" for c in columns[:4]) + (f" and {more} more" if more > 0 else "")
+        for x in attrs:
+            by = [c for c in below if c in (x.get("below") or [])]
+            if not by or x["column"] in gone or x["key_column"] in gone:
+                continue
+            if all(c in keys for c in by):
+                day_only.append(x["column"])
+                continue
+            seen = " || ".join(map(filtered, by))
+            col = dc(table, x["key_column"])
+            replaced = ", ".join(dict.fromkeys(dc(table, c) for c in sets))
+            tests.append((col, seen, f"CALCULATETABLE(VALUES({col}), REMOVEFILTERS({replaced}))" if sets else f"VALUES({col})"))
+        if day_only:
+            self.use("a member above the key attribute of its dimension", LEVEL_A,
+                     f"A member of [{name}] clears the key attribute of '{table}'. With members of the key "
+                     "attribute on rows MDX still keeps what they set in " + named(day_only) +
+                     " and shows the overlap; DAX shows the value without that filter.")
+        if not tests:
+            return []
+        if not hold:
+            self.use("a member that clears attributes beside others", LEVEL_A,
+                     f"A member of [{name}] clears the attributes below it. With one of those on rows MDX may "
+                     "still keep what it set in " + named([c.rsplit("[", 1)[1][:-1] for c, *_ in tests]) + " (a quarter Q1 "
+                     "FY 2007 leaves Q1) and show the overlap; the DAX does not follow that and can show another value. "
+                     "It is reproduced only for a stored measure that sums or counts rows and no assignment writes, "
+                     "without a granularity test, or a calculated measure that is plain arithmetic over such measures, "
+                     "with every member of the dimension written out in the tuple and no created member beside it.")
+            return []
+        self.use("related attributes of a cleared attribute stay", LEVEL_A,
+                 f"Related attributes that a member of [{name}] leaves in place are read from the filters of the cell. With "
+                 "several members selected in a slicer and another attribute of the dimension on rows, that can still be another "
+                 "value than in MDX, or nothing: it holds what every single member of the slicer leaves.")
+        tests = list(dict.fromkeys(tests))
+        kept = "\n    ".join(f"VAR Held{i} = {v}" for i, (_, _, v) in enumerate(tests))
+        cols = ", ".join(dict.fromkeys(c for c, *_ in tests))
+        return [f"KEEPFILTERS({kept}\n    RETURN FILTER(ALL({cols}),\n    " + "\n    && ".join(
+            f"(NOT ({seen}) || {c} IN Held{i})" for i, (c, seen, _) in enumerate(tests)) + "))"]
+
+    def typed_date(self, dim, table):
+        """The date column that carries the filter of a date function (DATEADD, DATESYTD) for the whole calendar, when
+        it is a column of its own (the ValueColumn of the date attribute), else None."""
+        date = (self.date_info(table) or {}).get("column")
+        return date if date and any(a.get("table") == table and a.get("value_column") == date
+                                    for a in dim["attributes"].values()) else None
+
+    @staticmethod
+    def whole_calendar(dim, table, cols):
+        """`cols` hold every attribute of the date table. The date column then goes too: after a date function it is the
+        only filter and stands for all of them. With an attribute left out (a fiscal quarter, a week, the month of the
+        year) it still holds that one, which MDX keeps, so it stays."""
+        return all(a["column"] in cols or a["key_column"] in cols
+                   for a in dim["attributes"].values() if a.get("table") == table)
+
+    def note_part_of_calendar(self, what):
+        """Information only (LEVEL_A): the DAX is right without a date function around it."""
+        if self.positional():    # no DATEADD in that mode
+            return
+        self.use("a part of the calendar under a date function", LEVEL_A,
+                 f"{what} does not replace every attribute of the date table. Under a time shift or a period-to-date "
+                 "(DATEADD, DATESYTD) the shifted period is one filter on the date column, which stays: the value is "
+                 "then of the overlap of both periods, blank when they have no common day, also where MDX replaces the "
+                 "shifted month or quarter.")
+
+    def all_drops_period(self, hier, table, cols):
+        """All member of `hier` (`cols` = its columns): does the filter a date function leaves on the typed date column go
+        too? It goes with a year of any calendar, or when nothing of the calendar is left out (a fiscal calendar, a year without a
+        type). Wider than whole_calendar() alone on purpose: a share of the total read a year back is the common case of
+        [All]. The note says when that is too much."""
+        whole = self.whole_calendar(hier.dim, table, cols)
+        if not whole and not any(TIME_UNITS.get((a.get("type") or "").lower(), ("",))[0] == "YEAR"
+                                 for a in hier.dim["attributes"].values() if a.get("table") == table and a["key_column"] in cols):
+            return False
+        if not whole and not self.positional():
+            self.use("All member of one of several calendars", LEVEL_A,
+                     f"The All member of [{hier.hier_name}] does not replace every attribute of the date table. Under a "
+                     "time shift or a period-to-date (DATEADD, DATESYTD) all of them are one filter on the date "
+                     "column, which goes: with an attribute outside the hierarchy shifted or on rows (another "
+                     "calendar, the month of the year), which MDX keeps, the total is too high.")
+        return True
 
     def level_columns(self, hier):
         d_levels = []
@@ -538,6 +771,9 @@ class Translator:
         else:
             return None
         if r.kind == "hier":
+            through = self.user_hierarchy(r)
+            if through:         # on the row of an employee it has another current member than the employee (measured)
+                self.no_tree_key(through, "the current member")
             return r
         return None
 
@@ -550,7 +786,11 @@ class Translator:
             self.use("CurrentMember -> ISINSCOPE ladder", LEVEL_B,
                      "CurrentMember is emulated with ISINSCOPE (option current_member = grouping): it detects the "
                      "level of the grouping columns in the query, not a filter set by a slicer/WHERE clause (MDX "
-                     "CurrentMember also follows the WHERE clause).")
+                     "CurrentMember also follows the WHERE clause)."
+                     + ("" if self.at is None else " In an assignment step a filter on one member counts too: another "
+                        "measure may read the step on another member.")
+                     + (" In a calculation item a filter on one member counts too: a measure under the item may read "
+                        "another member." if self.mode == "calc_item" else ""))
         else:
             self.use("CurrentMember -> ISINSCOPE or single-value filter ladder", LEVEL_B,
                      "CurrentMember is emulated per level, deepest first: the level is current when its column is "
@@ -569,10 +809,13 @@ class Translator:
         """Time navigation in hierarchy order (opt-in, time_shift = positional) instead of date functions."""
         return self.spec.get("time_shift") == "positional"
 
-    def level_cond(self, a):
-        """The level of attribute a is the current member's level (see ladder_conditions)."""
+    def level_cond(self, a, one="column"):
+        """The level of attribute a is the current member's level (see ladder_conditions). A filter on one member
+        counts also with current_member = grouping in an assignment step or a calculation item, because another measure
+        may read it on another member (ParallelPeriod, a tuple), which filters the level and does not group by it.
+        `one` = "key_column": the one member left is told by its key; a date range over two years leaves one "Q1"."""
         col = dc(a["table"], a["column"])
-        if self.grouping_only():
+        if self.grouping_only() and self.at is None and self.mode != "calc_item":
             return f"ISINSCOPE({col})"
         # a tuple member filters the key column: that also selects one member of the level
         key = f" || ISFILTERED({dc(a['table'], a['key_column'])})" \
@@ -583,11 +826,11 @@ class Translator:
             # a date filter (DATEADD, DATESYTD) on the date table removes the period columns' own filters;
             # one period left by that filter is still the current member
             filtered = f"(ISFILTERED({col}){key} || ISFILTERED({dc(dt['table'], dt['column'])}) && ISCROSSFILTERED({col}))"
-        return self.hoist(f"(ISINSCOPE({col}) || ({filtered} && HASONEVALUE({col})))",
-                          "At" + re.sub(r"\W", "", a["column"].title()))
+        return self.hoist(f"(ISINSCOPE({col}) || ({filtered} && HASONEVALUE({dc(a['table'], a[one])})))",
+                          "At" + re.sub(r"\W", "", a[one].title()))
 
-    def coord(self, node):
-        """Translate a tuple member component to a Coord."""
+    def coord(self, node, ref=None):
+        """Translate a tuple member component to a Coord. `ref`: the member it resolves to, when already known."""
         if node.t == "call" and node.a[0] == "ROOT":
             args = node.a[1]
             if len(args) != 1 or args[0].t != "path":
@@ -611,13 +854,17 @@ class Translator:
         if node.t == "call" and node.a[0] == "STRTOMEMBER":
             return self.strtomember_now(node.a[1])
         if node.t == "path":
-            r = self.resolve(node.a[0])
+            r = ref or self.resolve(node.a[0])
             if r.kind == "member":
                 return Coord(self.member_filters(r))
             if r.kind == "hier":
+                self.current_hier(node)     # refuses the hierarchies whose current member is not known
                 return Coord()  # implicit CurrentMember = identity
             if r.kind == "all":
-                return Coord([self.all_filter(Ref("hier", dim=r.dim, hier=r.hier, hier_name=r.hier_name))])
+                if any(a.get("utility") for lv, a in self.level_columns(Ref("hier", dim=r.dim, hier=r.hier))):
+                    raise Unsupported("All member of a utility dimension: a calculation group has no total over its "
+                                      "items")
+                return self.all_coord(Ref("hier", dim=r.dim, hier=r.hier, hier_name=r.hier_name))
             raise Unsupported(f"{r.kind} in a tuple")
         if node.t == "prop":
             base, name, args = node.a
@@ -716,36 +963,177 @@ class Translator:
                  "4-digit calendar year, which the MDX itself assumes (its string is matched against the key).")
         return Coord(flt)
 
-    def all_filter(self, hier):
-        """All member of one hierarchy: remove filters of its levels and of the attributes below them."""
+    def all_coord(self, hier):
+        """All member in a tuple. Measured (all-above-attribute-2026-12-26.txt): when the current member is at the attribute or
+        below it, MDX also drops the attributes above it (the year of a month, the region of a store); on a row of the
+        year or the region alone it does not. Like a member it leaves what the cleared attributes had set beside it."""
         if hier.hier.get("parent_child"):
-            a = _ci(hier.dim["attributes"], hier.hier["attribute"])
-            return f"REMOVEFILTERS({dq(a['table'])})"
-        cols = []
-        table = None
+            return Coord([self.all_filter(hier)])
+        a = self.level_columns(hier)[0][1] if hier.hier.get("attribute_hierarchy") else None
+        held = self.all_held(hier, self.sole)
+        plain = [self.all_filter(hier, note=False), *held]
+        if a is None or not set(self.around_tree(hier.dim, a, a["overwrite"]) if isinstance(a.get("overwrite"), list) else ()) - set(self.all_columns(hier)[1]):
+            return Coord(plain)
+        full = [self.all_filter(hier, above=True), *held]
+        return Coord(choice=(self.at_or_below(hier), full, plain), otherwise=lambda: [self.all_filter(hier), *held])
+
+    def all_held(self, hier, hold):
+        """held_attributes() of the All member. What lies above an attribute hierarchy is never held: with something below the
+        attribute on rows MDX drops it too."""
+        a = self.level_columns(hier)[0][1]
+        table, cols = self.all_columns(hier, bool(hier.hier.get("attribute_hierarchy")) and isinstance(a.get("overwrite"), list))
+        levels = [a for lv, a in self.level_columns(hier)]
+        own = set() if hier.hier.get("attribute_hierarchy") else {
+            a.get(k) for a in levels for k in ("column", "key_column", "sort_column", "other_sort")}
+        below = [c for c in dict.fromkeys(c for a in levels for c in a.get("below") or []) if c not in own]
+        if levels[-1].get("usage") != "Key":
+            below = self.around_tree(hier.dim, levels[-1], below)
+        return self.held(hier.dim, table, below, set(cols), hier.hier_name, hold)
+
+    def all_columns(self, hier, above=False):
+        """(table, columns the All member clears): its levels and the attributes below them, `above`: also those above."""
+        cols, table = [], None
         for lv, a in self.level_columns(hier):
             table = a["table"]
-            cols += [c for c in (a["column"], a["key_column"], a.get("sort_column")) if c] + list(a.get("below") or [])
+            cols += self.around_tree(hier.dim, a, [c for c in (a["column"], a["key_column"], any_sort(a), a.get("copy")) if c]
+                                     + list(a.get("below") or []))
+        first = self.level_columns(hier)[0][1]
+        return table, cols + (self.around_tree(hier.dim, first, first["overwrite"]) if above else [])
+
+    def tree_key(self, hier):
+        """The key attribute of a dimension with a parent-child hierarchy is a level of this attribute or user hierarchy."""
+        return any(a.get("usage") == "Key" and self.around_tree(hier.dim, a, []) for lv, a in self.level_columns(hier))
+
+    def no_tree_key(self, hier, what):
+        """Refuse a coordinate on the key attribute, or on a user hierarchy down to the key, that goes up or across: next to a
+        parent-child hierarchy MD ends at the parent of the row's member or replaces the levels of the user hierarchy, by
+        rules that were measured to differ from every DAX of around_tree() (review of 2026-12-28)."""
+        if self.tree_key(hier):
+            raise Unsupported(f"{what} of [{hier.hier_name}] in a dimension with a parent-child hierarchy: the hierarchy holds the "
+                              "key, and on the row of a member MD goes to its parent or replaces the other levels, which the "
+                              "DAX would not follow (measured, tuple-all-key, tuple-user-*)")
+
+    def user_hierarchy(self, ref):
+        """The user hierarchy a member or a level is addressed through, as a Ref for no_tree_key(); None for the others."""
+        h = getattr(ref, "hier", None)
+        if not h or h.get("attribute_hierarchy") or h.get("parent_child") or \
+                (getattr(ref, "attr", None) or {}).get("usage") == "CalcItem":
+            return None
+        name = next((n for n, x in ref.dim["hierarchies"].items() if x is h), "?")
+        return Ref("hier", dim=ref.dim, hier=h, hier_name=name)
+
+    def at_or_below(self, hier):
+        """The current member of an attribute hierarchy is a member: its own level is current, or one member of it is left by
+        a filter on an attribute below it (a month sets its quarter, a store its region). Not on rows of the key attribute
+        when that one sets attributes of its own (the day of the week, a color), which MDX keeps and the DAX does not."""
+        a = self.level_columns(hier)[0][1]
+        below = [c for c in dict.fromkeys(a.get("below") or []) if c]
+        if a.get("usage") != "Key":
+            below = self.around_tree(hier.dim, a, below)
+        if not below:
+            return self.level_cond(a)
+        test = "ISINSCOPE" if self.grouping_only() and self.at is None and self.mode != "calc_item" else "ISFILTERED"
+        attrs = [x for x in hier.dim["attributes"].values() if x.get("table") == a["table"] and x.get("usage") != "Parent"]
+        key = next((x for x in attrs if x.get("usage") == "Key"), None)
+        keys = {c for c in (key["column"], key["key_column"], any_sort(key)) if c} if key else set()
+        gone = {a["column"], *(a["overwrite"] if isinstance(a.get("overwrite"), list) else ())}
+        alone = key is not None and any(x is not key and x["column"] not in gone and x.get("below")
+                                        and set(x["below"]) <= keys for x in attrs)
+        seen = [f"{test}({dc(a['table'], c)})" for c in below if not (alone and c in keys)]
+        at = self.level_cond(a)
+        if seen:
+            at = f"({at} || (HASONEVALUE({dc(a['table'], a['column'])}) && ({' || '.join(seen)})))"
+        if alone:
+            by = [dc(a["table"], c) for c in dict.fromkeys((key["key_column"], key["column"]))]
+            date = self.typed_date(hier.dim, a["table"])
+            by += [dc(a["table"], date)] if date else []
+            at = f"({at} && NOT ((" + " || ".join(f"ISFILTERED({c})" for c in by) + f") && HASONEVALUE({by[0]})))"
+        return self.hoist(at, "AtOrBelow" + re.sub(r"\W", "", a["column"].title())) if at != self.level_cond(a) else at
+
+    def all_filter(self, hier, above=False, note=True):
+        """All member of one hierarchy: remove filters of its levels and of the attributes below them, with `above` also
+        of the attributes above an attribute hierarchy."""
+        if hier.hier.get("parent_child"):
+            a = _ci(hier.dim["attributes"], hier.hier["attribute"])
+            self.use("All member of a parent-child hierarchy -> REMOVEFILTERS of the member and its levels", LEVEL_A)
+            return "REMOVEFILTERS(" + ", ".join(dc(a["table"], c) for c in a["member_columns"]) + ")"
+        self.no_tree_key(hier, "[All]")
+        table, cols = self.all_columns(hier, above)
+        attrs = [a for a in hier.dim["attributes"].values() if a.get("table") == table and a["key_column"] in cols]
+        date = (self.date_info(table) or {}).get("column")
+        cols += [a["value_column"] for a in attrs if a.get("value_column") and a["value_column"] != date]
+        if self.typed_date(hier.dim, table) and any(a.get("value_column") == date for a in attrs):
+            # a date function (DATEADD, DATESYTD) around the expression leaves one filter, on this column, for the
+            # whole calendar: it goes with the year; below the year it still holds the year, which MDX keeps
+            if self.all_drops_period(hier, table, cols):
+                cols.append(date)
+            elif not self.positional():
+                self.use("All member of a part of the calendar", LEVEL_B,
+                         f"[{hier.hier_name}].[All] clears a part of the calendar only. Under a time shift or a "
+                         "period-to-date (DATEADD, DATESYTD) the shifted period is one filter on the date column, "
+                         "which stays: the value is then of the shifted period also where MDX goes up to the period "
+                         "above it.")
+        if note and not above and hier.hier.get("attribute_hierarchy") and set(
+                self.around_tree(hier.dim, self.level_columns(hier)[0][1], self.level_columns(hier)[0][1].get("overwrite") or [])) - set(cols):
+            # measured (parent-of-attribute-2026-12-25.txt), reproduced for .Parent and by all_coord()
+            self.use("All member of an attribute below others", LEVEL_A,
+                     f"On a row or a slicer of [{hier.hier_name}] or below it, MDX also drops the attributes above it (the "
+                     "year of a month, the region of a store) and shows the total. The DAX keeps them when they are on "
+                     "rows beside it or in a slicer.")
         self.use("All member -> REMOVEFILTERS of the hierarchy", LEVEL_A)
         return "REMOVEFILTERS(" + ", ".join(dc(table, c) for c in dict.fromkeys(cols)) + ")"
 
     def parent_coord(self, hier):
+        self.no_tree_key(hier, ".Parent")
         levels = self.level_columns(hier)
-        ladder = []
+        ladder, kept = [], False
         for cond, i, a in self.ladder_conditions(hier):
             # parent = (i == 0) the All member of this hierarchy, else the member of level i-1
             pa = levels[i - 1][1] if i else None
             cols = []
             for lv, la in levels[i:]:
-                cols += [la["column"], la["key_column"], la.get("sort_column")] + (la.get("below") or [])
+                cols += self.around_tree(hier.dim, la, [la["column"], la["key_column"], any_sort(la), la.get("copy")]
+                                         + (la.get("below") or []))
             cols = [c for c in cols if c]
+            if hier.hier.get("attribute_hierarchy"):
+                # the parent is the All member; measured: pa-quarter, pa-region on rows of months and stores too
+                notes, patterns = list(self.notes), list(self.patterns)
+                silent = not self.all_held(hier, True)
+                self.notes, self.patterns = notes, patterns
+                held = self.all_held(hier, self.sole)
+                if self.sole or silent:         # else blank on those rows, as the note says
+                    cond = self.at_or_below(hier)
+            else:
+                held = []
             if pa:
-                cols += pa.get("below") or []
+                cols += self.around_tree(hier.dim, pa, pa.get("below") or [])
+            else:
+                # measured (parent-of-attribute-2026-12-25.txt): from a month or a store up to the All member MDX also
+                # drops the attributes above it, the year or the region on rows or in a slicer
+                cols += self.around_tree(hier.dim, a, a["overwrite"]) if isinstance(a.get("overwrite"), list) else []
+            date = self.typed_date(hier.dim, a["table"])
+            sets = cols + ([pa["column"], pa["key_column"]] + list(pa.get("overwrite") or []) if pa else [])
+            if date and (self.whole_calendar(hier.dim, a["table"], sets) if pa
+                         else self.all_drops_period(hier, a["table"], sets)):
+                cols.append(date)
+            kept = kept or bool(date) and date not in cols
+            clears = (self.date_info(a["table"]) or {}).get("column") in cols
             cols = [dc(a["table"], c) for c in dict.fromkeys(cols) if not pa or c != pa["column"]]
-            filters = ["REMOVEFILTERS(" + ", ".join(cols) + ")"]
+            filters = ["REMOVEFILTERS(" + ", ".join(cols) + ")", *held]
             if pa:
                 filters.append(f"VALUES({dc(pa['table'], pa['column'])})")
+                if clears and pa["key_column"] != pa["column"]:
+                    # the date column held the year: a name such as "Q1" alone would match every year
+                    filters.append(f"VALUES({dc(pa['table'], pa['key_column'])})")
             ladder.append((cond, filters))
+        if kept and not self.positional():
+            # a hierarchy whose top branch drops the period says so in the note of all_drops_period()
+            self.use("Parent in a part of the calendar under a date function", LEVEL_A,
+                     f"[{hier.hier_name}].CurrentMember.Parent does not replace every attribute of the date table. Under "
+                     "a time shift or a period-to-date (DATEADD, DATESYTD) the shifted period is one filter on the date "
+                     "column. It stays where the parent is a member, or the All member of a hierarchy without the "
+                     "year: the value is then of the shifted member itself, not of its parent, and a share of the "
+                     "parent is 100 %.")
         self.use(".Parent -> REMOVEFILTERS of the current level and below + VALUES of the parent level", LEVEL_B,
                  "MDX .Parent resets the levels below the parent; DAX removes filters from those level columns "
                  "(and from attributes below them in the attribute relationships) and keeps the parent level "
@@ -825,12 +1213,12 @@ class Translator:
         ladder = []
         for cond, i, a in self.ladder_conditions(hier):
             unit, mult = self.time_unit(a)
-            ladder.append((cond, [f"DATEADD({date}, {n * mult}, {unit})"]))
+            ladder.append((self.alone_at(hier, a) if i else cond, [f"DATEADD({date}, {n * mult}, {unit})"]))
         self.use("PrevMember/Lag on time -> DATEADD per level", LEVEL_B,
                  "MDX PrevMember/Lag is positional (previous member of the level); DATEADD shifts dates. Equal for "
                  "complete calendar periods; differs for partial periods at the edges of the date table, for "
                  "levels that are not whole months/quarters/years, and when members are missing.")
-        return Coord(ladder=ladder)
+        return Coord(ladder=ladder, hier=hier)
 
     # -- positional navigation in hierarchy order -------------------------------------------------------
     # MDX orders the members of a user-hierarchy level by their ancestors first, then by the level's own
@@ -885,14 +1273,31 @@ class Translator:
             self.spec["_positions"][(a["table"], name)] = dax
         return dc(a["table"], name)
 
+    def level_filter(self, levels, k, positions, keep, head):
+        """The members of level k that `keep` (a test on their position) leaves, as a filter on the columns of that level
+        and of the levels above it, the way a row of the hierarchy filters them. A measure read there can look the member
+        up or replace it; a filter on the hidden position column would stay out of its sight (measured,
+        positional-keys-2026-12-28.txt). `head`: the lines that define what `keep` uses."""
+        cols = list(dict.fromkeys(dc(a["table"], c) for lv, a in levels[:k + 1] for c in (a["column"], a["key_column"])))
+        picked = ",\n        ".join(f'"@{i}", {c}' for i, c in enumerate(cols))
+        return (f"TREATAS(\n    {head}\n    RETURN SELECTCOLUMNS(FILTER(ALL({', '.join([*cols, *positions])}), {keep}),\n"
+                f"        {picked}), {', '.join(cols)})")
+
+    def moved_to(self, levels, k, P, lines):
+        """level_filter() of the one member whose position the VAR lines return; nothing outside the calendar."""
+        body = "\n        ".join(x for line in lines for x in line.splitlines())
+        return self.level_filter(levels, k, [P], f"{P} = Target", f"VAR Target = (\n        {body})")
+
     def overwrite_filter(self, a, extra=()):
         """REMOVEFILTERS for a tuple that sets a member of attribute a (own, key, sort and related columns)."""
+        dim = self.resolve_dim(a)
         if a.get("usage") == "Key":
-            return f"REMOVEFILTERS({dq(a['table'])})"
-        cols = [a["column"], a["key_column"], a.get("sort_column")] + list(a.get("below") or [])
+            tree = self.around_tree(dim, a, [])
+            return "REMOVEFILTERS(" + (", ".join(dc(a["table"], c) for c in tree) or dq(a["table"])) + ")"
+        cols = [a["column"], a["key_column"], any_sort(a)] + list(a.get("below") or [])
         if isinstance(a.get("overwrite"), list):
             cols += a["overwrite"]
-        refs = [dc(a["table"], c) for c in dict.fromkeys(cols) if c] + list(extra)
+        refs = [dc(a["table"], c) for c in dict.fromkeys(self.around_tree(dim, a, cols)) if c] + list(extra)
         return "REMOVEFILTERS(" + ", ".join(dict.fromkeys(refs)) + ")"
 
     def position_shift(self, hier, n):
@@ -900,6 +1305,7 @@ class Translator:
         order, across parent boundaries (MDX semantics). Lag(0) is the member itself."""
         if n == 0:
             return Coord()
+        self.no_tree_key(hier, "a shifted member")
         levels = self.level_columns(hier)
         ladder = []
         for cond, k, a in self.ladder_conditions(hier):
@@ -907,13 +1313,14 @@ class Translator:
             target = (f"VAR c = SELECTEDVALUE({P})\n"
                       f"VAR t = c + ({n})\n"
                       f"RETURN IF(NOT ISBLANK(c) && t >= 1 && t <= MAXX(ALL({P}), {P}), t)")
-            tgt = "\n    ".join(target.splitlines())
-            ladder.append((cond, [self.overwrite_filter(a, [P]), f"TREATAS({{\n    {tgt}}}, {P})"]))
+            ladder.append((cond, [self.overwrite_filter(a, [P]), self.moved_to(levels, k, P, [target])]))
         self.use("PrevMember/Lag -> member n positions away in hierarchy order", LEVEL_B,
                  "PrevMember/Lag/NextMember take the member n positions away on the same level in hierarchy order "
                  "(position column per level: ancestors' order, then the level's own OrderBy, key as tie-breaker), "
                  "across parent boundaries, like MDX. Unlike DATEADD this needs no marked date table and follows "
-                 "irregular (fiscal) calendars; filters on attributes unrelated to the level stay, as in MDX.")
+                 "irregular (fiscal) calendars; filters on attributes unrelated to the level stay, as in MDX. "
+                 "With an attribute beside the hierarchy on rows (a week under a fiscal year) the current member is read from what the "
+                 "row leaves of the levels, MDX has none there: such rows can differ.")
         return Coord(ladder=ladder)
 
     def default_time_hierarchy(self, want):
@@ -958,6 +1365,7 @@ class Translator:
             hier = Ref("hier", dim=lref.dim, hier=lref.hier, hier_name=lref.hier_name)
             levels = self.level_columns(hier)
             idx = next(i for i, (lv, a) in enumerate(levels) if lv is lref.level)
+        self.no_tree_key(hier, name)
         ladder = []
         PY = self.position_col(hier, levels, idx)
         for cond, k, a in self.ladder_conditions(hier):
@@ -965,19 +1373,18 @@ class Translator:
                 continue
             Pk = self.position_col(hier, levels, k)
             if k == idx:
-                members = f"VALUES({Pk})"
+                members = self.level_filter(levels, k, [Pk], f"{Pk} = ck", f"VAR ck = SELECTEDVALUE({Pk})")
             else:
-                members = (f"VAR cy = SELECTEDVALUE({PY})\n"
-                           f"VAR ck = SELECTEDVALUE({Pk})\n"
-                           f"RETURN SELECTCOLUMNS(FILTER(ALL({PY}, {Pk}),\n"
-                           f"    {PY} = cy && {Pk} <= ck), \"@p\", {Pk})")
-            tgt = "\n    ".join(members.splitlines())
-            ladder.append((cond, [self.overwrite_filter(a, [Pk]), f"TREATAS(\n    {tgt}, {Pk})"]))
+                members = self.level_filter(levels, k, [PY, Pk], f"{PY} = cy && {Pk} <= ck",
+                                            f"VAR cy = SELECTEDVALUE({PY})\n    VAR ck = SELECTEDVALUE({Pk})")
+            ladder.append((cond, [self.overwrite_filter(a, [Pk]), members]))
         gate = " || ".join(self.level_cond(a) for lv, a in levels[idx:])
         self.use("PeriodsToDate -> members up to the current one in hierarchy order", LEVEL_B,
                  "Period-to-date = the members of the current level from the first one under the same ancestor up "
                  "to the current member, in hierarchy order (MDX PeriodsToDate). No fiscal year end and no marked "
-                 "date table needed; follows irregular fiscal calendars. Above the period level the set is empty.")
+                 "date table needed; follows irregular fiscal calendars. Above the period level the set is empty. "
+                 "With an attribute beside the hierarchy on rows (a week under a fiscal year) MDX has no current member "
+                 "there: such rows can differ.")
         return Coord(ladder=ladder, gate=gate)
 
     def parallel_position(self, hier, levels, idx, n, gate):
@@ -986,6 +1393,7 @@ class Translator:
         (children of one parent have consecutive positions)."""
         if n == 0:
             return Coord(gate=gate)
+        self.no_tree_key(hier, "ParallelPeriod")
         ladder = []
         P = [self.position_col(hier, levels, j) if j >= idx else None for j in range(len(levels))]
         T = None
@@ -1002,16 +1410,18 @@ class Translator:
                 lines.append(f"VAR t{j} = IF(NOT ISBLANK(t{j - 1}) && COUNTROWS(kids{j}) > c{j} - first{j}, "
                              f"MINX(kids{j}, {P[j]}) + c{j} - first{j})")
             lines.append(f"RETURN IF(NOT ISBLANK(c{k}), t{k})")
-            tgt = "\n    ".join(lines)
-            ladder.append((cond, [self.overwrite_filter(a, [P[k]]), f"TREATAS({{\n    {tgt}}}, {P[k]})"]))
+            ladder.append((cond, [self.overwrite_filter(a, [P[k]]), self.moved_to(levels, k, P[k], lines)]))
         self.use("ParallelPeriod -> cousin in hierarchy order", LEVEL_B,
                  "ParallelPeriod takes the member with the same relative position at every level under the ancestor "
                  "n positions back, like MDX Cousin(member, Ancestor(member, level).Lag(n)); no marked date table "
                  "needed, follows irregular calendars. Above the ParallelPeriod level the result is empty, as in MDX "
-                 "(ISINSCOPE gate).")
+                 "(ISINSCOPE gate). "
+                 "With an attribute beside the hierarchy on rows (a week under a fiscal year) the current member is read from what the "
+                 "row leaves of the levels, MDX has none there: such rows can differ.")
         return Coord(ladder=ladder, gate=gate)
 
-    def parallel_period(self, args):
+    def parallel_period(self, args, back=None):
+        """`back`: a DAX expression for the number of periods instead of the literal index."""
         if len(args) < 1 or args[0].t != "path":
             raise Unsupported("ParallelPeriod without explicit level")
         lref = self.resolve(args[0].a[0])
@@ -1022,6 +1432,7 @@ class Translator:
             if args[1].t != "num" or not args[1].a[0].isdigit():
                 raise Unsupported("ParallelPeriod with a non-integer-literal index")
             n = int(args[1].a[0])
+        n = back or n
         if len(args) > 2:
             h = self.current_hier(args[2])
             if h is None or args[2].t != "prop" and args[2].t != "path":
@@ -1042,12 +1453,218 @@ class Translator:
                  "the dates in context by n periods (not PARALLELPERIOD, which returns whole periods). Above the "
                  "ParallelPeriod level MDX returns an empty member, reproduced by the ISINSCOPE gate. On February 29 "
                  "MDX has no cousin in a common year and returns empty, DATEADD gives February 28 "
-                 "(measured on Packt Sales).")
-        return Coord([f"DATEADD({self.date_column()}, {-n * mult}, {unit})"], gate=gate)
+                 "(measured on Packt Sales); the same for the 31st where the month a quarter back has 30 days. "
+                 "In a first year without all its quarters or months the position and "
+                 "the date differ too (measured on AW, fiscal quarters of FY 2006).")
+        steps = -n * mult if back is None else f"-{back}" if mult == 1 else f"-{back} * {mult}"
+        return Coord([f"DATEADD({self.date_column()}, {steps}, {unit})"], gate=gate, hier=hier)
+
+    def extra_columns(self, a):
+        """Columns of the model that follow attribute a and are none of its own: the flag of a named set over its members, the
+        hidden level column of a ragged hierarchy. A filter on them is a filter on the attribute."""
+        return [*(a.get("level_columns") or ()), *(self.spec.get("_flags") or {}).get((a["table"], a["key_column"]), ())]
+
+    def hierarchy_columns(self, hier):
+        """The columns that tell the period of a date function along `hier`: its levels, the date and the key of the table (a
+        day in a slicer also when the hierarchy ends above the days)."""
+        levels = [a for lv, a in self.level_columns(hier)]
+        table = levels[0]["table"]
+        key = [x for x in hier.dim["attributes"].values() if x.get("table") == table and x.get("usage") == "Key" and x not in levels]
+        return [*dict.fromkeys([c for a in levels + key for c in (a["column"], a["key_column"], *self.extra_columns(a))]
+                               + [(self.date_info(table) or {}).get("column")])]
+
+    def alone_at(self, hier, a):
+        """level_cond() by the filters of the hierarchy alone. A measure read by another time shift sees one filter on the date
+        column and the attributes that stayed beside it: day 45 of the year leaves one date of the shifted year, whose
+        level is still the year (measured, S Nested)."""
+        levels = [x for lv, x in self.level_columns(hier)]
+        table, at = a["table"], self.level_cond(a)
+        date = (self.date_info(table) or {}).get("column")
+        names = {x["column"] for x in levels}
+        if not date or any(x["table"] != table for x in levels) or not any(
+                x.get("table") == table and x.get("usage") not in ("Key", "Parent") and x["column"] not in names
+                for x in hier.dim["attributes"].values()):
+            return at
+        cols = ", ".join(dc(table, c) for c in self.hierarchy_columns(hier))
+        return self.hoist(f"({at} && CALCULATE(HASONEVALUE({dc(table, a['key_column'])}), ALLEXCEPT({dq(table)}, {cols})))",
+                          "CurrentIs" + re.sub(r"\W", "", a["column"].title()))
+
+    def beside_calendar(self, hier, rest=()):
+        """(condition, period, filters) for a date function that moves along `hier` while attributes beside the hierarchy
+        are filtered (all of them read under REMOVEFILTERS of the date table), None when the date table has none. DATEADD
+        and DATESYTD take the dates in context, so a Monday moves to the same dates a year back, which are Sundays, and leave
+        one filter on the date column, which drops the Monday.
+        MDX moves the member of the hierarchy alone; every attribute that member does not decide stays (measured,
+        shift-date-attribute-2026-12-30.txt):
+          - an attribute of its own (day name, a fiscal week beside the calendar) stays;
+          - one above the current level (month of the year above the month, not above the year) goes with the member;
+          - one below a level and outside the hierarchy (a calendar week) goes, what it had set (week 5 of the year) stays;
+          - on a date nothing stays, the date decides them all.
+        `period(f)`: the dates of f without the attributes beside; `filters`: what stays. `rest`: the other filters of the
+        tuple, an attribute they name is replaced by them."""
+        levels = [a for lv, a in self.level_columns(hier)]
+        table = levels[0]["table"]
+        date = (self.date_info(table) or {}).get("column")
+        if not date or any(a["table"] != table for a in levels):
+            return None
+
+        def own(a):
+            return [c for c in dict.fromkeys((a["column"], a["key_column"], any_sort(a), a.get("value_column"), a.get("copy"),
+                                                 *self.extra_columns(a))) if c]
+
+        def read(attrs):        # a visual filters the sort column together with the column: that one is enough to read
+            return refs(c for a in attrs for c in (a["column"], a["key_column"], *self.extra_columns(a)))
+
+        def above(a):
+            return set(a["overwrite"] if isinstance(a.get("overwrite"), list) else ()) - set(a.get("below") or ())
+
+        def refs(cols):
+            return ", ".join(dc(table, c) for c in dict.fromkeys(cols))
+        attrs = [x for x in hier.dim["attributes"].values() if x.get("table") == table and x.get("usage") != "Parent"]
+        key = next((x for x in attrs if x.get("usage") == "Key"), None)
+        if key is None:
+            return None
+        mine = [*dict.fromkeys([c for a in [*levels, key] for c in own(a)] + [date])]
+        coarse = [a for a in levels if a is not key]
+        others = [x for x in attrs if x is not key and x["column"] not in mine and x["key_column"] not in mine]
+        cleared = [x for x in others if any(x["column"] in (a.get("below") or ()) for a in coarse)]
+        filters, stay = [], []
+        for x in others:
+            goes = tuple(i for i, a in enumerate(coarse) if x["column"] in above(a))
+            if x in cleared or 0 in goes or any(dc(table, c) in f for c in own(x) for f in rest):
+                continue
+            stay.append(x)
+            # one filter per attribute: a table of all of them has a row for every date, which every cell would carry along
+            col, by = dc(table, x["key_column"]), [c for c in cleared if x["column"] in above(c)]
+            kept = f"CALCULATETABLE(VALUES({col}), ALLEXCEPT({dq(table)}, {read([x, *by])}))"
+            if goes:
+                at = " || ".join(self.alone_at(hier, coarse[i]) for i in goes)
+                kept = f"(VAR Kept = {kept}\n    RETURN FILTER(ALL({col}), {at} || {col} IN Kept))"
+            filters.append(self.hoist(kept, "Kept" + re.sub(r"\W", "", x["column"].title())))
+        if not others:
+            return None
+        # a day in a hierarchy that ends above the days: not a period another shift left on the date column, that is several dates
+        on_date = self.alone_at(hier, key) if key in levels else self.hoist(
+            "((" + " || ".join(f"ISFILTERED({dc(table, c)})" for c in dict.fromkeys((key["column"], key["key_column"]))) +
+            f") && CALCULATE(HASONEVALUE({dc(table, key['key_column'])}), "
+            f"ALLEXCEPT({dq(table)}, {refs(self.hierarchy_columns(hier))})))", "CurrentIsDate")
+        beside = self.hoist(f"NOT {on_date} && CALCULATE(COUNTROWS({dq(table)}), REMOVEFILTERS({refs(mine)}))\n"
+                            f"    < CALCULATE(COUNTROWS({dq(table)}), REMOVEFILTERS({dq(table)}))", "FilteredBesideCalendar")
+
+        def named(xs):
+            return ", ".join(f"[{x['column']}]" for x in xs[:6]) + (f" and {len(xs) - 6} more" if len(xs) > 6 else "")
+        text = f"DATEADD and DATESYTD move dates, MDX moves the member of [{hier.hier_name}]."
+        if stay:
+            text += (f" With an attribute beside it on rows or in a slicer ({named(stay)}) the measure takes the period without "
+                     "that attribute and applies the attribute to the shifted period, as MDX does (Mondays of the month a year "
+                     "back, not the dates of this year's Mondays).")
+        if cleared:
+            text += (f" A member of {named(cleared)} on rows without a level of the hierarchy beside it gives blank; MDX derives "
+                     "the period above it and shows a value.")
+        text += (f" A filter on a column added to '{table}' after the conversion (a calculated column in a slicer) does not reach the "
+                 "shifted period: name it in the measure.")
+        self.use("attributes beside the hierarchy stay under a date function", LEVEL_B, text)
+
+        def period(f):
+            alone = f"CALCULATETABLE({f},\n    ALLEXCEPT({dq(table)}, {refs(self.hierarchy_columns(hier))}))"
+            return alone if "NthBack" in f else self.hoist(alone, "MovedPeriod")      # goal_is_empty(): inside its own loop
+        return beside, period, filters
+
+    def moved(self, read, filters, hier, guard=False, empty="BLANK()", wrap=lambda x: x):
+        """CALCULATE(read, filters) with a date function among the filters, also where attributes beside `hier` are filtered.
+        `guard`: `empty` when the period has no dates."""
+        def calc(shift, fs):
+            out = wrap(f"CALCULATE({read}, {', '.join(fs)})")
+            return f"IF(ISEMPTY({shift}), {empty}, {out})" if guard else out
+        shift = next(f for f in filters if f.startswith(DATE_FUNCTIONS))
+        plain = calc(shift, filters)
+        found = self.beside_calendar(hier, [f for f in filters if f is not shift]) if hier is not None else None
+        if found is None:
+            return plain
+        beside, period, kept = found
+        if any(v.get("group") and v.get("name") and mref(v["name"]) == read
+               and (v.get("aggregate") or "").lower() == "distinctcount" for v in self.spec["measures"].values()):
+            self.use("a distinct count under a date function", LEVEL_B,
+                     f"{read} is a distinct count: beside a week or another date attribute on rows the shifted period can be "
+                     "much slower than without it (measured on AW, a year back by month x calendar week: 96 s, 2 s with the "
+                     "plain DATEADD that gave other numbers than MDX).")
+        table = self.level_columns(hier)[0][1]["table"]
+        apart = [f"REMOVEFILTERS({dq(table)})", *(period(f) if f is shift else f for f in filters), *kept]
+        return f"IF({beside},\n    {calc(period(shift), apart)},\n    {plain})"
 
     # -- tuples
+    def plain_stored(self, base):
+        """`base` is a stored measure that only aggregates rows: no assignment writes it and it does not test which
+        columns are filtered (a granularity guard). The filter of held_attributes() marks columns as filtered, so a
+        measure that looks for its current member would take them for one (measured: a share of the parent 100 %)."""
+        return any(v.get("group") and v.get("name") and mref(v["name"]) == base and not v.get("tests_filters")
+                   and (v.get("aggregate") or "").lower() in ("sum", "count", "min", "max", "distinctcount")
+                   and v["name"] not in (self.spec.get("_assigned") or ()) for v in self.spec["measures"].values())
+
+    def only_reads_rows(self, base, seen=()):
+        """`base` is a plain stored measure or a calculated measure whose formula is arithmetic, IIF or CASE over such
+        measures: no member, no tuple, no navigation, so no part of it looks for a current member."""
+        if self.plain_stored(base):
+            return True
+        m = next((v for v in self.spec["measures"].values() if v.get("name") and mref(v["name"]) == base), None)
+        if m is None or m.get("group") or m.get("tests_filters") or m["name"] in seen \
+                or m["name"] in (self.spec.get("_assigned") or ()):
+            return False
+        text = (self.spec.get("_calc_mdx") or {}).get(m["name"])
+        if not text:
+            return False
+
+        def plain(n):
+            if isinstance(n, (list, tuple)):
+                return all(map(plain, n))
+            if not isinstance(n, Node):
+                return True             # an operator, a function name, an omitted ELSE
+            if n.t == "path":
+                r = self.resolve(n.a[0])
+                return r.kind == "measure" and bool(r.m.get("name")) \
+                    and self.only_reads_rows(mref(r.m["name"]), (*seen, m["name"]))
+            if n.t == "call":
+                return n.a[0] in ROW_FUNCTIONS and plain(n.a[1])
+            return n.t in ("num", "str", "null", "bool", "paren", "bin", "un", "case") and plain(n.a)
+        used = list(self.measures_used), dict(self.roles_used)
+        try:
+            return plain(parse(text))
+        except Unsupported:
+            return False
+        finally:                        # a question about the measure, not a reference of this expression
+            self.measures_used, self.roles_used = used
+
+    def blank_without_rows(self, base, seen=()):
+        """`base` (a measure only_reads_rows() accepts) is blank when no row is left: a stored measure, a sum or difference
+        of such measures, a product or quotient of one."""
+        if self.plain_stored(base):
+            return True
+        m = next((v for v in self.spec["measures"].values() if v.get("name") and mref(v["name"]) == base), {})
+        text = (self.spec.get("_calc_mdx") or {}).get(m.get("name"))
+        if not text or m["name"] in seen:
+            return False
+
+        def blank(n):
+            if n.t == "path":
+                known = _ci(self.spec["measures"], n.a[0][-1][1]) or {}
+                return bool(known.get("name")) and self.blank_without_rows(mref(known["name"]), (*seen, m["name"]))
+            if n.t == "bin":
+                op, left, right = n.a
+                return {"+": blank(left) and blank(right), "-": blank(left) and blank(right),
+                        "*": blank(left) or blank(right), "/": blank(left)}.get(op, False)
+            return n.t == "null" or n.t == "paren" and blank(n.a[0]) or n.t == "un" and n.a[0] in "+-" and blank(n.a[1])
+        return blank(parse(text))
+
+    def coordinate_table(self, node):
+        """Table of the dimension a tuple component moves on; None when unknown."""
+        while node.t in ("prop", "paren") and hasattr(node.a[0], "t"):
+            node = node.a[0]
+        if node.t != "path" or len(node.a[0]) < 2:
+            return None
+        return tuple(self.dim(node.a[0][0][1]).get("tables") or ()) or None
+
     def tuple_value(self, items):
-        measures, coords = [], []
+        measures, coords, others = [], [], []
         for it in items:
             if it.t == "path":
                 r = self.resolve(it.a[0])
@@ -1061,11 +1678,48 @@ class Translator:
             if it.t == "call" and it.a[0] == "KPIVALUE":
                 measures.append(self.kpi_ref(it, "value"))
                 continue
-            coords.append(self.coord(it))
+            others.append(it)
         if len(measures) > 1:
             raise Unsupported("tuple with more than one measure")
-        base = measures[0] if measures else self.current_measure()
+        base = measures[0] if measures or not others else None
+        tables = [self.coordinate_table(it) for it in others]
+        items = set()       # tables of the dimensions with created members or a calculation group
+        for k, e in (self.spec.get("calc_items") or {}).items():
+            items |= {e["table"], *((_ci(self.spec["dimensions"], k.split("|")[0]) or {}).get("tables") or [])}
+        plain = base is not None and self.mode != "custom_member" and self.only_reads_rows(base) and None not in tables \
+            and not any(items & set(t) for t in tables)     # a created member may look for the current member too
+        refs = [self.resolve(it.a[0]) if it.t == "path" and len(it.a[0]) > 1 else None for it in others] if plain else []
+        for i, (it, t) in enumerate(zip(others, tables)):
+            group = [r for r, u in zip(refs, tables) if u == t]
+            # only members written out: what PrevMember, a parent or [All] leaves behind is not known here
+            if group and all(r is not None and r.kind == "member" and not r.pc for r in group):
+                self.group = group
+            self.sole = plain and len(group) == 1
+            try:
+                coords.append(self.coord(it, refs[i] if self.group else None))
+            finally:
+                self.group, self.sole = None, False
+        base = base or self.current_measure()
         return self.apply_coords(base, coords)
+
+    def only_sums_rows(self, base, filters, shift):
+        """`base` is a stored measure of a measure group with the date dimension, no assignment writes it and no filter
+        picks a created member (a calculation item): without dates in the filter it is blank by itself."""
+        groups = [e["table"] for e in (self.spec.get("calc_items") or {}).values()]
+        if any(dq(t) + "[" in f for t in groups for f in filters):
+            return False
+        return any(v.get("group") and v.get("name") and mref(v["name"]) == base and self.has_dates(v, shift)
+                   and v["name"] not in (self.spec.get("_assigned") or ()) for v in self.spec["measures"].values())
+
+    def has_dates(self, measure, shift):
+        """The measure group has a dimension on the table of the shifted period (not known: yes)."""
+        names = measure.get("dimensions")
+        if names is None:
+            return True
+        date = re.search(r"'(?:[^']|'')+'\[(?:[^\]]|\]\])+\]\)$", shift).group() if shift.startswith(MOVED) \
+            else self.date_column()
+        return any(date.startswith(dq(t) + "[") for n in names
+                   for t in (_ci(self.spec["dimensions"], n) or {}).get("tables") or [])
 
     def current_measure(self):
         if self.mode == "calc_item":
@@ -1079,7 +1733,11 @@ class Translator:
                           "cell, which a DAX measure / KPI expression does not have (only calculation items do)")
 
     def apply_coords(self, base, coords):
-        static, ladder, gates = [], None, []
+        static, ladder, gates, choices = [], None, [], [c for c in coords if c.choice]
+        hier = next((c.hier for c in coords if c.hier is not None), None)
+        for c in choices[2:]:       # every choice doubles the branches: past two the rest say it in a note
+            static += c.otherwise()
+        choices = [c.choice for c in choices[:2]]
         for c in coords:
             static += c.filters
             if c.gate:
@@ -1092,24 +1750,54 @@ class Translator:
         def calc(filters):
             if not filters:
                 return base
-            out = f"CALCULATE({base}, {', '.join(filters)})"
-            shifts = [f for f in filters if f.startswith("DATEADD(")]
-            if shifts and self.mode == "calc_item":
-                # MDX: a member outside the calendar is an empty cell; DAX would evaluate the measure on an empty
-                # date filter (a calculated measure can return a value there)
-                out = f"IF(ISEMPTY({shifts[0]}), BLANK(), {out})"
+            read = base
+            if (any(f.startswith(HELD) for f in filters) or self.member_beside_tree(base, filters)) and \
+                    not self.blank_without_rows(base):
+                # MDX: no member of a dimension is left, an empty cell; a formula such as 1 - a / b has a value over no
+                # rows (measured)
+                tables = dict.fromkeys(re.findall(r"('(?:[^']|'')+')\[", " ".join(filters)))
+                read = f"IF(NOT ({' || '.join(f'ISEMPTY({t})' for t in tables)}), {base})" if len(tables) > 1 else \
+                    f"IF(NOT ISEMPTY({next(iter(tables))}), {base})"
+            out = f"CALCULATE({read}, {', '.join(filters)})"
+            shifts = [f for f in filters if f.startswith(("DATEADD(", MOVED))]
+            # MDX: a member outside the calendar is an empty cell; DAX would evaluate the measure on an empty
+            # date filter (a calculated or assigned measure can return a value there: a constant, another year)
+            guard = bool(shifts) and (self.mode == "calc_item" or (self.mode == "measure" or self.at is not None)
+                                      and not self.only_sums_rows(base, filters, shifts[0]))
+            if any(f.startswith(DATE_FUNCTIONS) for f in filters):
+                return self.moved(read, filters, hier, guard)
+            if guard:       # the member is a formula of several lines: written once
+                rest = ", ".join("Shifted" if f is shifts[0] else f for f in filters)
+                out = (f"(VAR Shifted = {shifts[0]}\nRETURN IF(ISEMPTY(Shifted), BLANK(), "
+                       f"CALCULATE({read}, {rest})))")
             return out
 
-        if ladder is None:
-            out = calc(static)
-        else:
-            branches = ",\n    ".join(f"{cond}, {calc(static + f)}" for cond, f in ladder)
-            out = f"SWITCH(TRUE(),\n    {branches},\n    BLANK())"
+        def choose(filters, left):
+            if left:
+                cond, yes, no = left[0]
+                return f"IF({cond},\n    {choose(filters + yes, left[1:])},\n    {choose(filters + no, left[1:])})"
+            if ladder is None:
+                return calc(filters)
+            branches = ",\n    ".join(f"{cond}, {calc(filters + f)}" for cond, f in ladder)
+            return f"SWITCH(TRUE(),\n    {branches},\n    BLANK())"
+
+        out = choose(static, choices)
         if gates:
             out = f"IF({' && '.join('(' + g + ')' for g in gates)}, {out})"
         if out == base:
             return out
         return self.hoist(out)
+
+    def member_beside_tree(self, base, filters):
+        """A member of a dimension with a parent-child hierarchy leaves the attributes of the row, so there may be nothing
+        left of the dimension: an empty cell in MD, whatever the measure is assigned (measured, read-member-title). A stored
+        measure no assignment writes is blank there by itself."""
+        if any(v.get("group") and v.get("name") and mref(v["name"]) == base and v["name"] not in (self.spec.get("_assigned") or ())
+               for v in self.spec["measures"].values()):
+            return False
+        trees = {dq(a["table"]) + "[" for d in self.spec["dimensions"].values() for a in d["attributes"].values()
+                 if a.get("member_columns")}
+        return any(t in f and not f.startswith("REMOVEFILTERS(") for f in filters for t in trees)
 
     def inline(self, s):
         """Resolve hoisting markers in place (for expressions evaluated inside iterators)."""
@@ -1162,6 +1850,8 @@ class Translator:
         if hier is None or right.t != "path":
             raise Unsupported("IS with unsupported operands")
         r = self.resolve(right.a[0])
+        if r.kind == "all":
+            raise Unsupported("CurrentMember IS the All member (not measured)")
         if r.kind != "member" or r.pc:
             raise Unsupported("IS against a non-member")
         a = r.attr
@@ -1266,14 +1956,13 @@ class Translator:
             f = f"DATESMTD({date})"
         self.use("PeriodsToDate -> DATESYTD/QTD/MTD", LEVEL_B,
                  "Period-to-date over the marked date column: DATESYTD/QTD/MTD end at the last date in the filter "
-                 "context, MDX ends at the current member. Equal for complete periods. A filter on the marked date "
-                 "table also removes other filters on that table (e.g. Day Name), where MDX keeps unrelated "
-                 "attributes. Above the period level (e.g. the grand total) MDX returns empty; a measure reproduces "
-                 "it with the ISINSCOPE gate, elsewhere DATESYTD gives the period-to-date of the last period in "
+                 "context, MDX ends at the current member. Equal for complete periods. Above the period level (e.g. "
+                 "the grand total) MDX returns empty; a measure reproduces it with the ISINSCOPE gate, elsewhere DATESYTD gives the period-to-date of the last period in "
                  "context. Periods follow the calendar of the date column "
-                 "(and --fiscal-year-end); a cube whose period attributes disagree with the dates (irregular or "
+                 "(and --fiscal-year-end). A filter on a column added to the date table after the conversion does not reach "
+                 "the period-to-date. A cube whose period attributes disagree with the dates (irregular or "
                  "mislabelled fiscal periods) gives other numbers - use --time-shift positional there.")
-        if self.mode == "measure" and not self.spec.get("_ptd_iterate"):
+        if (self.mode == "measure" or self.at is not None) and not self.spec.get("_ptd_iterate"):
             # the period-to-date of a member above the period level is empty in MDX, also when the query only slices
             # attributes outside the hierarchy; DATESYTD would answer with the last period in context
             if name == "PERIODSTODATE":
@@ -1284,12 +1973,25 @@ class Translator:
                 gh = self.current_hier(args[0]) if args else self.default_time_hierarchy(want)
                 levels = self.level_columns(gh) if gh is not None else []
                 pidx = next((i for i, (lv, a) in enumerate(levels) if (a.get("type") or "").lower() == want), None)
-            if pidx is not None:
+            if pidx is not None and (self.at is None or self.above_period(levels, pidx)):
                 self.use("period-to-date only on the period level and below", LEVEL_B,
                          "The ISINSCOPE gate needs one member of the level: a slicer with two months or two years "
-                         "returns BLANK, as there is no single current member.")
-                return Coord([f], gate=" || ".join(self.level_cond(a) for lv, a in levels[pidx:]))
+                         "returns BLANK, as there is no single current member."
+                         + ("" if self.at is None else " This assignment step has the gate too."))
+                # another measure may read the step on one period or a shifted one: a filter, no grouping (measured)
+                return Coord([f], gate=" || ".join(self.level_cond(a) for lv, a in levels[pidx:]),
+                             hier=self.ptd_levels(node)[0])
         return f
+
+    def above_period(self, levels, pidx):
+        """An assignment step may run on a cell above the period level: its subcube does not iterate the members of a
+        level from the period down. A grain on an attribute beside or above the period (weekday, a fiscal year) has no
+        current period in MD (measured). One below the period that is no level of the hierarchy (the day under a
+        year-month hierarchy) decides the period through its relationships: no gate, as before (not measured)."""
+        below = levels[pidx][1].get("below") or []
+        dates = [p.a for p in self.at.parts.values() if p.kind in ("level", "members") and p.a.get("is_aggregatable", True)
+                 and p.a["table"] == levels[pidx][1]["table"]]
+        return not any(a["column"] in below or any(a is la for lv, la in levels[pidx:]) for a in dates)
 
     def ptd_of_parallel(self, name, pargs):
         """YTD/QTD/MTD(ParallelPeriod(level, n, CurrentMember)) -> DATESYTD/QTD/MTD(DATEADD(date, -n units)).
@@ -1318,7 +2020,7 @@ class Translator:
         self.use("YTD(ParallelPeriod) -> DATESYTD(DATEADD)", LEVEL_B,
                  "The period-to-date of the parallel member (same position one period back) is the period-to-date "
                  "that ends at the shifted dates; equal for complete calendar periods, as for DATEADD in general.")
-        return Coord([f"{fn}({shift.filters[0]})"], gate=gate)
+        return Coord([f"{fn}({shift.filters[0]})"], gate=gate, hier=hier)
 
     # -- main dispatch
     def value(self, node):
@@ -1339,7 +2041,7 @@ class Translator:
                 if self.mode == "row":
                     raise Unsupported("measure inside a row-level (dimension) condition")
                 return mref(r.m['name'])
-            if r.kind == "member":  # a member used as a value = (member, current measure)
+            if r.kind in ("member", "all"):  # a member used as a value = (member, current measure)
                 return self.tuple_value([node])
             raise Unsupported(f"{r.kind} used as a value")
         if t == "tuple":
@@ -1348,7 +2050,7 @@ class Translator:
             op, x = node.a
             if op == "NOT":
                 return f"NOT ({self.value(x)})"
-            return op + self.value(x)
+            return mdx.signed(op, self.value(x))
         if t == "bin":
             return self.binary(*node.a)
         if t == "is":
@@ -1384,7 +2086,10 @@ class Translator:
         if op == "*":
             self.use("multiplication", LEVEL_A,
                      "Empty cells: MDX treats an empty operand as 0 when the other operand is not empty "
-                     "(empty * 5 = 0); DAX BLANK() * 5 = BLANK(). Values agree, display of zero vs blank differs.")
+                     "(empty * 5 = 0); DAX BLANK() * 5 = BLANK(). Values agree, display of zero vs blank differs."
+                     if self.own_goal is None else
+                     "Empty cells: a number times an empty value is empty in MDX (measured for this goal) and BLANK() in DAX. The "
+                     "goal rests on it: it is empty where the value a year back is.")
         if op == "/":
             num = lv if re.fullmatch(r"[\d.]+", lv) else f"CONVERT({lv}, DOUBLE)"
             return f"{num} / {rv}"
@@ -1434,7 +2139,10 @@ class Translator:
         if name in arity and not arity[name][0] <= len(args) <= arity[name][1]:
             raise Unsupported(f"{name}() with {len(args)} arguments")
         if name == "ISEMPTY":
-            return f"ISBLANK({self.value(args[0])})"
+            arg = args[0]
+            while self.mode != "measure" and arg.t == "paren":      # `IsEmpty((ParallelPeriod(...)))` is the same guard
+                arg = arg.a[0]
+            return self.member_is_missing(arg) or f"ISBLANK({self.value(args[0])})"
         if name == "DIVIDE":
             if len(args) not in (2, 3):
                 raise Unsupported(f"Divide() with {len(args)} arguments")
@@ -1464,6 +2172,183 @@ class Translator:
             return self.tuple_value([Node("call", name, args)])
         raise Unsupported(f"function {name}")
 
+    @staticmethod
+    def is_always_number(node):
+        """Every branch of the expression is a number, so its cell is never empty."""
+        n = Translator.is_always_number
+        if node.t == "num":
+            return True
+        if node.t == "paren":
+            return n(node.a[0])
+        if node.t == "un":
+            return node.a[0] in ("-", "+") and n(node.a[1])
+        if node.t == "case":
+            return node.a[2] is not None and n(node.a[2]) and all(n(r) for _, r in node.a[1])
+        return node.t == "call" and node.a[0] == "IIF" and len(node.a[1]) == 3 and all(map(n, node.a[1][1:]))
+
+    def goal_shape(self, tree):
+        """(measure, ParallelPeriod node) when the whole expression is a goal of the KPI templates, `IsEmpty(P) ? S : k * (S, P)`: P goes
+        one year back on the current member, S is a plain sum no assignment writes, k a number other than 0. None: another
+        shape, which stays refused."""
+        def bare(n):
+            while n.t == "paren":
+                n = n.a[0]
+            return n
+        tree = bare(tree)
+        if tree.t == "case" and tree.a[0] is None and len(tree.a[1]) == 1 and tree.a[2] is not None:
+            (cond, first), other = tree.a[1][0], tree.a[2]
+        elif tree.t == "call" and tree.a[0] == "IIF" and len(tree.a[1]) == 3:
+            cond, first, other = tree.a[1]
+        else:
+            return None
+        cond, first, other = bare(cond), bare(first), bare(other)
+        if cond.t != "call" or cond.a[0] != "ISEMPTY" or len(cond.a[1]) != 1 or first.t != "path":
+            return None
+        back = cond.a[1][0]
+        if back.t != "call" or back.a[0] != "PARALLELPERIOD" or len(back.a[1]) != 3 or back.a[1][1].t != "num" \
+                or back.a[1][1].a[0] != "1":
+            return None
+        if other.t == "bin" and other.a[0] == "*":
+            sides = [bare(x) for x in other.a[1:]]
+            factor = next((x for x in sides if x.t == "num" and float(x.a[0])), None)
+            if factor is None:
+                return None
+            other = sides[1] if factor is sides[0] else sides[0]
+        if other.t != "tuple" or len(other.a[0]) != 2:
+            return None
+        shifted = [x for x in other.a[0] if repr(x).lower() == repr(back).lower()]
+        read = [x for x in other.a[0] if repr(x).lower() == repr(first).lower()]
+        if len(shifted) != 1 or len(read) != 1:
+            return None
+        used = list(self.measures_used), dict(self.roles_used)
+        try:
+            r, level = self.resolve(first.a[0]), self.resolve(back.a[1][0].a[0]) if back.a[1][0].t == "path" else None
+        except Unsupported:
+            return None             # the translation of the expression gives the reason
+        finally:
+            self.measures_used, self.roles_used = used
+        if r.kind != "measure" or level is None or level.kind != "level":
+            return None
+        writes = self.spec.get("_script_writes")
+        if writes and writes(next(k for k, v in self.spec["measures"].items() if v is r.m)):
+            raise Unsupported(f"goal that asks for itself a year back over [{r.m['name']}]: the script assigns cells of that measure, "
+                              "or of measures it does not name; which years are empty then depends on the assigned cells")
+        base = mref(r.m["name"])
+        a = _ci(level.dim["attributes"], level.level["attribute"]) or {}
+        if TIME_UNITS.get((a.get("type") or "").lower()) != ("YEAR", 1) or not self.plain_stored(base) \
+                or (r.m.get("aggregate") or "").lower() != "sum":
+            return None
+        return base, back
+
+    def goal_is_empty(self, base, back, several):
+        """IsEmpty(P) in the goal G = `IsEmpty(P) ? S : k * (S, P)`, where it asks for G itself a year back: G(y) is S(y) when G(y-1) is
+        empty, else k * S(y-1). So G(y) is empty when S(y) is empty (after an empty goal) or when S(y-1) is (after another one),
+        and G(y-1) follows from the years before it. "G is empty where S is" holds only without a gap in the data: after sales,
+        a year without, sales again the goal of the third year is empty (measured, kpi-goal-2026-12-29.txt).
+        DAX has no recursion. Two years in a row that both have data, or both have none, settle the goal of the later one,
+        and so does the end of the calendar; each year with data between that one and y-1 turns the answer around."""
+        c = self.parallel_period(back.a[1], back="NthBack")
+
+        def state(filters):
+            shift = next(f for f in filters if f.startswith(("DATEADD(", MOVED)))
+            rest = ", ".join("Shifted" if f is shift else f for f in filters)
+            if shift.startswith(MOVED):
+                return (f"(VAR Shifted = {shift}\nRETURN IF(ISEMPTY(Shifted), -1, "
+                        f"IF(ISBLANK(CALCULATE({base}, {rest})), 0, 1)))")
+            return self.moved(base, [shift], c.hier, True, "-1", lambda x: f"IF(ISBLANK({x}), 0, 1)")
+        if c.ladder:
+            now = "SWITCH(TRUE(),\n    " + ",\n    ".join(f"{cond}, {state(f)}" for cond, f in c.ladder) + ",\n    -1)"
+            level = self.resolve(back.a[1][0].a[0])
+            hier = Ref("hier", dim=level.dim, hier=level.hier, hier_name=level.hier_name)
+            levels = self.level_columns(hier)
+            P = self.position_col(hier, levels, next(i for i, (lv, a) in enumerate(levels) if lv is level.level))
+            years = f"MAXX(ALL({P}), {P})"
+        else:
+            now = state(c.filters)
+            date = self.date_column()
+            years = f"YEAR(MAXX(ALL({date}), {date})) - YEAR(MINX(ALL({date}), {date})) + 1"
+        self.use("goal that asks for itself a year back -> the years before it", LEVEL_B,
+                 "IsEmpty(ParallelPeriod(...)) names no measure, so MDX asks for the goal itself a year back, and that goal for the "
+                 "one before it. The measure looks at the data of all years back to the start of the calendar: with "
+                 "data in every year the goal is the shifted value, in the first year with data the value of that year; "
+                 "after a year without data the goal of the next year can be empty although both have a value, as in MDX. "
+                 "It reads the measure once per year of the calendar and cell."
+                 + ("" if self.positional() else " The years back are found by dates (--time-shift dateadd), in MDX by the position of the "
+                    "member. Where a year of the hierarchy does not hold the same dates every time (years that start on another "
+                    "day or have another length, a first or last year with a part of its days), the value a year back differs, and "
+                    "so can the answer whether a year has data, which then gives the other branch of the goal. "
+                    "--time-shift positional follows the hierarchy."))
+        now = now.replace("\n", "\n        ")
+        look = (f"VAR YearsBack = ADDCOLUMNS(GENERATESERIES(1, {years}), \"@Data\",\n"      # 1 data, 0 none, -1 no such period
+                f"        VAR NthBack = [Value]\n        RETURN {now})\n"
+                "    VAR Settled = MINX(FILTER(YearsBack, VAR NthBack = [Value] VAR HasData = [@Data]\n"
+                "        RETURN HasData = -1 || HasData = MAXX(FILTER(YearsBack, [Value] = NthBack + 1), [@Data])), [Value])\n"
+                "    VAR EmptyThen = MAXX(FILTER(YearsBack, [Value] = Settled), [@Data]) < 1\n"
+                "    VAR Turns = COUNTROWS(FILTER(YearsBack, [Value] < Settled && [@Data] = 1))\n"
+                "    RETURN EmptyThen <> (MOD(Turns, 2) = 1)")
+        return self.hoist(f"IF({c.gate},\n    {look},\n    {several})", "NoGoalYearBack")
+
+    def member_is_missing(self, node):
+        """IsEmpty(<shifted member>) without a measure, the guard of the KPI trend templates: `IsEmpty(ParallelPeriod(level, 1,
+        CurrentMember))`. The measure of the cell is the expression itself, so MDX asks for its own value in that period. An
+        expression that is a number in every branch is empty only where the member does not exist: above the level or before the
+        first period, not in a period without data. A goal such as `... Then [Sales] Else 1.1 * ([Sales], <last year>)` is empty
+        without data, its guard follows itself back through the years: goal_is_empty() for the shape of the KPI templates, any
+        other one is refused (measured, kpi-trend-2026-12-28.txt). None: another shape."""
+        moved = node.t == "call" and node.a[0] == "PARALLELPERIOD" or node.t == "prop" and node.a[1] in (
+            "PREVMEMBER", "NEXTMEMBER", "LAG", "LEAD")
+        if not moved:
+            member = node.t == "prop" and node.a[1] in ("PARENT", "FIRSTCHILD", "LASTCHILD", "FIRSTSIBLING", "LASTSIBLING") \
+                or node.t == "call" and node.a[0] in ("COUSIN", "ANCESTOR", "OPENINGPERIOD", "CLOSINGPERIOD")
+            if member and self.mode != "measure":
+                raise Unsupported("IsEmpty() of a member without a measure in an assignment or a calculation item: MDX asks "
+                                  "for the value of the assigned cell itself at that member, not converted")
+            return None
+        if self.mode != "measure":
+            # in an assignment MD asks for the value of the assigned cell itself: in an item with one plain statement
+            # that is a number wherever the period exists, any other shape differs (measured, tg-item-*)
+            if not (self.mode == "calc_item" and self.spec.get("_own_item") and self.always_number):
+                raise Unsupported("IsEmpty() of a shifted member without a measure in an assignment or a calculation item: "
+                                  "MDX asks for the value of the assigned cell itself in that period. Converted only for an "
+                                  "item with one statement, no restriction of the date table and a number in every branch")
+        elif self.spec.get("_calc_member") == "assigned" or self.spec.get("_own_scoped"):
+            raise Unsupported("IsEmpty() of a shifted member without a measure in a measure whose cells the script or a hint "
+                              "sets (SCOPE, FREEZE, NON_EMPTY_BEHAVIOR): MDX asks for the value of the cell in that period, "
+                              "not for the formula's")
+        elif self.at is not None or not self.always_number and self.own_goal is None:
+            return None
+        hier = self.current_hier(node.a[1][2] if node.t == "call" and len(node.a[1]) > 2 else node.a[0]) if node.t == "prop" or \
+            len(node.a[1]) > 2 else None
+        if hier is None:
+            return None
+        levels = [a for lv, a in self.level_columns(hier)]
+        if hier.hier.get("attribute_hierarchy") and levels[0].get("below"):
+            # a quarter of 2006 on rows beside the year 2005: no such cell, empty whatever the branches say (measured)
+            raise Unsupported(f"IsEmpty() of a shifted member of the attribute hierarchy [{hier.hier_name}]: with an attribute below "
+                              "it on rows the cell does not exist in MDX")
+        c = self.coord(node)
+        several = " || ".join(f"({' || '.join(f'ISFILTERED({dc(a["table"], x)})' for x in dict.fromkeys((a['column'], a['key_column'])))})"
+                              f" && NOT HASONEVALUE({dc(a['table'], a['column'])})" for a in levels)
+        missing = f"NOT ({several})"        # no period is current: none is selected, or several, and those exist
+        if self.own_goal is not None:
+            return self.goal_is_empty(*self.own_goal, missing)
+
+        def lost(filters):
+            shift = next((f for f in filters if f.startswith(("DATEADD(", MOVED))), None)
+            if shift is None:
+                raise Unsupported("IsEmpty() of a member that is not a shifted period")
+            return f"ISEMPTY({shift})"
+        if c.ladder:
+            out = "SWITCH(TRUE(),\n    " + ",\n    ".join(f"{cond}, {lost(f)}" for cond, f in c.ladder) + f",\n    {missing})"
+        else:
+            out = lost(c.filters)
+        self.use("IsEmpty(<shifted member>) -> the period is outside the calendar", LEVEL_B,
+                 "IsEmpty() of a member without a measure asks for the value of this expression itself in that period. It is a "
+                 "number wherever the period exists, also without data. The first period of the date table is taken for the "
+                 "first member; a level above the shift counts as missing, as in MDX. With several periods selected in a slicer it "
+                 "is not missing, but a branch that reads the shifted period can be empty in MDX and a number here.")
+        return f"IF({c.gate}, {out}, {missing})" if c.gate else out
+
     def kpi_ref(self, node, part):
         args = node.a[1]
         if not args or args[0].t != "str":
@@ -1484,7 +2369,7 @@ class Translator:
             if kind == "all":
                 return a, "not_in", minus
             if kind == "in":
-                return a, "in", [v for v in vals if v not in minus]
+                return a, "in", [v for v in dict.fromkeys(vals) if v not in minus]     # Except() drops duplicates
             return a, "not_in", vals + minus
         if node.t == "prop" and node.a[1] in ("MEMBERS", "CHILDREN") and node.a[0].t == "path" and node.a[1] == "MEMBERS":
             r = self.resolve(node.a[0].a[0])
@@ -1512,64 +2397,178 @@ class Translator:
         if len(args) < 2:
             raise Unsupported(f"{name}() over members without a measure")
         m = self.inline(self.value(args[1]))
-        mm = re.fullmatch(r"\[(.+)\]", m)
-        spec_m = next((v for v in self.spec["measures"].values() if mm and v["name"] == mm.group(1)), None)
-        if (spec_m or {}).get("aggregate", "").lower() not in ("sum", "count"):
+        uneven = self.uneven_in(m, self.resolve_dim(a), a)
+        if uneven:
+            raise Unsupported(f"{name}() over members of " + ", ".join(mref(n) for n in uneven) + ": the "
+                              "script gives it values that do not add up, MD adds the members one by one")
+        ref = mref_name(m)
+        spec_m = next((v for v in self.spec["measures"].values() if ref and v["name"] == ref), None)
+        if ((spec_m or {}).get("aggregate") or "").lower() not in ("sum", "count"):   # None: a calculated measure
             raise Unsupported(f"{name}() over members of a measure that is not Sum/Count (needs iteration)")
         col = dc(a["table"], a["key_column"])
-        flts = [self.overwrite_filter(a)]
-        values = ", ".join(lit(v, a.get("key_numeric")) for v in vals)
+        ref = self.set_member(args[0], a)
+        through = self.user_hierarchy(ref)
+        if through:
+            self.no_tree_key(through, f"{name}() over members")
+        self.group = [ref] if self.plain_stored(m) else None
+        try:
+            flts = [self.overwrite_filter(a, [dc(a["table"], c) for c in self.beside(ref)] if self.group else [])]
+            held = self.held_attributes(ref)
+        finally:
+            self.group = None
+        values = list(dict.fromkeys(lit(v, a.get("key_numeric")) for v in vals))
+        again = [v for v in values if [lit(x, a.get("key_numeric")) for x in vals].count(v) > 1] if kind == "in" else []
         if kind == "in":
-            flts.append(f"{col} IN {{{values}}}")
+            flts.append(f"{col} IN {{{', '.join(values)}}}")
         elif kind == "not_in":
-            flts.append(f"NOT {col} IN {{{values}}}")
+            flts.append(f"NOT {col} IN {{{', '.join(values)}}}")
         self.use("Sum over members -> CALCULATE with the attribute overwritten", LEVEL_B,
                  "Sum/Aggregate over members of one attribute = the measure with that attribute and its related "
                  "attributes set to the members (filters on them are replaced, like the MDX member overwrite). Equal "
                  "for Sum/Count measures.")
-        return f"CALCULATE({m}, {', '.join(flts)})"
+        if not again:
+            return f"CALCULATE({m}, {', '.join(flts + held)})"
+        # MD adds a member as often as the set names it, Aggregate() too (measured): one more term per repetition
+        self.use("Sum over a set that names a member more than once", LEVEL_A)
+        times = [lit(v, a.get("key_numeric")) for v in vals]
+        terms = []
+        for n in range(1, max(map(times.count, again)) + 1):
+            flts[-1] = f"{col} IN {{{', '.join(v for v in values if times.count(v) >= n)}}}"
+            terms.append(f"CALCULATE({m}, {', '.join(flts + held)})")
+        return "(" + " + ".join(terms) + ")"
+
+    def set_member(self, node, a):
+        """The first member or level a set names, as the member Ref held_attributes() asks for (all of the set are of
+        attribute `a`; the hierarchy they are addressed through decides what they replace)."""
+        while node.t in ("call", "prop", "set"):
+            node = node.a[1][0] if node.t == "call" else node.a[0][0] if node.t == "set" else node.a[0]
+        r = self.resolve(node.a[0])
+        return Ref("member", dim=r.dim, attr=a, hier=r.hier)
 
     def aggregate(self, name, args):
         if args and not (args[0].t == "call" and args[0].a[0] in ("YTD", "QTD", "MTD", "PERIODSTODATE")):
             return self.member_set_aggregate(name, args)
         if not args or args[0].t != "call" or args[0].a[0] not in ("YTD", "QTD", "MTD", "PERIODSTODATE"):
             raise Unsupported(f"{name}() over a set other than a period-to-date set")
+        m = self.inline(self.value(args[1])) if len(args) > 1 else self.current_measure()
+        # after value(): an argument that has no translation at all keeps its own reason
+        calculated = self.spec.get("_calc_member")
+        if name == "AGGREGATE" and calculated and not (len(args) > 1 and self.stored_measure(args[1])):
+            if calculated != "assigned":
+                raise Unsupported(AGGREGATE_OF_CALCULATED)
+            self.use("Aggregate() of a calculated measure in an assignment -> the formula of the assigned measure", LEVEL_B,
+                     AGGREGATE_ASSIGNED)
+            return OWN_FORMULA
+        hier, levels, idx = self.ptd_levels(args[0])
+        # the cell may lie on any level below the period, its members are added there
+        uneven = [] if hier is None else sorted({n for lv, a in levels[idx + 1:] or levels[idx:]
+                                                 for n in self.uneven_in(m, hier.dim, a)})
+        if uneven and not self.spec.get("_ptd_iterate"):
+            return self.uneven_period(name, args[0], m, uneven)
         flt = self.time_set_filter(args[0])
-        if len(args) > 1:
-            m = self.inline(self.value(args[1]))
-        else:
-            m = self.current_measure()
         if name == "SUM":
             agg = None
-            mm = re.fullmatch(r"\[(.+)\]", m)
-            if mm:
-                spec_m = next((v for v in self.spec["measures"].values() if v["name"] == mm.group(1)), None)
+            ref = mref_name(m)
+            if ref:
+                spec_m = next((v for v in self.spec["measures"].values() if v["name"] == ref), None)
                 agg = spec_m.get("aggregate") if spec_m else None
             if (agg or "").lower() not in ("sum", "count"):
                 raise Unsupported("Sum() over a period set with a non-additive or calculated measure "
                                   "(Sum iterates members, CALCULATE re-aggregates)")
         if isinstance(flt, Coord):
-            return self.inline(self.apply_coords(m, [flt]))
+            out = self.apply_coords(m, [flt])
+            # long with attributes beside: its parts stay variables (m has none of its own, see above)
+            return out if flt.hier is not None and self.beside_calendar(flt.hier) else self.inline(out)
         if self.spec.get("_ptd_iterate"):
             return self.ptd_members(args[0], m, flt)
-        return f"CALCULATE({m}, {flt})"
+        return self.moved(m, [flt], hier)
+
+    def gives_own_formula(self, node):
+        """Aggregate(<period-to-date>, anything but a stored measure) in an assignment to a calculated measure."""
+        args = node.a[1] if node.t == "call" and node.a[0] == "AGGREGATE" else None
+        return bool(args) and self.spec.get("_calc_member") == "assigned" and args[0].t == "call" and \
+            args[0].a[0] in ("YTD", "QTD", "MTD", "PERIODSTODATE") and \
+            not (len(args) > 1 and self.stored_measure(args[1]))
+
+    def stored_measure(self, node):
+        """A measure of a measure group, in any number of parentheses. KPIValue() and KPIGoal() are none, also of a KPI
+        whose value is a stored measure (measured, kp-*)."""
+        while node.t == "paren":
+            node = node.a[0]
+        if node.t != "path":
+            return False
+        r = self.resolve(node.a[0])
+        return r.kind == "measure" and bool(r.m.get("group"))
+
+    def resolve_dim(self, a):
+        """The dimension of an attribute."""
+        return next(d for d in self.spec["dimensions"].values() if any(x is a for x in d["attributes"].values()))
+
+    def ptd_levels(self, node):
+        """(hierarchy, its levels, index of the period level) of a period-to-date set; no hierarchy when unknown."""
+        name, args = node.a
+        if args and args[0].t == "call" and args[0].a[0] == "PARALLELPERIOD":
+            args = args[0].a[1][:1]                # YTD(ParallelPeriod(level, ...)): the hierarchy of the level
+        if name in ("YTD", "QTD", "MTD"):
+            want = {"YTD": "years", "QTD": "quarters", "MTD": "months"}[name]
+            hier = self.current_hier(args[0]) if args else self.default_time_hierarchy(want)
+            if hier is None and args and args[0].t == "path":
+                hier = self.resolve(args[0].a[0])
+            if hier is None or hier.kind not in ("hier", "level"):
+                return None, [], 0
+            levels = self.level_columns(hier)
+            idx = next((i for i, (lv, a) in enumerate(levels) if (a.get("type") or "").lower() == want), None)
+        else:
+            lref = self.resolve(args[0].a[0]) if args and args[0].t == "path" else None
+            if lref is None or lref.kind != "level":
+                return None, [], 0
+            hier = Ref("hier", dim=lref.dim, hier=lref.hier, hier_name=lref.hier_name)
+            levels = self.level_columns(hier)
+            idx = next(i for i, (lv, a) in enumerate(levels) if lv is lref.level)
+        return (hier, levels, idx) if idx is not None else (None, [], 0)
+
+    def uneven_in(self, dax, dim, a):
+        """Stored measures the DAX reads, directly or through calculated measures, whose cells do not add up along the
+        attribute after the script (mdx_scope.plan: a constant, a ratio): one filter over a set of its members gives
+        another number than MD."""
+        uneven, reads = self.spec.get("_uneven"), self.spec.get("_calc_reads") or {}
+        if uneven is None:
+            return []
+        refs = mdx.dax_measure_refs(dax)
+        todo = [v["name"] for v in self.spec["measures"].values() if v.get("name") in refs]
+        found = set()
+        while todo:
+            n = todo.pop()
+            if n not in found:
+                found.add(n)
+                todo += reads.get(n, ())
+        stored = {v["name"] for v in self.spec["measures"].values() if v.get("name") and v.get("group")}
+        return sorted(n for n in found & stored if uneven(n, dim, a, self.at if mref(n) == dax else None))
+
+    def uneven_period(self, name, node, m, uneven):
+        """Sum / Aggregate over a period-to-date of a measure whose cells do not add up: member by member, as MD
+        (measured, probe variants cs-*)."""
+        what = f"{name}() over a period-to-date of {', '.join(mref(n) for n in uneven)}, whose values do not add up " \
+               "after the script"
+        read = next((v for v in self.spec["measures"].values() if v.get("name") and mref(v["name"]) == m), {})
+        if not read.get("group"):                 # not one stored measure: its cells cannot be visited
+            raise Unsupported(what + ", other than of the stored measure alone")
+        if (read.get("aggregate") or "").lower() not in ("sum", "count"):
+            raise Unsupported(what + ", other than a Sum or Count measure")
+        if self.positional() or node.a[1] and node.a[1][0].t == "call":
+            raise Unsupported(what + ", in hierarchy order or of a parallel period")
+        spec, self.spec = self.spec, dict(self.spec, _ptd_iterate=True)
+        try:
+            return self.ptd_members(node, m, self.time_set_filter(node))
+        finally:
+            self.spec = spec
 
     def ptd_members(self, node, m, flt):
         """Aggregate(PeriodsToDate(...), m) as MD evaluates it: the sum of m over the members of the current level
         from the start of the period (each member a cell of its own level), not one filter over all their dates.
         Used inside utility-dimension calculation items, where it matters for calculated measures and for measures
-        assigned at a coarser level."""
-        name, args = node.a
-        if name in ("YTD", "QTD", "MTD"):
-            want = {"YTD": "years", "QTD": "quarters", "MTD": "months"}[name]
-            hier = self.current_hier(args[0]) if args else self.default_time_hierarchy(want)
-            levels = self.level_columns(hier)
-            idx = next(i for i, (lv, a) in enumerate(levels) if (a.get("type") or "").lower() == want)
-        else:
-            lref = self.resolve(args[0].a[0])
-            hier = Ref("hier", dim=lref.dim, hier=lref.hier, hier_name=lref.hier_name)
-            levels = self.level_columns(hier)
-            idx = next(i for i, (lv, a) in enumerate(levels) if lv is lref.level)
+        assigned at a coarser level, and for a measure whose cells do not add up (uneven_period)."""
+        hier, levels, idx = self.ptd_levels(node)
         # the members' cells are aggregated with each stored measure's own function (Max for a Max measure)
         aggs = {}
         if "SELECTEDMEASURE()" in m:
@@ -1577,23 +2576,31 @@ class Translator:
                 fn = {"max": "MAXX", "min": "MINX"}.get((v.get("aggregate") or "").lower())
                 if fn and v.get("group") and v.get("name"):
                     aggs.setdefault(fn, []).append(v["name"])
-        branches = []
+        branches, found = [], self.beside_calendar(hier)
         for cond, k, a in self.ladder_conditions(hier):
             if k < idx:
                 continue
+            cond = self.alone_at(hier, a) if k > idx else cond
             t, kc = a["table"], dc(a["table"], a["key_column"])
 
             def over(fn):
-                return (f"{fn}(CALCULATETABLE(VALUES({kc}), {flt}),\n"
-                        f"        VAR k = {kc}\n"
-                        f"        RETURN CALCULATE({m}, REMOVEFILTERS({dq(t)}), {kc} = k))")
+                def each(period, *stay):
+                    return (f"{fn}(CALCULATETABLE(VALUES({kc}), {period}),\n"
+                            f"        VAR k = {kc}\n"
+                            f"        RETURN CALCULATE({', '.join((m, f'REMOVEFILTERS({dq(t)})', f'{kc} = k', *stay))}))")
+                if found is None:
+                    return each(flt)
+                beside, period, kept = found
+                return f"IF({beside},\n        {each(period(flt), *kept)},\n        {each(flt)})"
             if aggs:
                 per = [f"ISSELECTEDMEASURE({', '.join(mref(n) for n in ns)}), {over(fn)}" for fn, ns in aggs.items()]
                 branches.append(f"{cond}, SWITCH(TRUE(), " + ", ".join(per) + f", {over('SUMX')})")
             else:
                 branches.append(f"{cond}, {over('SUMX')}")
-        self.use("PeriodsToDate in a calculation item -> sum over the members of the current level", LEVEL_B,
-                 "Inside a utility-dimension item, Aggregate(PeriodsToDate()) sums the cells of the current level's "
+        self.use("PeriodsToDate in a calculation item -> sum over the members of the current level"
+                 if self.mode == "calc_item" else "PeriodsToDate -> sum over the members of the current level", LEVEL_B,
+                 ("Inside a utility-dimension item, " if self.mode == "calc_item" else "The script gives the measure "
+                  "values that do not add up: ") + "Aggregate(PeriodsToDate()) sums the cells of the current level's "
                  "members from the period start, like MD (a calculated measure is evaluated per member).")
         return "SWITCH(TRUE(),\n    " + ",\n    ".join(branches) + ",\n    BLANK())"
 
@@ -1673,7 +2680,10 @@ class Translator:
                      "dimensions) share the same columns in the model, in MDX they are independent.")
 
     def translate(self, text):
-        body = self.value(parse(text))
+        tree = parse(text)
+        self.always_number = self.is_always_number(tree)
+        self.own_goal = self.goal_shape(tree) if self.mode == "measure" else None
+        body = self.value(tree)
         self.check_roles()
         exprs = {marker: expr for expr, marker in self.vars.items()}
         texts = [body] + list(exprs.values())
@@ -1719,6 +2729,21 @@ def result(kind, obj, level, status, target, dax=None, notes=None, patterns=None
             "original": original}
 
 
+# Aggregate() takes the aggregation function of the current measure; a calculated member has none. Like THIS on the
+# right side of an assignment, an error in MD is refused, not converted with `review`.
+AGGREGATE_OF_CALCULATED = ("Aggregate() of anything but a stored measure in a calculated measure: MD gives an error in "
+                           "those cells (\"Aggregate functions cannot be used on calculated members in the Measures "
+                           "dimension\", measured for a tuple, a calculated measure, KPIValue(), arithmetic, "
+                           "IIF and no measure at all), so there is no value to reproduce; if the values of a stored measure are meant, "
+                           "name that measure alone")
+# the same argument in an assignment to a calculated measure: no error cell, but the value of the measure's own formula,
+# also when an earlier assignment gave it another value (measured, sa-calc-*, sk-*)
+AGGREGATE_ASSIGNED = ("Aggregate() of anything but a stored measure, assigned to a calculated measure, does not aggregate "
+                      "in MD: it gives the value of the formula the assigned measure was created with, also after an earlier "
+                      "assignment (measured). Converted to that value; the script probably meant something else, a "
+                      "stored measure named alone is aggregated.")
+
+
 def translate(spec, text, mode="measure"):
     tr = Translator(spec, mode)
     dax = tr.translate(text)
@@ -1739,8 +2764,11 @@ def map_calculated_member(spec, stmt, scoped_text=""):
     measure = stmt.get("is_measure")
     mode = "measure" if measure else "calc_item"
     in_scope = bool(measure and name and mdx.targets_measure(scoped_text, name))
+    # its cells are not always what the formula says: assigned, also by a SCOPE that names no measure, or left empty by a hint
+    changed = in_scope or mdx.targets_unbounded_measures(scoped_text) or spec.get("_scope_without_measure") \
+        or bool(props.get("NON_EMPTY_BEHAVIOR"))
     try:
-        dax, tr = translate(spec, stmt["expression"], mode)
+        dax, tr = translate(dict(spec, _calc_member=True, _own_scoped=changed) if measure else spec, stmt["expression"], mode)
     except Unsupported as e:
         return result("calculated member" if measure else "calculated member (non-measure)",
                       "[" + "].[".join(stmt["member_path"]) + "]", LEVEL_C,
@@ -1855,6 +2883,22 @@ def map_named_set(spec, stmt):
     return r
 
 
+def set_flags(spec, stmts):
+    """{(table, key column of an attribute): [flag columns the apply step adds for named sets over its members]}."""
+    flags, taken = {}, {t: set(names) for t, names in (spec.get("date_column_names") or {}).items()}
+    for s in stmts:
+        r = map_named_set(spec, s) if s["kind"] == "create_set" else {}
+        if r.get("flag_of"):
+            table, used = r["table"], taken.setdefault(r["table"], set())
+            name = first = r["object"][1:-1]
+            n = 2
+            while name.lower() in used:         # as UniqueNames.get()
+                name, n = f"{first} ({n})", n + 1
+            used.add(name.lower())
+            flags.setdefault((table, r["flag_of"]), []).append(name)
+    return flags
+
+
 def _map_named_set(spec, stmt, tr):
     name = stmt.get("name", "?")
     text = stmt["text"]
@@ -1941,7 +2985,7 @@ def _map_named_set(spec, stmt, tr):
                           notes=[note, "Target choice: a boolean column usable in slicers and filters; "
                                        "MD sets also fix member order, which a flag does not."],
                           patterns=["Exists -> flag column"], original=expr,
-                          tmdl=f"column {tmdl_name(name)} = {dax}\n\tdataType: boolean")
+                          tmdl=f"column {tmdl_name(name)} = {dax}\n\tdataType: boolean") | {"flag_of": a["key_column"]}
         if node.t == "path":
             node = Node("set", [node])  # a single member is a one-member set
         if node.t == "set":
@@ -1976,7 +3020,7 @@ def _map_named_set(spec, stmt, tr):
             return result("named set", obj, LEVEL_B, "pattern", "calculated column (flag)", dax=dax, table=a["table"],
                           notes=["Member list -> boolean flag column; the set order is not kept."],
                           patterns=["set literal -> flag column"], original=expr,
-                          tmdl=f"column {tmdl_name(name)} = {dax}\n\tdataType: boolean")
+                          tmdl=f"column {tmdl_name(name)} = {dax}\n\tdataType: boolean") | {"flag_of": a["key_column"]}
         raise Unsupported(f"set expression {node.a[0] if node.t == 'call' else node.t}")
     except Unsupported as e:
         return result("named set (dynamic)" if dynamic else "named set", obj, LEVEL_C, "manual", "none",
@@ -2123,8 +3167,9 @@ def map_scope_block(spec, blk):
         if len(stmts) != 1:
             return result("SCOPE", obj, LEVEL_C, "manual", "measure", original=original,
                           reason="SCOPE on measures with more than one statement")
-        if any(re.search(r"\[" + re.escape(m["name"]) + r"\]", expr, re.I) or re.search(r"\bTHIS\b", expr, re.I)
-               for m in measures):
+        if names_this(expr):
+            return result("SCOPE", obj, LEVEL_C, "manual", "measure", original=original, reason=THIS_IN_EXPRESSION)
+        if any(re.search(r"\[" + re.escape(m["name"]) + r"\]", expr, re.I) for m in measures):
             return result("SCOPE", obj, LEVEL_C, "manual", "measure", original=original,
                           reason="THIS assignment references the scoped measure itself (circular in DAX)",
                           notes=["Keep the stored aggregation as a hidden base measure and point the expression "
@@ -2206,6 +3251,7 @@ def map_assignment(spec, s):
 
 def map_kpi(spec, k):
     """Cube KPI -> Tabular KPI on the value measure + hidden goal measure."""
+    spec = dict(spec, _calc_member=True)        # MD evaluates the KPI expressions as calculated measures
     name = k["name"]
     notes, patterns, level = [], [], LEVEL_B
     model_names = {m["name"].lower() for m in (spec.get("measures") or {}).values() if m.get("name")}
@@ -2322,10 +3368,47 @@ def register_calc_items(spec, stmts):
     return spec
 
 
+def scope_without_measure(stmts):
+    """Some SCOPE assigns values and neither it nor one around it names a measure: it writes every measure."""
+    names = []
+    for s in stmts:
+        if s["kind"] == "scope":
+            names.append(bool(names and names[-1]) or "measures" in s["text"].lower())
+        elif s["kind"] == "end_scope":
+            names = names[:-1]
+        elif s["kind"] == "assignment" and names and not names[-1] and not CELL_PROPERTY.match(assignment_body(s["text"])) \
+                and "measures" not in assignment_target(s["text"]).lower():
+            return True
+    return False
+
+
+def script_writes(stmts, measures):
+    """-> f(cube name of a stored measure): the script assigns cells of it, converted or not, in a SCOPE or outside: by name, by
+    its measure group, through a named set, in a set of all measures or in a target that names no measure."""
+    sets = {"_set_mdx": script_sets(stmts)}
+    text = with_sets(sets, mdx.value_target_text(stmts))
+    known = {k.lower() for k in measures}
+
+    def names_none(s):
+        if s["scope_depth"] or s["kind"] not in ("create_cell_calculation", "freeze") and not assigns_cells(s):
+            return False
+        target = with_sets(sets, mdx.value_target_text([s]))
+        return bool(target.strip()) and "measures" not in target.lower() and not measure_names_in(target, known)
+    every = mdx.targets_unbounded_measures(text) or scope_without_measure(stmts) or any(map(names_none, stmts))
+    groups = {}
+    for k, m in measures.items():
+        if m.get("group"):
+            groups.setdefault(m["group"].lower(), set()).add(k)
+    return lambda name: every or mdx.targets_measure(text, name, groups)
+
+
 def map_script(spec, script):
     stmts = mdx.parse_script(script or "")
     spec = register_calc_items(spec, stmts)
     scoped_text = mdx.value_target_text(stmts)
+    spec["_flags"] = set_flags(spec, stmts)
+    spec["_scope_without_measure"] = scope_without_measure(stmts)
+    spec["_script_writes"] = script_writes(stmts, spec.get("measures") or {})       # read by goal_shape()
     results = []
     import mdx_scope
     model = {k.lower(): (v.get("name") or k) for k, v in spec.get("measures", {}).items()}
@@ -2352,6 +3435,12 @@ def map_script(spec, script):
     spec["_script_members"] = {(calc_group_names(s["member_path"][0], s["member_path"][1])[0].lower(),
                                 s["member_path"][-1].lower()) for s in stmts if s["kind"] == "create_member"
                                and not s.get("is_measure") and len(s.get("member_path", [])) >= 3}
+    # cube dimension -> members the script creates on it, through any hierarchy
+    spec["_created_members"] = {}
+    for s in stmts:
+        if s["kind"] == "create_member" and not s.get("is_measure") and len(s.get("member_path", [])) >= 2:
+            spec["_created_members"].setdefault(s["member_path"][0].lower(), []).append(
+                (s["member_path"][-1], s.get("expression") or ""))
     spec["_set_mdx"] = script_sets(stmts)
     spec["_calc_mdx"] = {model.get(s["name"].lower(), s["name"]): s.get("expression") or "" for s in stmts
                          if s["kind"] == "create_member" and s.get("is_measure") and s.get("name")}
@@ -2368,7 +3457,9 @@ def map_script(spec, script):
                 spec["_text_measures"].add(model.get(s["name"].lower(), s["name"]))
     value_blocks = [b for b in scope_blocks(stmts) if b.get("kind") == "scope_block" and assigns_values(spec, b)]
     loose = [s for s in scope_blocks(stmts) if assigns_cells(s)]
-    planned = mdx_scope.plan(spec, value_blocks, loose)
+    loose_freezes = [s for s in scope_blocks(stmts) if s.get("kind") == "freeze"]
+    planned = mdx_scope.plan(spec, value_blocks, loose, loose_freezes, stmts)
+    planned["calc_reads"] = spec["_calc_reads"]            # for the KPIs, which map_cube translates later
     for item in scope_blocks(stmts):
         if item.get("kind") == "scope_block":
             r = planned["results"].get(item["index"]) or map_scope_block(spec, item)
@@ -2381,6 +3472,11 @@ def map_script(spec, script):
                                                          "by themselves."])
             elif k == "create_member":
                 r = map_calculated_member(spec, item, scoped_text)
+                mname = item.get("name") if item.get("is_measure") else None
+                held = planned["stale_calc"].get((spec["measures"].get(mname) or {}).get("name") or mname)
+                if held:    # MD keeps the value from before the assignment, the formula would show the new one
+                    r |= {"class": LEVEL_C, "status": "manual", "reason": held, "stale_freeze": held,
+                          "name": mname, "dax": None, "patterns": []}
             elif k == "create_set":
                 r = map_named_set(spec, item)
             elif k == "alter_cube":
@@ -2390,8 +3486,9 @@ def map_script(spec, script):
                                   "CALCULATE(<m>, <default member filter>)) in related measures). Tabular has no "
                                   "default member."])
             elif k == "freeze":
-                r = result("FREEZE", f"statement #{item['index']}", LEVEL_C, "manual", "ETL or redesign",
-                           original=item["text"], reason="FREEZE pins values between script passes")
+                r = planned["freezes"].get(item["index"]) or result(
+                    "FREEZE", f"statement #{item['index']}", LEVEL_C, "manual", "ETL or redesign",
+                    original=item["text"], reason="FREEZE pins values between script passes")
             elif k == "create_kpi":
                 r = result("CREATE KPI", f"statement #{item['index']}", LEVEL_C, "manual", "kpi",
                            original=item["text"], reason="KPI defined in the script; map it like cube KPIs")
@@ -2399,7 +3496,7 @@ def map_script(spec, script):
                 r = map_assignment(spec, item) | planned["loose"].get(item["index"], {})
         r["index"] = item["index"]
         results.append(r)
-    if planned["steps"] or planned["groups"]:
+    if any(planned[k] for k in ("steps", "groups", "groups_refused")):
         results.append(result("SCOPE steps", "MDX script assignments", LEVEL_B, "internal", "measure steps",
                               notes=[]) | {"plan": planned, "index": None})
     return results
@@ -2422,6 +3519,24 @@ def masked(text):
         out[i + 1:j] = "_" * (min(j, n) - i - 1)
         i = j + 1
     return "".join(out)
+
+
+THIS_IN_EXPRESSION = ("the right side names THIS: MD gives an error in those cells (\"The THIS statement cannot be used in an "
+                      "expression\"), for a stored measure also in every total above them, so there is no value to reproduce; if the value "
+                      "before the assignment is meant, write [Measures].CurrentMember or the measure itself")
+
+
+def names_this(expr):
+    """The keyword THIS in an expression, not in a string, a bracketed name or after a dot. MD accepts the script, but
+    a cell that evaluates it is an error (measured, tools/freeze_probe.py variants tr-*, docs/this-right-side.md)."""
+    return bool(re.search(r"(?<![\w.&])THIS\b", masked(mdx.strip_comments(expr or "")), re.I))
+
+
+def assigns_this(text):
+    """An assignment (also in IF ... THEN) whose right side names THIS."""
+    body = assignment_body(text)
+    i = top_equals(body)
+    return i >= 0 and names_this(body[i + 1:])
 
 
 def then_offset(text):
@@ -2554,7 +3669,13 @@ def map_cube(spec, cube, positions=None):
     spec = dict(spec)
     spec["_positions"] = positions if positions is not None else {}
     results = map_script(spec, cube.get("mdx_script"))
-    spec = register_calc_items(spec, mdx.parse_script(cube.get("mdx_script") or ""))
+    planned = next((r["plan"] for r in results if r["kind"] == "SCOPE steps"), {})
+    spec["_uneven"], spec["_calc_reads"] = planned.get("uneven"), planned.get("calc_reads")
+    spec["_assigned"] = planned.get("assigned")
+    stmts = mdx.parse_script(cube.get("mdx_script") or "")
+    spec["_script_writes"] = script_writes(stmts, spec.get("measures") or {})       # read by goal_shape()
+    spec["_flags"] = set_flags(spec, stmts)
+    spec = register_calc_items(spec, stmts)
     for k in cube.get("kpis", []):
         r = map_kpi(spec, k)
         r["index"] = None
@@ -2593,6 +3714,8 @@ def script_dependencies(spec, results):
         if r["kind"] == "calculated member" and r["object"].lower().startswith("[measures]."):
             writes.add(r["object"][len("[Measures].["):-1])
         # only value assignments write (a FORMAT_STRING / BACK_COLOR scope does not change numbers)
+        if r["kind"] == "FREEZE":   # a converted FREEZE pins cells of the measures whose steps carry it
+            writes |= {by_model.get(n, n) for n in r.get("pinned", ())}
         if r["kind"] == "SCOPE" and re.search(r"\bTHIS\s*=|\bFREEZE\b", text, re.I):
             writes |= {by_model.get(n, n) for n, c in plan["steps"].items()
                        if any(s["top"] == r.get("index") for s in c["steps"])}
@@ -2626,6 +3749,7 @@ def script_dependencies(spec, results):
             if g not in plan["groups"]:
                 continue  # the recursion below already failed it
             plan["groups"].remove(g)
+            plan.setdefault("groups_refused", {})[g["dimension"]] = f"[{g['dimension']}] is not converted: {reason}"
             default = key_text(spec["utility"][g["dimension"]]["default"])
             keys = {key_text(it["key"]) for it in g["items"] if it["assigned"]} - {default}
             if refused.get(g["dimension"], ()) is not None:
@@ -2640,16 +3764,16 @@ def script_dependencies(spec, results):
         changed = False
         for r in results:
             if r["class"] == "C" or r["kind"] not in ("calculated member", "calculated member (non-measure)",
-                                                       "SCOPE", "KPI"):
+                                                       "SCOPE", "FREEZE", "KPI"):
                 continue
             cells = reads_refused(spec, r.get("original"), refused)
             if cells:
                 block(r, f"may read cells of [{cells}] that a refused SCOPE assigns")
                 changed = True
                 continue
-            touched = set(r["reads"]) | (set(r["writes"]) if r["kind"] == "SCOPE" else set())
+            touched = set(r["reads"]) | (set(r["writes"]) if r["kind"] in ("SCOPE", "FREEZE") else set())
             hit = sorted(touched & missing)
-            if hit or r["kind"] == "SCOPE" and touched & partial & set(r["writes"]):
+            if hit or r["kind"] in ("SCOPE", "FREEZE") and touched & partial & set(r["writes"]):
                 hit = hit or sorted(touched & partial & set(r["writes"]))
                 block(r, "depends on " + ", ".join(f"[{h}]" for h in hit) + ", which is not converted")
                 changed = True
@@ -2681,6 +3805,8 @@ def spec_from_generator(gen, fiscal_year_end=None, time_shift=None, current_memb
                       if md["cube_dimension"] in gen.cube_dims)
         spec["measures"][mdname] = {"name": m.name, "aggregate": agg, "table": t.name, "format": m.format,
                                     "group": g["name"] if g else None, "dimensions": dims}
+        if re.search(r"(ISFILTERED|ISCROSSFILTERED|ISINSCOPE|HASONEVALUE|SELECTEDVALUE)\('[^']*'\[", m.expr or ""):
+            spec["measures"][mdname]["tests_filters"] = True
     for s in mdx.parse_script(cube.get("mdx_script") or ""):
         if s["kind"] == "create_member" and s.get("is_measure") and s["name"] not in spec["measures"]:
             spec["measures"][s["name"]] = {"name": gen.model_measure_names.get(s["name"]), "aggregate": None}
@@ -2693,6 +3819,8 @@ def spec_from_generator(gen, fiscal_year_end=None, time_shift=None, current_memb
         keycols = gen.dim_attr_keycols[dim["id"]]
         # attribute relationships: child attribute -> related (parent) attributes
         rel = {a["id"]: [r["attribute"] for r in a.get("relationships", [])] for a in dim["attributes"]}
+        copy = gen.date_copies.get(dim["id"])
+        date_key = next((a["id"] for a in dim["attributes"] if a["usage"] == "Key"), None)
         above = {}
         for aid in rel:
             seen, stack = set(), list(rel[aid])
@@ -2713,10 +3841,11 @@ def spec_from_generator(gen, fiscal_year_end=None, time_shift=None, current_memb
                 for x in ids:
                     vis = cols.get(x)
                     out += [c for c in (vis, keycols.get(x), t.columns[vis].sort_by if vis else None) if c]
+                    out += [copy] if copy and x == date_key else []     # cleared like the key it repeats
                 return list(dict.fromkeys(out))
             below = with_keys(b for b, ab in above.items() if a["id"] in ab)
             ab = with_keys(above[a["id"]])
-            vc = next((c for c in t.columns if c == f"{col} ValueColumn"), None)
+            vc = next((c for c in t.columns if c == f"{col} ValueColumn" and c != copy), None)
             info = {"table": t.name, "column": col, "key_column": kc, "value_column": vc,
                     "sort_column": t.columns[col].sort_by
                     if t.columns[col].sort_by and t.columns[t.columns[col].sort_by].datatype in ("int64", "double", "decimal")
@@ -2729,6 +3858,13 @@ def spec_from_generator(gen, fiscal_year_end=None, time_shift=None, current_memb
                     "is_aggregatable": a.get("is_aggregatable", True),
                     "default_key": (re.search(r"&\[([^\]]+)\]\s*$", a.get("default_member") or "") or
                                     [None, None])[1]}
+            if t.columns[col].sort_by and not info["sort_column"]:
+                info["other_sort"] = t.columns[col].sort_by    # a date or a text: no order for navigation, still cleared
+            if copy and a["id"] == date_key:
+                info["copy"] = copy
+            hidden = [c for rt, lc, rc, _ in gen.ragged_copies if rt is t and rc.name == col for c in (lc.name, lc.sort_by) if c]
+            if hidden:      # level columns of ragged hierarchies
+                info["level_columns"] = hidden
             if cd["name"] in getattr(gen, "utility", {}) and a["usage"] == "Key":
                 info["utility"] = cd["name"]
             if a["usage"] == "Parent":
@@ -2742,15 +3878,23 @@ def spec_from_generator(gen, fiscal_year_end=None, time_shift=None, current_memb
                 if src is not None:
                     levels.append({"name": lv["name"], "attribute": src["name"]})
             hiers[h["name"]] = {"levels": levels}
+            if h.get("all_member_name"):
+                hiers[h["name"]]["all_member"] = h["all_member_name"]
         key_attr = next((a for a in dim["attributes"] if a["usage"] == "Key"), None)
         for a in dim["attributes"]:
             path = next((c for c in t.columns if c == f"{a['name']} Path"), None)
-            if a["usage"] != "Parent" or key_attr is None or path is None:
+            if a["usage"] != "Parent" or key_attr is None or path is None or (t.name, a["name"]) not in gen.pc_columns:
                 continue
             kc = keycols.get(key_attr["id"]) or cols.get(key_attr["id"])
+            name = cols.get(key_attr["id"])       # its sort column is final only now (ordered by key or by attribute)
+            value = next((c for c in t.columns if c == f"{name} ValueColumn"), None)
             attrs[a["name"]] = {"table": t.name, "column": cols.get(key_attr["id"]), "key_column": kc,
                                 "value_column": None, "usage": "Parent", "type": a["type"], "below": [],
                                 "overwrite": "table", "path_column": path,
+                                # MD: its All member drops the member and the key, the other attributes stay (measured)
+                                "member_columns": [c for c in dict.fromkeys([name, kc, t.columns[name].sort_by, value,
+                                                                              *gen.pc_columns[(t.name, a["name"])]]) if c],
+                                "is_aggregatable": a.get("is_aggregatable", True),
                                 "key_numeric": t.columns[kc].datatype in ("int64", "double", "decimal")}
             hiers[a["name"]] = {"levels": [{"name": a["name"], "attribute": a["name"]}], "parent_child": True,
                                 "attribute": a["name"]}
@@ -2765,6 +3909,8 @@ def spec_from_generator(gen, fiscal_year_end=None, time_shift=None, current_memb
         spec["dimensions"][cd["name"]] = {"tables": [t.name], "attributes": attrs, "hierarchies": hiers,
                                           "inactive_role": cd["name"] != t.name and any(
                                               c["name"] == t.name for c in gen.cube_dims.values())}
+        if dim.get("all_member_name"):
+            spec["dimensions"][cd["name"]]["all_member"] = dim["all_member_name"]
         key0 = next((a for a in dim["attributes"] if a["usage"] == "Key"), None)
         key_is_date = key0 is not None and any(
             cand in t.columns and t.columns[cand].datatype == "dateTime"
@@ -2778,7 +3924,7 @@ def spec_from_generator(gen, fiscal_year_end=None, time_shift=None, current_memb
             dcol = None
             if key is not None and dim["type"] == "Time":
                 c = cols.get(key["id"])
-                for cand in (f"{c} ValueColumn", keycols.get(key["id"]), c):
+                for cand in (copy or f"{c} ValueColumn", keycols.get(key["id"]), c):
                     if cand in t.columns and t.columns[cand].datatype == "dateTime":
                         dcol = cand
                         break
@@ -2790,14 +3936,19 @@ def spec_from_generator(gen, fiscal_year_end=None, time_shift=None, current_memb
             dcol = None
             if key is not None:
                 c = cols.get(key["id"])
-                for cand in (f"{c} ValueColumn", keycols.get(key["id"]), c):
+                for cand in (copy or f"{c} ValueColumn", keycols.get(key["id"]), c):
                     if cand in t.columns and t.columns[cand].datatype == "dateTime":
                         dcol = cand
                         break
+            spec["date_column_names"] = {t.name: sorted(t.names.used)}
             spec["date"] = {"dimension": cd["name"], "table": t.name, "column": dcol,
                             "fiscal_year_end": fiscal_year_end}
     # active relationships (fact table, cube dimension): a date filter reaches a measure only through these
     spec["active_rel"] = sorted({f"{r.from_table.lower()}|{(r.origin or '').lower()}" for r in gen.relationships if r.active})
+    # many-to-one between dimension tables (snowflake, reference dimension): the one side filters the many side
+    one_side = sorted({(r.from_table, r.to_table) for r in gen.relationships if r.active and not r.many_to_many})
+    if one_side:
+        spec["table_rels"] = [list(x) for x in one_side]
     # MDX may address a cube dimension by its ID when the name was changed later (WWI: ID Date, name Transaction Date)
     names = {k.lower() for k in spec["dimensions"]}
     spec["dim_alias"] = {}
@@ -2806,4 +3957,13 @@ def spec_from_generator(gen, fiscal_year_end=None, time_shift=None, current_memb
         if key and key not in names and cd["name"] in spec["dimensions"]:
             spec["dim_alias"][key] = cd["name"]
             names.add(key)
+    # database dimension IDs that no cube dimension answers to (several roles of one dimension, none named like it)
+    dim_ids = {}
+    for cd in gen.cube_dims.values():
+        db_dim = gen.ir["dimensions"].get(cd.get("dimension_id")) or {}
+        key = (db_dim.get("copy_of") or cd.get("dimension_id") or "").lower()   # copy_of: --role-playing copy
+        if key and key not in names and cd["name"] in spec["dimensions"]:
+            dim_ids.setdefault(key, []).append(cd["name"])
+    if dim_ids:   # only when present: the spec fixtures of the older cubes stay as they are
+        spec["dim_ids"] = dim_ids
     return spec

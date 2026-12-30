@@ -1,0 +1,234 @@
+Raw output behind the [All] member, a member that sets the year, .Parent under a date function and the grouping mode of
+assignment steps. Measured 2026-12-24 with tools/freeze_probe.py (private engines with an empty data folder), final code.
+Columns: Quantity, Sales Amount, [Dbl], [Four] (yd-*, al-share-back-*) or Quantity, Sales Amount, Cost Amount, [Dbl] (gm-*).
+
+Known differences:
+  al-is             refused with a reason (CurrentMember IS the All member): an empty placeholder
+  yd-constant-ytd   refused with a reason (Sum over a period set of a calculated measure): an empty placeholder
+  yd-parent-month   converted with a note: .Parent of [Month] is the All member of a hierarchy without the year, the
+                    shifted period stays
+
+Before the guard ISEMPTY(DATEADD(...)) the value was wrong where the shifted period lies before the calendar (MD empty):
+yd-year and yd-year-calendar 17 rows (27 439), yd-year-quarter 4 rows, gm-all-seven 4 rows (7), gm-level-is 4 rows (1).
+
+== yd-created: 50 rows, 0 differ; total MD [40716.0, 634110.0, 5.0, None] Tabular [40716.0, 634110.0, 5.0, None]
+== kp-outside: 50 rows, 0 differ; total MD [7.0, 634110.0, None] Tabular [7.0, 634110.0, None]
+== al-store: 50 rows, 0 differ; total MD [40716.0, 634110.0, 40716.0] Tabular [40716.0, 634110.0, 40716.0]
+== al-store-level: 50 rows, 0 differ; total MD [40716.0, 634110.0, 40716.0] Tabular [40716.0, 634110.0, 40716.0]
+== al-geography: 50 rows, 0 differ; total MD [40716.0, 634110.0, 40716.0] Tabular [40716.0, 634110.0, 40716.0]
+== al-region: 50 rows, 0 differ; total MD [40716.0, 634110.0, 40716.0] Tabular [40716.0, 634110.0, 40716.0]
+== al-share: 50 rows, 0 differ; total MD [40716.0, 634110.0, 1.0] Tabular [40716.0, 634110.0, 1.0]
+== al-share-geography: 50 rows, 0 differ; total MD [40716.0, 634110.0, 1.0] Tabular [40716.0, 634110.0, 1.0]
+== al-calendar: 50 rows, 0 differ; total MD [40716.0, 634110.0, 40716.0] Tabular [40716.0, 634110.0, 40716.0]
+== al-is: 50 rows, 42 differ; total MD [40716.0, 634110.0, 40716.0] Tabular [40716.0, 634110.0, None]
+   total All: MD [40716.0, 634110.0, 40716.0] Tabular [40716.0, 634110.0, None]
+   region North: MD [14634.0, 224748.0, 0.0] Tabular [14634.0, 224748.0, None]
+   region South: MD [22330.0, 345890.0, 0.0] Tabular [22330.0, 345890.0, None]
+   region Unassigned: MD [3752.0, 63472.0, 0.0] Tabular [3752.0, 63472.0, None]
+   store Store 01: MD [7235.0, 109807.0, 0.0] Tabular [7235.0, 109807.0, None]
+   store Store 02: MD [7399.0, 114941.0, 0.0] Tabular [7399.0, 114941.0, None]
+   store Store 03: MD [7300.0, 113777.0, 0.0] Tabular [7300.0, 113777.0, None]
+   store Store 04: MD [7272.0, 111618.0, 0.0] Tabular [7272.0, 111618.0, None]
+   store Store 05: MD [7758.0, 120495.0, 0.0] Tabular [7758.0, 120495.0, None]
+   store Unassigned: MD [3752.0, 63472.0, 0.0] Tabular [3752.0, 63472.0, None]
+   product Drill: MD [7546.0, 83006.0, 7546.0] Tabular [7546.0, 83006.0, None]
+   product Gloss: MD [7329.0, 168567.0, 7329.0] Tabular [7329.0, 168567.0, None]
+   product Hammer: MD [6277.0, 50216.0, 6277.0] Tabular [6277.0, 50216.0, None]
+   product Hose: MD [6148.0, 86072.0, 6148.0] Tabular [6148.0, 86072.0, None]
+   product Primer: MD [6059.0, 121180.0, 6059.0] Tabular [6059.0, 121180.0, None]
+   product Rake: MD [7357.0, 125069.0, 7357.0] Tabular [7357.0, 125069.0, None]
+   year 2024: MD [27439.0, 427727.0, 27439.0] Tabular [27439.0, 427727.0, None]
+   year 2025: MD [13277.0, 206383.0, 13277.0] Tabular [13277.0, 206383.0, None]
+   quarter 2024 Q1: MD [6731.0, 104698.0, 6731.0] Tabular [6731.0, 104698.0, None]
+   quarter 2024 Q2: MD [6889.0, 107117.0, 6889.0] Tabular [6889.0, 107117.0, None]
+   quarter 2024 Q3: MD [6626.0, 104284.0, 6626.0] Tabular [6626.0, 104284.0, None]
+   quarter 2024 Q4: MD [7193.0, 111628.0, 7193.0] Tabular [7193.0, 111628.0, None]
+   quarter 2025 Q1: MD [6542.0, 101794.0, 6542.0] Tabular [6542.0, 101794.0, None]
+   quarter 2025 Q2: MD [6735.0, 104589.0, 6735.0] Tabular [6735.0, 104589.0, None]
+   month 2024-01: MD [2324.0, 36478.0, 2324.0] Tabular [2324.0, 36478.0, None]
+   month 2024-02: MD [2145.0, 33072.0, 2145.0] Tabular [2145.0, 33072.0, None]
+   month 2024-03: MD [2262.0, 35148.0, 2262.0] Tabular [2262.0, 35148.0, None]
+   month 2024-04: MD [2239.0, 34976.0, 2239.0] Tabular [2239.0, 34976.0, None]
+   month 2024-05: MD [2351.0, 36505.0, 2351.0] Tabular [2351.0, 36505.0, None]
+   month 2024-06: MD [2299.0, 35636.0, 2299.0] Tabular [2299.0, 35636.0, None]
+   month 2024-07: MD [2228.0, 35257.0, 2228.0] Tabular [2228.0, 35257.0, None]
+   month 2024-08: MD [2329.0, 36500.0, 2329.0] Tabular [2329.0, 36500.0, None]
+   month 2024-09: MD [2069.0, 32527.0, 2069.0] Tabular [2069.0, 32527.0, None]
+   month 2024-10: MD [2530.0, 39491.0, 2530.0] Tabular [2530.0, 39491.0, None]
+   month 2024-11: MD [2346.0, 36465.0, 2346.0] Tabular [2346.0, 36465.0, None]
+   month 2024-12: MD [2317.0, 35672.0, 2317.0] Tabular [2317.0, 35672.0, None]
+   month 2025-01: MD [2268.0, 35088.0, 2268.0] Tabular [2268.0, 35088.0, None]
+   month 2025-02: MD [2078.0, 32071.0, 2078.0] Tabular [2078.0, 32071.0, None]
+   month 2025-03: MD [2196.0, 34635.0, 2196.0] Tabular [2196.0, 34635.0, None]
+   month 2025-04: MD [2180.0, 33196.0, 2180.0] Tabular [2180.0, 33196.0, None]
+   month 2025-05: MD [2408.0, 38185.0, 2408.0] Tabular [2408.0, 38185.0, None]
+   month 2025-06: MD [2147.0, 33208.0, 2147.0] Tabular [2147.0, 33208.0, None]
+== al-other-name: 50 rows, 0 differ; total MD [40716.0, 634110.0, None] Tabular [40716.0, 634110.0, None]
+== al-renamed-key: 50 rows, 0 differ; total MD [40716.0, 634110.0, 40716.0] Tabular [40716.0, 634110.0, 40716.0]
+== al-renamed-geography: 50 rows, 0 differ; total MD [40716.0, 634110.0, 40716.0] Tabular [40716.0, 634110.0, 40716.0]
+== al-renamed-level: 50 rows, 0 differ; total MD [40716.0, 634110.0, 40716.0] Tabular [40716.0, 634110.0, 40716.0]
+== al-renamed-own: 50 rows, 0 differ; total MD [40716.0, 634110.0, 40716.0] Tabular [40716.0, 634110.0, 40716.0]
+== al-renamed-own-geography: 50 rows, 0 differ; total MD [40716.0, 634110.0, 40716.0] Tabular [40716.0, 634110.0, 40716.0]
+== al-renamed-own-level: 50 rows, 0 differ; total MD [40716.0, 634110.0, 40716.0] Tabular [40716.0, 634110.0, 40716.0]
+== al-share-back-year: 50 rows, 0 differ; total MD [40716.0, 634110.0, 1.0, None] Tabular [40716.0, 634110.0, 1.0, None]
+== al-share-back-quarter: 50 rows, 0 differ; total MD [40716.0, 634110.0, 1.0, None] Tabular [40716.0, 634110.0, 1.0, None]
+== al-share-back-date: 50 rows, 0 differ; total MD [40716.0, 634110.0, 1.0, None] Tabular [40716.0, 634110.0, 1.0, None]
+== yd-year: 50 rows, 0 differ; total MD [40716.0, 634110.0, 27439.0, None] Tabular [40716.0, 634110.0, 27439.0, None]
+== yd-year-quarter: 50 rows, 0 differ; total MD [40716.0, 634110.0, 27439.0, None] Tabular [40716.0, 634110.0, 27439.0, None]
+== yd-year-calendar: 50 rows, 0 differ; total MD [40716.0, 634110.0, 27439.0, None] Tabular [40716.0, 634110.0, 27439.0, None]
+== yd-year-share: 50 rows, 0 differ; total MD [40716.0, 634110.0, 1.4838733189985058, None] Tabular [40716.0, 634110.0, 1.4838733189985058, None]
+== yd-parent: 50 rows, 0 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== yd-parent-quarter: 50 rows, 0 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== yd-parent-share: 50 rows, 0 differ; total MD [40716.0, 634110.0, 'inf', None] Tabular [40716.0, 634110.0, 'inf', None]
+== yd-parent-month: 50 rows, 12 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+   month 2025-01: MD [2268.0, 35088.0, 40716.0, 40716.0] Tabular [2268.0, 35088.0, 40716.0, 2324.0]
+   month 2025-02: MD [2078.0, 32071.0, 40716.0, 40716.0] Tabular [2078.0, 32071.0, 40716.0, 2145.0]
+   month 2025-03: MD [2196.0, 34635.0, 40716.0, 40716.0] Tabular [2196.0, 34635.0, 40716.0, 2262.0]
+   month 2025-04: MD [2180.0, 33196.0, 40716.0, 40716.0] Tabular [2180.0, 33196.0, 40716.0, 2239.0]
+   month 2025-05: MD [2408.0, 38185.0, 40716.0, 40716.0] Tabular [2408.0, 38185.0, 40716.0, 2351.0]
+   month 2025-06: MD [2147.0, 33208.0, 40716.0, 40716.0] Tabular [2147.0, 33208.0, 40716.0, 2299.0]
+   month 2025-07: MD [None, None, 40716.0, 40716.0] Tabular [None, None, 40716.0, 2228.0]
+   month 2025-08: MD [None, None, 40716.0, 40716.0] Tabular [None, None, 40716.0, 2329.0]
+   month 2025-09: MD [None, None, 40716.0, 40716.0] Tabular [None, None, 40716.0, 2069.0]
+   month 2025-10: MD [None, None, 40716.0, 40716.0] Tabular [None, None, 40716.0, 2530.0]
+   month 2025-11: MD [None, None, 40716.0, 40716.0] Tabular [None, None, 40716.0, 2346.0]
+   month 2025-12: MD [None, None, 40716.0, 40716.0] Tabular [None, None, 40716.0, 2317.0]
+== yd-constant: 50 rows, 0 differ; total MD [40716.0, 634110.0, 3.0, None] Tabular [40716.0, 634110.0, 3.0, None]
+== yd-constant-prev: 50 rows, 0 differ; total MD [40716.0, 634110.0, 3.0, None] Tabular [40716.0, 634110.0, 3.0, None]
+== yd-constant-ytd: 50 rows, 17 differ; total MD [40716.0, 634110.0, 3.0, None] Tabular [40716.0, 634110.0, 3.0, None]
+   year 2025: MD [13277.0, 206383.0, 3.0, 3.0] Tabular [13277.0, 206383.0, 3.0, None]
+   quarter 2025 Q1: MD [6542.0, 101794.0, 3.0, 3.0] Tabular [6542.0, 101794.0, 3.0, None]
+   quarter 2025 Q2: MD [6735.0, 104589.0, 3.0, 6.0] Tabular [6735.0, 104589.0, 3.0, None]
+   quarter 2025 Q3: MD [None, None, 3.0, 9.0] Tabular [None, None, 3.0, None]
+   quarter 2025 Q4: MD [None, None, 3.0, 12.0] Tabular [None, None, 3.0, None]
+   month 2025-01: MD [2268.0, 35088.0, 3.0, 3.0] Tabular [2268.0, 35088.0, 3.0, None]
+   month 2025-02: MD [2078.0, 32071.0, 3.0, 6.0] Tabular [2078.0, 32071.0, 3.0, None]
+   month 2025-03: MD [2196.0, 34635.0, 3.0, 9.0] Tabular [2196.0, 34635.0, 3.0, None]
+   month 2025-04: MD [2180.0, 33196.0, 3.0, 12.0] Tabular [2180.0, 33196.0, 3.0, None]
+   month 2025-05: MD [2408.0, 38185.0, 3.0, 15.0] Tabular [2408.0, 38185.0, 3.0, None]
+   month 2025-06: MD [2147.0, 33208.0, 3.0, 18.0] Tabular [2147.0, 33208.0, 3.0, None]
+   month 2025-07: MD [None, None, 3.0, 21.0] Tabular [None, None, 3.0, None]
+   month 2025-08: MD [None, None, 3.0, 24.0] Tabular [None, None, 3.0, None]
+   month 2025-09: MD [None, None, 3.0, 27.0] Tabular [None, None, 3.0, None]
+   month 2025-10: MD [None, None, 3.0, 30.0] Tabular [None, None, 3.0, None]
+   month 2025-11: MD [None, None, 3.0, 33.0] Tabular [None, None, 3.0, None]
+   month 2025-12: MD [None, None, 3.0, 36.0] Tabular [None, None, 3.0, None]
+== yd-step: 50 rows, 0 differ; total MD [7.0, 634110.0, None, None] Tabular [7.0, 634110.0, None, None]
+== gm-plain: 50 rows, 0 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== gm-months: 50 rows, 0 differ; total MD [168.0, 634110.0, None, None] Tabular [168.0, 634110.0, None, None]
+== gm-months-qtd: 50 rows, 0 differ; total MD [168.0, 634110.0, None, None] Tabular [168.0, 634110.0, None, None]
+== gm-quarters: 50 rows, 0 differ; total MD [56.0, 634110.0, None, None] Tabular [56.0, 634110.0, None, None]
+== gm-months-stores: 50 rows, 0 differ; total MD [168.0, 634110.0, None, None] Tabular [168.0, 634110.0, None, None]
+== gm-year: 50 rows, 0 differ; total MD [168.0, 634110.0, None, 84.0] Tabular [168.0, 634110.0, None, 84.0]
+== gm-month-grain: 50 rows, 0 differ; total MD [168.0, 634110.0, 1092.0, None] Tabular [168.0, 634110.0, 1092.0, None]
+== gm-parallel: 50 rows, 0 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== gm-prev: 50 rows, 0 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== gm-parent: 50 rows, 0 differ; total MD [40716.0, 634110.0, 'inf', None] Tabular [40716.0, 634110.0, 'inf', None]
+== gm-all-prev: 50 rows, 0 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== gm-all-seven: 50 rows, 0 differ; total MD [40716.0, 634110.0, 7.0, None] Tabular [40716.0, 634110.0, 7.0, None]
+== gm-level-is: 50 rows, 0 differ; total MD [40716.0, 634110.0, 1.0, None] Tabular [40716.0, 634110.0, 1.0, None]
+
+## Adventure Works Enterprise: several calendars in one date table
+Calculated measures on [Internet Sales Amount] and "Back" = the same measure read through
+ParallelPeriod([Date].[Fiscal].[Fiscal Year], 1, CurrentMember). AllF = [Date].[Fiscal].[All], AllP = [Date].[Fiscal].[All
+Periods], AllC = [Date].[Calendar].[All], CY = [Date].[Calendar Year].&[2012], FY = [Date].[Fiscal Year].&[2012], ParF =
+[Date].[Fiscal].CurrentMember.Parent. Rows: FY fiscal years, FQ fiscal quarters, CY calendar years, MoY month of year, Week.
+Each line: number of rows that differ and the first ones (row, MD, Tabular).
+Read: AllF Back is right on fiscal years. On fiscal quarters 4 rows differ, all in FY 2006: that year has two quarters in
+the table, MD takes the cousin by position, DATEADD by date. With another calendar attribute on rows the total is too high
+(note in the report); AllC Back too, where MD is mostly empty. CY Back is right on fiscal years and quarters, because the
+shifted period stays; 2 rows differ on FY x CY and 54 on FY x Week. FY Back (8 fiscal years, 28 quarters) and ParF Back
+(4 and 12) differ, as the notes about a part of the calendar say. FY on fiscal quarters differs without a time shift too
+(36 rows, no note): open.
+
+== FY: md 10 tab 10 common 10
+  X AllF: 0 differ 
+  X AllF Back: 0 differ 
+  X AllP: 0 differ 
+  X AllP Back: 0 differ 
+  X AllC: 0 differ 
+  X AllC Back: 9 differ [(('FY 2006',), None, 29358677.2207), (('FY 2007',), None, 29358677.2207), (('FY 2008',), None, 29358677.2207), (('FY 2009',), None, 29358677.2207)]
+  X CY: 0 differ 
+  X CY Back: 0 differ 
+  X FY: 0 differ 
+  X FY Back: 8 differ [(('FY 2006',), 9805009.7481, None), (('FY 2007',), 9805009.7481, None), (('FY 2008',), 9805009.7481, None), (('FY 2009',), 9805009.7481, None)]
+  X ParF: 0 differ 
+  X ParF Back: 4 differ [(('FY 2006',), 29358677.2207, None), (('FY 2010',), 29358677.2207, None), (('FY 2011',), 29358677.2207, None), (('FY 2014',), 29358677.2207, 9698810.82)]
+== FQ: md 36 tab 36 common 36
+  X AllF: 0 differ 
+  X AllF Back: 4 differ [(('Q1 FY 2006',), 29358677.2207, None), (('Q2 FY 2006',), 29358677.2207, None), (('Q3 FY 2006',), None, 29358677.2207), (('Q4 FY 2006',), None, 29358677.2207)]
+  X AllP: 0 differ 
+  X AllP Back: 4 differ [(('Q1 FY 2006',), 29358677.2207, None), (('Q2 FY 2006',), 29358677.2207, None), (('Q3 FY 2006',), None, 29358677.2207), (('Q4 FY 2006',), None, 29358677.2207)]
+  X AllC: 0 differ 
+  X AllC Back: 32 differ [(('Q1 FY 2007',), None, 29358677.2207), (('Q1 FY 2008',), None, 29358677.2207), (('Q1 FY 2009',), None, 29358677.2207), (('Q1 FY 2010',), None, 29358677.2207)]
+  X CY: 0 differ 
+  X CY Back: 0 differ 
+  X FY: 36 differ [(('Q1 FY 2006',), 1454653.0598, 9805009.7481), (('Q1 FY 2007',), 1454653.0598, 9805009.7481), (('Q1 FY 2008',), 1454653.0598, 9805009.7481), (('Q1 FY 2009',), 1454653.0598, 9805009.7481)]
+  X FY Back: 28 differ [(('Q1 FY 2006',), 2678946.04, None), (('Q1 FY 2007',), 1454653.0598, None), (('Q1 FY 2008',), 1454653.0598, None), (('Q1 FY 2009',), 1454653.0598, None)]
+  X ParF: 0 differ 
+  X ParF Back: 12 differ [(('Q1 FY 2012',), 3895994.3453, 1814387.9894), (('Q1 FY 2013',), 3152270.2281, 1454653.0598), (('Q1 FY 2014',), 9698810.82, 4370237.06), (('Q2 FY 2012',), 3895994.3453, 2038185.3195)]
+== CY: md 10 tab 10 common 10
+  X AllF: 0 differ 
+  X AllF Back: 0 differ 
+  X AllP: 0 differ 
+  X AllP Back: 0 differ 
+  X AllC: 0 differ 
+  X AllC Back: 0 differ 
+  X CY: 0 differ 
+  X CY Back: 0 differ 
+  X FY: 0 differ 
+  X FY Back: 0 differ 
+  X ParF: 0 differ 
+  X ParF Back: 0 differ 
+== MoY: md 12 tab 12 common 12
+  X AllF: 0 differ 
+  X AllF Back: 0 differ 
+  X AllP: 0 differ 
+  X AllP Back: 0 differ 
+  X AllC: 0 differ 
+  X AllC Back: 0 differ 
+  X CY: 0 differ 
+  X CY Back: 0 differ 
+  X FY: 0 differ 
+  X FY Back: 0 differ 
+  X ParF: 0 differ 
+  X ParF Back: 0 differ 
+== FYxMoY: md 108 tab 108 common 108
+  X AllF: 0 differ 
+  X AllF Back: 96 differ [(('FY 2006', 'April'), 1948432.2303, 29358677.2207), (('FY 2006', 'February'), 1744677.8306, 29358677.2207), (('FY 2006', 'January'), 1868572.6709, 29358677.2207), (('FY 2006', 'June'), 2936177.7442, 29358677.2207)]
+  X AllP: 0 differ 
+  X AllP Back: 96 differ [(('FY 2006', 'April'), 1948432.2303, 29358677.2207), (('FY 2006', 'February'), 1744677.8306, 29358677.2207), (('FY 2006', 'January'), 1868572.6709, 29358677.2207), (('FY 2006', 'June'), 2936177.7442, 29358677.2207)]
+  X AllC: 0 differ 
+  X AllC Back: 96 differ [(('FY 2006', 'April'), None, 29358677.2207), (('FY 2006', 'February'), None, 29358677.2207), (('FY 2006', 'January'), None, 29358677.2207), (('FY 2006', 'June'), None, 29358677.2207)]
+  X CY: 0 differ 
+  X CY Back: 0 differ 
+  X FY: 0 differ 
+  X FY Back: 84 differ [(('FY 2006', 'April'), 1046022.77, None), (('FY 2006', 'February'), 771348.74, None), (('FY 2006', 'January'), 857689.91, None), (('FY 2006', 'June'), 1643177.78, None)]
+  X ParF: 0 differ 
+  X ParF Back: 96 differ [(('FY 2006', 'April'), 1948432.2303, None), (('FY 2006', 'February'), 1744677.8306, None), (('FY 2006', 'January'), 1868572.6709, None), (('FY 2006', 'June'), 2936177.7442, None)]
+== FYxCY: md 20 tab 18 common 18
+  X AllF: 0 differ 
+  X AllF Back: 18 differ [(('FY 2006', 'CY 2006'), None, 29358677.2207), (('FY 2007', 'CY 2006'), None, 29358677.2207), (('FY 2007', 'CY 2007'), None, 29358677.2207), (('FY 2008', 'CY 2007'), None, 29358677.2207)]
+  X AllP: 0 differ 
+  X AllP Back: 18 differ [(('FY 2006', 'CY 2006'), None, 29358677.2207), (('FY 2007', 'CY 2006'), None, 29358677.2207), (('FY 2007', 'CY 2007'), None, 29358677.2207), (('FY 2008', 'CY 2007'), None, 29358677.2207)]
+  X AllC: 0 differ 
+  X AllC Back: 18 differ [(('FY 2006', 'CY 2006'), None, 29358677.2207), (('FY 2007', 'CY 2006'), None, 29358677.2207), (('FY 2007', 'CY 2007'), None, 29358677.2207), (('FY 2008', 'CY 2007'), None, 29358677.2207)]
+  X CY: 0 differ 
+  X CY Back: 2 differ [(('FY 2012', 'CY 2012'), 2690214.9671, None), (('FY 2012', 'CY 2013'), None, 2690214.9671)]
+  X FY: 0 differ 
+  X FY Back: 3 differ [(('FY 2012', 'CY 2012'), 3152270.2281, None), (('FY 2013', 'CY 2013'), 6652739.52, 3152270.2281), (('FY 2013', 'CY 2014'), None, 6652739.52)]
+  X ParF: 0 differ 
+  X ParF Back: 8 differ [(('FY 2011', 'CY 2010'), 43421.0364, None), (('FY 2011', 'CY 2011'), 7075525.9291, 43421.0364), (('FY 2011', 'CY 2012'), None, 3222952.6202), (('FY 2012', 'CY 2012'), 5842485.1952, 3852573.3089)]
+== FYxWeek: md 478 tab 478 common 478
+  X AllF: 0 differ 
+  X AllF Back: 425 differ [(('FY 2006', 'CY Week 1'), 260191.979, 29358677.2207), (('FY 2006', 'CY Week 10'), 465283.9272, 29358677.2207), (('FY 2006', 'CY Week 11'), 412783.0432, 29358677.2207), (('FY 2006', 'CY Week 12'), 453990.3283, 29358677.2207)]
+  X AllP: 0 differ 
+  X AllP Back: 425 differ [(('FY 2006', 'CY Week 1'), 260191.979, 29358677.2207), (('FY 2006', 'CY Week 10'), 465283.9272, 29358677.2207), (('FY 2006', 'CY Week 11'), 412783.0432, 29358677.2207), (('FY 2006', 'CY Week 12'), 453990.3283, 29358677.2207)]
+  X AllC: 0 differ 
+  X AllC Back: 424 differ [(('FY 2006', 'CY Week 1'), None, 29358677.2207), (('FY 2006', 'CY Week 10'), None, 29358677.2207), (('FY 2006', 'CY Week 11'), None, 29358677.2207), (('FY 2006', 'CY Week 12'), None, 29358677.2207)]
+  X CY: 0 differ 
+  X CY Back: 54 differ [(('FY 2012', 'CY Week 1'), 112478.529, 91528.118), (('FY 2012', 'CY Week 10'), 87857.789, 82930.4458), (('FY 2012', 'CY Week 11'), 90129.1868, 86832.3022), (('FY 2012', 'CY Week 12'), 77031.9555, 86327.1654)]
+  X FY: 0 differ 
+  X FY Back: 425 differ [(('FY 2006', 'CY Week 1'), 134990.81, None), (('FY 2006', 'CY Week 10'), 238497.47, None), (('FY 2006', 'CY Week 11'), 232562.03, None), (('FY 2006', 'CY Week 12'), 263973.73, None)]
+  X ParF: 0 differ 
+  X ParF Back: 425 differ [(('FY 2006', 'CY Week 1'), 260191.979, None), (('FY 2006', 'CY Week 10'), 465283.9272, None), (('FY 2006', 'CY Week 11'), 412783.0432, None), (('FY 2006', 'CY Week 12'), 453990.3283, None)]

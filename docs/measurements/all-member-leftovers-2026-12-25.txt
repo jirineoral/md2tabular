@@ -1,0 +1,40 @@
+Raw output behind the All member in a SCOPE (ra-*), calculation items with --current-member grouping (gm-item-*) and the
+All member of a parent-child hierarchy. Measured 2026-12-25 with tools/freeze_probe.py (private engines, empty data folder).
+
+What MD does:
+  SCOPE(m, [Store].[Region].[All])                  the rows of the stores keep their value: they have a region
+  SCOPE(m, [Store].[Region].[All], [Store].Members) the All member says nothing: stores assigned, regions are their sum
+  (m, [Employee].[Employees].[All Employees])       drops the employee and the hierarchy; Title, Gender, Marital Status stay
+
+Not measured, refused with a reason: FREEZE on an All member beside a member below it; SCOPE on the All member of an
+attribute above a parent-child hierarchy; SCOPE on the All member of a parent-child hierarchy.
+
+Final code (columns Quantity, Sales Amount, Cost Amount, [Dbl]; ra-calculated and gm-item-*: Quantity, Sales Amount, [Dbl])
+== ra-region: 50 rows, 0 differ; total MD [40716.0, 634110.0, 7.0, None] Tabular [40716.0, 634110.0, 7.0, None]
+== ra-region-expression: 50 rows, 0 differ; total MD [40716.0, 634110.0, 81432.0, None] Tabular [40716.0, 634110.0, 81432.0, None]
+== ra-year: 50 rows, 0 differ; total MD [40716.0, 634110.0, 7.0, None] Tabular [40716.0, 634110.0, 7.0, None]
+== ra-both: 50 rows, 0 differ; total MD [40716.0, 634110.0, 7.0, None] Tabular [40716.0, 634110.0, 7.0, None]
+== ra-month: 50 rows, 0 differ; total MD [40716.0, 634110.0, 7.0, None] Tabular [40716.0, 634110.0, 7.0, None]
+== ra-geography: 50 rows, 0 differ; total MD [40716.0, 634110.0, 7.0, None] Tabular [40716.0, 634110.0, 7.0, None]
+== ra-store: 50 rows, 0 differ; total MD [40716.0, 634110.0, 7.0, None] Tabular [40716.0, 634110.0, 7.0, None]
+== ra-calculated: 50 rows, 0 differ; total MD [40716.0, 634110.0, 7.0] Tabular [40716.0, 634110.0, 7.0]
+== ra-region-one-store: 50 rows, 0 differ; total MD [40716.0, 634110.0, 314588.80000000005, None] Tabular [40716.0, 634110.0, 314588.80000000005, None]
+== ra-region-stores: 50 rows, 0 differ; total MD [40716.0, 634110.0, 42.0, None] Tabular [40716.0, 634110.0, 42.0, None]
+== gm-item-parallel: 300 rows, 0 differ; total MD [40716.0, 634110.0, None] Tabular [40716.0, 634110.0, None]
+== gm-item-prev: 300 rows, 0 differ; total MD [40716.0, 634110.0, None] Tabular [40716.0, 634110.0, None]
+== gm-item-parent: 300 rows, 0 differ; total MD [40716.0, 634110.0, None] Tabular [40716.0, 634110.0, None]
+== gm-item-level-is: 300 rows, 0 differ; total MD [40716.0, 634110.0, None] Tabular [40716.0, 634110.0, None]
+
+Before the fix (main eea6e4b), same MD databases; gm-item-parent and gm-item-level-is were not compared
+== ra-region: 50 rows, 6 differ
+== ra-region-expression: 50 rows, 6 differ
+== ra-year: 50 rows, 32 differ
+== ra-both: 50 rows, 38 differ
+== ra-month: 50 rows, 0 differ
+== ra-calculated: 50 rows, 6 differ
+== gm-item-parallel: 300 rows, 24 differ
+== gm-item-prev: 300 rows, 24 differ
+
+Adventure Works, ([Measures].[Reseller Sales Amount], [Employee].[Employees].[All Employees]), MD against the DAX by row
+attribute (rows with sales): rows that differ after / before the fix
+  Title 4 rows: 0 / 4   Gender 2: 0 / 2   Marital Status 2: 0 / 2   Department Name 1: 0 / 0   Employee 17: 0 / 0

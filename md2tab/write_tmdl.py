@@ -12,9 +12,14 @@ def expr_block(expr, indent):
     expr = expr.replace("\r\n", "\n").replace("\r", "\n").strip()
     if "\n" not in expr and len(expr) < 200:
         return f" = {expr}"
+    return f" = {fenced(expr, indent)}"
+
+
+def fenced(expr, indent):
+    """``` block of an expression; its lines keep their own indentation."""
     pad = TAB * (indent + 1)
     body = "\n".join(pad + line.rstrip() for line in expr.splitlines())
-    return f" = ```\n{body}\n{pad}```"
+    return f"```\n{body}\n{pad}```"
 
 
 def annotation_value(v):
@@ -35,6 +40,8 @@ def write_table(t, target, ds_name):
         L.append(f"{TAB}dataCategory: {t.data_category}")
     if t.hidden:
         L.append(f"{TAB}isHidden")
+    if t.detail_rows:
+        L.append(f"{TAB}defaultDetailRowsDefinition = {fenced(t.detail_rows, 1)}")
     L.append("")
     for m in t.measures:
         L += doc(m.description, 1)
@@ -47,6 +54,8 @@ def write_table(t, target, ds_name):
             L.append(f"{TAB}{TAB}displayFolder: {m.folder}")
         if m.hidden:
             L.append(f"{TAB}{TAB}isHidden")
+        if m.detail_rows:
+            L.append(f"{TAB}{TAB}detailRowsDefinition = {fenced(m.detail_rows, 2)}")
         for k, v in m.annotations.items():
             L.append(f"{TAB}{TAB}annotation {q(k)} = {annotation_value(v)}")
         if m.kpi:
@@ -252,7 +261,7 @@ def write(gen, folder, database_name, server="localhost", database=None, compati
     if gen.roles:
         os.makedirs(os.path.join(folder, "roles"))
         for r in gen.roles:
-            L = [f"role {q(r['name'])}", f"{TAB}modelPermission: read", ""]
+            L = [f"role {q(r['name'])}", f"{TAB}modelPermission: {r.get('permission', 'read')}", ""]
             for tname, filters in r["filters"].items():
                 expr = " && ".join(f"({x})" for x in filters) if len(filters) > 1 else filters[0]
                 L.append(f"{TAB}tablePermission {q(tname)} = {expr}")

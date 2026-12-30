@@ -215,7 +215,7 @@ This is the single highest-risk area of an MD→Tabular migration and deserves i
 | Discretization | C | Pre-baked ETL bucketing |
 | Named sets | C | Field parameters / calculated tables |
 | Actions (reporting/URL/standard) | C | Report-layer redesign |
-| Drillthrough actions | A/B | `detailRowsDefinition` |
+| Drillthrough actions | A/B | `detailRowsDefinition`, written by the converter for the compared cases (default or only action, no condition) |
 | Cell security | C | No equivalent — architecture change |
 | Visual Totals = False | C | No equivalent — behavior change must be communicated |
 | Writeback | C | Separate writeback architecture |

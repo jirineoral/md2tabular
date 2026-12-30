@@ -67,7 +67,7 @@ Classes: **A** deterministic and equal, **B** known pattern - verify with number
 | [SC22](#sc22) | SCOPE with a member range | C | measure | manual |
 | [KP01](#kp01) | KPI with measure value and goal | B | kpi | pattern |
 | [KP02](#kp02) | KPI with tuple value | B | kpi | pattern |
-| [KP03](#kp03) | KPI goal depending on the current measure | C | kpi | manual |
+| [KP03](#kp03) | KPI goal depending on the current measure | B | kpi | pattern |
 | [BM01](#bm01) | bare Measures name | A | measure | converted |
 | [BM02](#bm02) | bare Measures name | B | measure | pattern |
 | [BM03](#bm03) | bare Measures name | A | measure | converted |
@@ -201,6 +201,10 @@ Why: A tuple overwrites the current coordinate of the attribute: CALCULATE with 
 
 Semantic difference: Unrelated attributes of the same dimension keep their filters in both engines (auto-exists vs filter intersection give the same rows).
 
+Mapper notes:
+
+- A member of [Category] clears the key attribute of 'Product'. With members of the key attribute on rows MDX still keeps what they set in [Standard Cost], [Color], [Safety Stock Level], [Reorder Point] and 14 more and shows the overlap; DAX shows the value without that filter.
+
 Sources: <https://learn.microsoft.com/analysis-services/comparing-tabular-and-multidimensional-solutions-ssas>
 
 ## CM06
@@ -238,7 +242,7 @@ IIf(IsEmpty([Measures].[Sales Amount]), Null, ([Measures].[Amount], [Account].[A
 
 DAX:
 ```dax
-DIVIDE(CONVERT(CALCULATE([Amount], REMOVEFILTERS('Account'), PATHCONTAINS('Account'[Accounts Path], 58)), DOUBLE), [Sales Amount])
+DIVIDE(CONVERT(CALCULATE([Amount], REMOVEFILTERS('Account'[Account], 'Account'[AccountKey], 'Account'[Account Sort], 'Account'[Accounts Parent Key], 'Account'[Accounts Path], 'Account'[Accounts Depth], 'Account'[Account Level 01], 'Account'[Account Level 02], 'Account'[Account Level 03], 'Account'[Account Level 04], 'Account'[Account Level 05], 'Account'[Account Level 06]), PATHCONTAINS('Account'[Accounts Path], 58)), DOUBLE), [Sales Amount])
 ```
 
 Why: A parent-child member stands for itself and its descendants: PATHCONTAINS on the PATH column the converter builds; REMOVEFILTERS on the dimension table because the tuple overwrites the whole hierarchy.
@@ -322,13 +326,84 @@ VAR AtFiscalSemester =
     (ISINSCOPE('Date'[Fiscal Semester]) || ((ISFILTERED('Date'[Fiscal Semester]) || ISFILTERED('Date'[Fiscal Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Semester])) && HASONEVALUE('Date'[Fiscal Semester])))
 VAR AtFiscalYear =
     (ISINSCOPE('Date'[Fiscal Year]) || ((ISFILTERED('Date'[Fiscal Year]) || ISFILTERED('Date'[Fiscal Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Year])) && HASONEVALUE('Date'[Fiscal Year])))
+VAR CurrentIsDate =
+    (AtDate && CALCULATE(HASONEVALUE('Date'[DateKey]), ALLEXCEPT('Date', 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR CurrentIsMonthName =
+    (AtMonthName && CALCULATE(HASONEVALUE('Date'[Month Name Key]), ALLEXCEPT('Date', 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR CurrentIsFiscalQuarter =
+    (AtFiscalQuarter && CALCULATE(HASONEVALUE('Date'[Fiscal Quarter Key]), ALLEXCEPT('Date', 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR CurrentIsFiscalSemester =
+    (AtFiscalSemester && CALCULATE(HASONEVALUE('Date'[Fiscal Semester Key]), ALLEXCEPT('Date', 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR KeptCalendarSemester =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Semester Key]), ALLEXCEPT('Date', 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key]))
+        RETURN FILTER(ALL('Date'[Calendar Semester Key]), CurrentIsMonthName || 'Date'[Calendar Semester Key] IN Kept))
+VAR KeptDayOfWeek =
+    CALCULATETABLE(VALUES('Date'[Day of Week]), ALLEXCEPT('Date', 'Date'[Day of Week]))
+VAR KeptDayName =
+    CALCULATETABLE(VALUES('Date'[Day Name Key]), ALLEXCEPT('Date', 'Date'[Day Name], 'Date'[Day Name Key]))
+VAR KeptDayOfMonth =
+    CALCULATETABLE(VALUES('Date'[Day of Month]), ALLEXCEPT('Date', 'Date'[Day of Month]))
+VAR KeptDayOfYear =
+    CALCULATETABLE(VALUES('Date'[Day of Year]), ALLEXCEPT('Date', 'Date'[Day of Year]))
+VAR KeptCalendarWeek =
+    CALCULATETABLE(VALUES('Date'[Calendar Week Key]), ALLEXCEPT('Date', 'Date'[Calendar Week], 'Date'[Calendar Week Key]))
+VAR KeptCalendarYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Year Key]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key]))
+        RETURN FILTER(ALL('Date'[Calendar Year Key]), CurrentIsMonthName || 'Date'[Calendar Year Key] IN Kept))
+VAR KeptFiscalSemesterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Semester of Year]), ALLEXCEPT('Date', 'Date'[Fiscal Semester of Year], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Semester of Year]), CurrentIsFiscalQuarter || CurrentIsMonthName || 'Date'[Fiscal Semester of Year] IN Kept))
+VAR KeptCalendarSemesterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Semester of Year]), ALLEXCEPT('Date', 'Date'[Calendar Semester of Year], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key]))
+        RETURN FILTER(ALL('Date'[Calendar Semester of Year]), CurrentIsMonthName || 'Date'[Calendar Semester of Year] IN Kept))
+VAR KeptFiscalQuarterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Quarter of Year]), ALLEXCEPT('Date', 'Date'[Fiscal Quarter of Year], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Quarter of Year]), CurrentIsFiscalQuarter || CurrentIsMonthName || 'Date'[Fiscal Quarter of Year] IN Kept))
+VAR KeptCalendarQuarterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Quarter of Year]), ALLEXCEPT('Date', 'Date'[Calendar Quarter of Year], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key]))
+        RETURN FILTER(ALL('Date'[Calendar Quarter of Year]), CurrentIsMonthName || 'Date'[Calendar Quarter of Year] IN Kept))
+VAR KeptMonthOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Month of Year Key]), ALLEXCEPT('Date', 'Date'[Month of Year], 'Date'[Month of Year Key]))
+        RETURN FILTER(ALL('Date'[Month of Year Key]), CurrentIsMonthName || 'Date'[Month of Year Key] IN Kept))
+VAR KeptCalendarWeekOfYear =
+    CALCULATETABLE(VALUES('Date'[Calendar Week of Year Key]), ALLEXCEPT('Date', 'Date'[Calendar Week of Year], 'Date'[Calendar Week of Year Key]))
+VAR KeptFiscalWeekOfYear =
+    CALCULATETABLE(VALUES('Date'[Fiscal Week of Year Key]), ALLEXCEPT('Date', 'Date'[Fiscal Week of Year], 'Date'[Fiscal Week of Year Key], 'Date'[Fiscal Week], 'Date'[Fiscal Week Key]))
+VAR FilteredBesideCalendar =
+    NOT CurrentIsDate && CALCULATE(COUNTROWS('Date'), REMOVEFILTERS('Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Year Sort], 'Date'[Fiscal Year ValueColumn], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Semester Sort], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Fiscal Quarter Sort], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Month Name ValueColumn], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Date ValueColumn]))
+        < CALCULATE(COUNTROWS('Date'), REMOVEFILTERS('Date'))
+VAR MovedPeriod =
+    CALCULATETABLE(DATEADD('Date'[Date ValueColumn], -1, DAY),
+        ALLEXCEPT('Date', 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn]))
+VAR MovedPeriod26 =
+    CALCULATETABLE(DATEADD('Date'[Date ValueColumn], -1, MONTH),
+        ALLEXCEPT('Date', 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn]))
+VAR MovedPeriod27 =
+    CALCULATETABLE(DATEADD('Date'[Date ValueColumn], -1, QUARTER),
+        ALLEXCEPT('Date', 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn]))
+VAR MovedPeriod28 =
+    CALCULATETABLE(DATEADD('Date'[Date ValueColumn], -6, MONTH),
+        ALLEXCEPT('Date', 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn]))
+VAR MovedPeriod29 =
+    CALCULATETABLE(DATEADD('Date'[Date ValueColumn], -1, YEAR),
+        ALLEXCEPT('Date', 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn]))
 VAR Value1 =
     SWITCH(TRUE(),
-        AtDate, CALCULATE([Customer Count], DATEADD('Date'[Date ValueColumn], -1, DAY)),
-        AtMonthName, CALCULATE([Customer Count], DATEADD('Date'[Date ValueColumn], -1, MONTH)),
-        AtFiscalQuarter, CALCULATE([Customer Count], DATEADD('Date'[Date ValueColumn], -1, QUARTER)),
-        AtFiscalSemester, CALCULATE([Customer Count], DATEADD('Date'[Date ValueColumn], -6, MONTH)),
-        AtFiscalYear, CALCULATE([Customer Count], DATEADD('Date'[Date ValueColumn], -1, YEAR)),
+        CurrentIsDate, IF(FilteredBesideCalendar,
+        CALCULATE([Customer Count], REMOVEFILTERS('Date'), MovedPeriod, KeptCalendarSemester, KeptDayOfWeek, KeptDayName, KeptDayOfMonth, KeptDayOfYear, KeptCalendarWeek, KeptCalendarYear, KeptFiscalSemesterOfYear, KeptCalendarSemesterOfYear, KeptFiscalQuarterOfYear, KeptCalendarQuarterOfYear, KeptMonthOfYear, KeptCalendarWeekOfYear, KeptFiscalWeekOfYear),
+        CALCULATE([Customer Count], DATEADD('Date'[Date ValueColumn], -1, DAY))),
+        CurrentIsMonthName, IF(FilteredBesideCalendar,
+        CALCULATE([Customer Count], REMOVEFILTERS('Date'), MovedPeriod26, KeptCalendarSemester, KeptDayOfWeek, KeptDayName, KeptDayOfMonth, KeptDayOfYear, KeptCalendarWeek, KeptCalendarYear, KeptFiscalSemesterOfYear, KeptCalendarSemesterOfYear, KeptFiscalQuarterOfYear, KeptCalendarQuarterOfYear, KeptMonthOfYear, KeptCalendarWeekOfYear, KeptFiscalWeekOfYear),
+        CALCULATE([Customer Count], DATEADD('Date'[Date ValueColumn], -1, MONTH))),
+        CurrentIsFiscalQuarter, IF(FilteredBesideCalendar,
+        CALCULATE([Customer Count], REMOVEFILTERS('Date'), MovedPeriod27, KeptCalendarSemester, KeptDayOfWeek, KeptDayName, KeptDayOfMonth, KeptDayOfYear, KeptCalendarWeek, KeptCalendarYear, KeptFiscalSemesterOfYear, KeptCalendarSemesterOfYear, KeptFiscalQuarterOfYear, KeptCalendarQuarterOfYear, KeptMonthOfYear, KeptCalendarWeekOfYear, KeptFiscalWeekOfYear),
+        CALCULATE([Customer Count], DATEADD('Date'[Date ValueColumn], -1, QUARTER))),
+        CurrentIsFiscalSemester, IF(FilteredBesideCalendar,
+        CALCULATE([Customer Count], REMOVEFILTERS('Date'), MovedPeriod28, KeptCalendarSemester, KeptDayOfWeek, KeptDayName, KeptDayOfMonth, KeptDayOfYear, KeptCalendarWeek, KeptCalendarYear, KeptFiscalSemesterOfYear, KeptCalendarSemesterOfYear, KeptFiscalQuarterOfYear, KeptCalendarQuarterOfYear, KeptMonthOfYear, KeptCalendarWeekOfYear, KeptFiscalWeekOfYear),
+        CALCULATE([Customer Count], DATEADD('Date'[Date ValueColumn], -6, MONTH))),
+        AtFiscalYear, IF(FilteredBesideCalendar,
+        CALCULATE([Customer Count], REMOVEFILTERS('Date'), MovedPeriod29, KeptCalendarSemester, KeptDayOfWeek, KeptDayName, KeptDayOfMonth, KeptDayOfYear, KeptCalendarWeek, KeptCalendarYear, KeptFiscalSemesterOfYear, KeptCalendarSemesterOfYear, KeptFiscalQuarterOfYear, KeptCalendarQuarterOfYear, KeptMonthOfYear, KeptCalendarWeekOfYear, KeptFiscalWeekOfYear),
+        CALCULATE([Customer Count], DATEADD('Date'[Date ValueColumn], -1, YEAR))),
         BLANK())
 RETURN
     SWITCH(TRUE(),
@@ -346,6 +421,7 @@ Mapper notes:
 - The MDX expression returns a text label ("NA") for some cells and numbers for others. The DAX measure returns BLANK() for those cells and stays numeric (no variant): the cells show empty instead of the label, the measure keeps its number format. If the label must be visible, show it in the report (e.g. a card or a tooltip), not in the measure.
 - CurrentMember is emulated per level, deepest first: the level is current when its column is grouped (ISINSCOPE) or directly filtered to exactly one value (ISFILTERED && HASONEVALUE), so a slicer or page filter on one member behaves like an MDX WHERE member. Differences: a filter with several members is treated as the level above (MDX: an aggregate of the members); a single-value filter on a deeper level than the grouped one makes the deeper member current; a filter that leaves one value only through another column (cross-filter) is not a current member.
 - MDX PrevMember/Lag is positional (previous member of the level); DATEADD shifts dates. Equal for complete calendar periods; differs for partial periods at the edges of the date table, for levels that are not whole months/quarters/years, and when members are missing.
+- DATEADD and DATESYTD move dates, MDX moves the member of [Fiscal]. With an attribute beside it on rows or in a slicer ([Calendar Semester], [Day of Week], [Day Name], [Day of Month], [Day of Year], [Calendar Week] and 8 more) the measure takes the period without that attribute and applies the attribute to the shifted period, as MDX does (Mondays of the month a year back, not the dates of this year's Mondays). A member of [Calendar Quarter], [Fiscal Week] on rows without a level of the hierarchy beside it gives blank; MDX derives the period above it and shows a value. A filter on a column added to 'Date' after the conversion (a calculated column in a slicer) does not reach the shifted period: name it in the measure.
 
 Sources: <https://learn.microsoft.com/sql/mdx/prevmember-mdx>, <https://learn.microsoft.com/dax/dateadd-function-dax>, <https://learn.microsoft.com/dax/isinscope-function-dax>
 
@@ -370,8 +446,57 @@ VAR AtMonthName =
     (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name])))
 VAR AtDate =
     (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))
+VAR CurrentIsMonthName =
+    (AtMonthName && CALCULATE(HASONEVALUE('Date'[Month Name Key]), ALLEXCEPT('Date', 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR KeptCalendarSemester =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Semester Key]), ALLEXCEPT('Date', 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key]))
+        RETURN FILTER(ALL('Date'[Calendar Semester Key]), CurrentIsMonthName || 'Date'[Calendar Semester Key] IN Kept))
+VAR KeptDayOfWeek =
+    CALCULATETABLE(VALUES('Date'[Day of Week]), ALLEXCEPT('Date', 'Date'[Day of Week]))
+VAR KeptDayName =
+    CALCULATETABLE(VALUES('Date'[Day Name Key]), ALLEXCEPT('Date', 'Date'[Day Name], 'Date'[Day Name Key]))
+VAR KeptDayOfMonth =
+    CALCULATETABLE(VALUES('Date'[Day of Month]), ALLEXCEPT('Date', 'Date'[Day of Month]))
+VAR KeptDayOfYear =
+    CALCULATETABLE(VALUES('Date'[Day of Year]), ALLEXCEPT('Date', 'Date'[Day of Year]))
+VAR KeptCalendarWeek =
+    CALCULATETABLE(VALUES('Date'[Calendar Week Key]), ALLEXCEPT('Date', 'Date'[Calendar Week], 'Date'[Calendar Week Key]))
+VAR KeptCalendarYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Year Key]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key]))
+        RETURN FILTER(ALL('Date'[Calendar Year Key]), CurrentIsMonthName || 'Date'[Calendar Year Key] IN Kept))
+VAR CurrentIsFiscalQuarter =
+    (AtFiscalQuarter && CALCULATE(HASONEVALUE('Date'[Fiscal Quarter Key]), ALLEXCEPT('Date', 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR KeptFiscalSemesterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Semester of Year]), ALLEXCEPT('Date', 'Date'[Fiscal Semester of Year], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Semester of Year]), CurrentIsFiscalQuarter || CurrentIsMonthName || 'Date'[Fiscal Semester of Year] IN Kept))
+VAR KeptCalendarSemesterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Semester of Year]), ALLEXCEPT('Date', 'Date'[Calendar Semester of Year], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key]))
+        RETURN FILTER(ALL('Date'[Calendar Semester of Year]), CurrentIsMonthName || 'Date'[Calendar Semester of Year] IN Kept))
+VAR KeptFiscalQuarterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Quarter of Year]), ALLEXCEPT('Date', 'Date'[Fiscal Quarter of Year], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Quarter of Year]), CurrentIsFiscalQuarter || CurrentIsMonthName || 'Date'[Fiscal Quarter of Year] IN Kept))
+VAR KeptCalendarQuarterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Quarter of Year]), ALLEXCEPT('Date', 'Date'[Calendar Quarter of Year], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key]))
+        RETURN FILTER(ALL('Date'[Calendar Quarter of Year]), CurrentIsMonthName || 'Date'[Calendar Quarter of Year] IN Kept))
+VAR KeptMonthOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Month of Year Key]), ALLEXCEPT('Date', 'Date'[Month of Year], 'Date'[Month of Year Key]))
+        RETURN FILTER(ALL('Date'[Month of Year Key]), CurrentIsMonthName || 'Date'[Month of Year Key] IN Kept))
+VAR KeptCalendarWeekOfYear =
+    CALCULATETABLE(VALUES('Date'[Calendar Week of Year Key]), ALLEXCEPT('Date', 'Date'[Calendar Week of Year], 'Date'[Calendar Week of Year Key]))
+VAR KeptFiscalWeekOfYear =
+    CALCULATETABLE(VALUES('Date'[Fiscal Week of Year Key]), ALLEXCEPT('Date', 'Date'[Fiscal Week of Year], 'Date'[Fiscal Week of Year Key], 'Date'[Fiscal Week], 'Date'[Fiscal Week Key]))
+VAR CurrentIsDate =
+    (AtDate && CALCULATE(HASONEVALUE('Date'[DateKey]), ALLEXCEPT('Date', 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR FilteredBesideCalendar =
+    NOT CurrentIsDate && CALCULATE(COUNTROWS('Date'), REMOVEFILTERS('Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Year Sort], 'Date'[Fiscal Year ValueColumn], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Semester Sort], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Fiscal Quarter Sort], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Month Name ValueColumn], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Date ValueColumn]))
+        < CALCULATE(COUNTROWS('Date'), REMOVEFILTERS('Date'))
+VAR MovedPeriod =
+    CALCULATETABLE(DATEADD('Date'[Date ValueColumn], -1, YEAR),
+        ALLEXCEPT('Date', 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn]))
 RETURN
-    IF((AtFiscalYear || AtFiscalSemester || AtFiscalQuarter || AtMonthName || AtDate), CALCULATE([Sales Amount], DATEADD('Date'[Date ValueColumn], -1, YEAR)))
+    IF((AtFiscalYear || AtFiscalSemester || AtFiscalQuarter || AtMonthName || AtDate), IF(FilteredBesideCalendar,
+        CALCULATE([Sales Amount], REMOVEFILTERS('Date'), MovedPeriod, KeptCalendarSemester, KeptDayOfWeek, KeptDayName, KeptDayOfMonth, KeptDayOfYear, KeptCalendarWeek, KeptCalendarYear, KeptFiscalSemesterOfYear, KeptCalendarSemesterOfYear, KeptFiscalQuarterOfYear, KeptCalendarQuarterOfYear, KeptMonthOfYear, KeptCalendarWeekOfYear, KeptFiscalWeekOfYear),
+        CALCULATE([Sales Amount], DATEADD('Date'[Date ValueColumn], -1, YEAR))))
 ```
 
 Why: ParallelPeriod(Year, n, CurrentMember) = Cousin(member, Ancestor(member, Year).Lag(n)): the member at the same position (key order) under the ancestor n positions back; empty above the year level (ISINSCOPE gate).
@@ -380,7 +505,8 @@ Semantic difference: Equal by construction; validated on AW EE at year and quart
 
 Mapper notes:
 
-- ParallelPeriod returns the member at the same relative position n periods back; DATEADD shifts the dates in context by n periods (not PARALLELPERIOD, which returns whole periods). Above the ParallelPeriod level MDX returns an empty member, reproduced by the ISINSCOPE gate. On February 29 MDX has no cousin in a common year and returns empty, DATEADD gives February 28 (measured on Packt Sales).
+- ParallelPeriod returns the member at the same relative position n periods back; DATEADD shifts the dates in context by n periods (not PARALLELPERIOD, which returns whole periods). Above the ParallelPeriod level MDX returns an empty member, reproduced by the ISINSCOPE gate. On February 29 MDX has no cousin in a common year and returns empty, DATEADD gives February 28 (measured on Packt Sales); the same for the 31st where the month a quarter back has 30 days. In a first year without all its quarters or months the position and the date differ too (measured on AW, fiscal quarters of FY 2006).
+- DATEADD and DATESYTD move dates, MDX moves the member of [Fiscal]. With an attribute beside it on rows or in a slicer ([Calendar Semester], [Day of Week], [Day Name], [Day of Month], [Day of Year], [Calendar Week] and 8 more) the measure takes the period without that attribute and applies the attribute to the shifted period, as MDX does (Mondays of the month a year back, not the dates of this year's Mondays). A member of [Calendar Quarter], [Fiscal Week] on rows without a level of the hierarchy beside it gives blank; MDX derives the period above it and shows a value. A filter on a column added to 'Date' after the conversion (a calculated column in a slicer) does not reach the shifted period: name it in the measure.
 
 Sources: <https://learn.microsoft.com/sql/mdx/parallelperiod-mdx>, <https://learn.microsoft.com/dax/dateadd-function-dax>
 
@@ -405,13 +531,87 @@ VAR AtCalendarSemester =
     (ISINSCOPE('Date'[Calendar Semester]) || ((ISFILTERED('Date'[Calendar Semester]) || ISFILTERED('Date'[Calendar Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Semester])) && HASONEVALUE('Date'[Calendar Semester])))
 VAR AtCalendarYear =
     (ISINSCOPE('Date'[Calendar Year]) || ((ISFILTERED('Date'[Calendar Year]) || ISFILTERED('Date'[Calendar Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Year])) && HASONEVALUE('Date'[Calendar Year])))
+VAR CurrentIsDate =
+    (AtDate && CALCULATE(HASONEVALUE('Date'[DateKey]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR CurrentIsMonthName =
+    (AtMonthName && CALCULATE(HASONEVALUE('Date'[Month Name Key]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR CurrentIsCalendarQuarter =
+    (AtCalendarQuarter && CALCULATE(HASONEVALUE('Date'[Calendar Quarter Key]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR CurrentIsCalendarSemester =
+    (AtCalendarSemester && CALCULATE(HASONEVALUE('Date'[Calendar Semester Key]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR KeptFiscalYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Year Key]), ALLEXCEPT('Date', 'Date'[Fiscal Year], 'Date'[Fiscal Year Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Year Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Year Key] IN Kept))
+VAR KeptFiscalQuarter =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Quarter Key]), ALLEXCEPT('Date', 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Quarter Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Quarter Key] IN Kept))
+VAR KeptFiscalSemester =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Semester Key]), ALLEXCEPT('Date', 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Semester Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Semester Key] IN Kept))
+VAR KeptDayOfWeek =
+    CALCULATETABLE(VALUES('Date'[Day of Week]), ALLEXCEPT('Date', 'Date'[Day of Week]))
+VAR KeptDayName =
+    CALCULATETABLE(VALUES('Date'[Day Name Key]), ALLEXCEPT('Date', 'Date'[Day Name], 'Date'[Day Name Key]))
+VAR KeptDayOfMonth =
+    CALCULATETABLE(VALUES('Date'[Day of Month]), ALLEXCEPT('Date', 'Date'[Day of Month]))
+VAR KeptDayOfYear =
+    CALCULATETABLE(VALUES('Date'[Day of Year]), ALLEXCEPT('Date', 'Date'[Day of Year]))
+VAR KeptFiscalSemesterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Semester of Year]), ALLEXCEPT('Date', 'Date'[Fiscal Semester of Year]))
+        RETURN FILTER(ALL('Date'[Fiscal Semester of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Semester of Year] IN Kept))
+VAR KeptCalendarSemesterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Semester of Year]), ALLEXCEPT('Date', 'Date'[Calendar Semester of Year]))
+        RETURN FILTER(ALL('Date'[Calendar Semester of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Calendar Semester of Year] IN Kept))
+VAR KeptFiscalQuarterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Quarter of Year]), ALLEXCEPT('Date', 'Date'[Fiscal Quarter of Year]))
+        RETURN FILTER(ALL('Date'[Fiscal Quarter of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Quarter of Year] IN Kept))
+VAR KeptCalendarQuarterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Quarter of Year]), ALLEXCEPT('Date', 'Date'[Calendar Quarter of Year]))
+        RETURN FILTER(ALL('Date'[Calendar Quarter of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Calendar Quarter of Year] IN Kept))
+VAR KeptMonthOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Month of Year Key]), ALLEXCEPT('Date', 'Date'[Month of Year], 'Date'[Month of Year Key]))
+        RETURN FILTER(ALL('Date'[Month of Year Key]), CurrentIsMonthName || 'Date'[Month of Year Key] IN Kept))
+VAR KeptFiscalWeek =
+    CALCULATETABLE(VALUES('Date'[Fiscal Week Key]), ALLEXCEPT('Date', 'Date'[Fiscal Week], 'Date'[Fiscal Week Key]))
+VAR KeptCalendarWeekOfYear =
+    CALCULATETABLE(VALUES('Date'[Calendar Week of Year Key]), ALLEXCEPT('Date', 'Date'[Calendar Week of Year], 'Date'[Calendar Week of Year Key], 'Date'[Calendar Week], 'Date'[Calendar Week Key]))
+VAR KeptFiscalWeekOfYear =
+    CALCULATETABLE(VALUES('Date'[Fiscal Week of Year Key]), ALLEXCEPT('Date', 'Date'[Fiscal Week of Year], 'Date'[Fiscal Week of Year Key]))
+VAR FilteredBesideCalendar =
+    NOT CurrentIsDate && CALCULATE(COUNTROWS('Date'), REMOVEFILTERS('Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Year Sort], 'Date'[Calendar Year ValueColumn], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Semester Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Month Name ValueColumn], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Date ValueColumn]))
+        < CALCULATE(COUNTROWS('Date'), REMOVEFILTERS('Date'))
+VAR MovedPeriod =
+    CALCULATETABLE(DATEADD('Date'[Date ValueColumn], -3, DAY),
+        ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn]))
+VAR MovedPeriod27 =
+    CALCULATETABLE(DATEADD('Date'[Date ValueColumn], -3, MONTH),
+        ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn]))
+VAR MovedPeriod28 =
+    CALCULATETABLE(DATEADD('Date'[Date ValueColumn], -3, QUARTER),
+        ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn]))
+VAR MovedPeriod29 =
+    CALCULATETABLE(DATEADD('Date'[Date ValueColumn], -18, MONTH),
+        ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn]))
+VAR MovedPeriod30 =
+    CALCULATETABLE(DATEADD('Date'[Date ValueColumn], -3, YEAR),
+        ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn]))
 RETURN
     SWITCH(TRUE(),
-        AtDate, CALCULATE([Internet Sales Amount], DATEADD('Date'[Date ValueColumn], -3, DAY)),
-        AtMonthName, CALCULATE([Internet Sales Amount], DATEADD('Date'[Date ValueColumn], -3, MONTH)),
-        AtCalendarQuarter, CALCULATE([Internet Sales Amount], DATEADD('Date'[Date ValueColumn], -3, QUARTER)),
-        AtCalendarSemester, CALCULATE([Internet Sales Amount], DATEADD('Date'[Date ValueColumn], -18, MONTH)),
-        AtCalendarYear, CALCULATE([Internet Sales Amount], DATEADD('Date'[Date ValueColumn], -3, YEAR)),
+        CurrentIsDate, IF(FilteredBesideCalendar,
+        CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'), MovedPeriod, KeptFiscalYear, KeptFiscalQuarter, KeptFiscalSemester, KeptDayOfWeek, KeptDayName, KeptDayOfMonth, KeptDayOfYear, KeptFiscalSemesterOfYear, KeptCalendarSemesterOfYear, KeptFiscalQuarterOfYear, KeptCalendarQuarterOfYear, KeptMonthOfYear, KeptFiscalWeek, KeptCalendarWeekOfYear, KeptFiscalWeekOfYear),
+        CALCULATE([Internet Sales Amount], DATEADD('Date'[Date ValueColumn], -3, DAY))),
+        CurrentIsMonthName, IF(FilteredBesideCalendar,
+        CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'), MovedPeriod27, KeptFiscalYear, KeptFiscalQuarter, KeptFiscalSemester, KeptDayOfWeek, KeptDayName, KeptDayOfMonth, KeptDayOfYear, KeptFiscalSemesterOfYear, KeptCalendarSemesterOfYear, KeptFiscalQuarterOfYear, KeptCalendarQuarterOfYear, KeptMonthOfYear, KeptFiscalWeek, KeptCalendarWeekOfYear, KeptFiscalWeekOfYear),
+        CALCULATE([Internet Sales Amount], DATEADD('Date'[Date ValueColumn], -3, MONTH))),
+        CurrentIsCalendarQuarter, IF(FilteredBesideCalendar,
+        CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'), MovedPeriod28, KeptFiscalYear, KeptFiscalQuarter, KeptFiscalSemester, KeptDayOfWeek, KeptDayName, KeptDayOfMonth, KeptDayOfYear, KeptFiscalSemesterOfYear, KeptCalendarSemesterOfYear, KeptFiscalQuarterOfYear, KeptCalendarQuarterOfYear, KeptMonthOfYear, KeptFiscalWeek, KeptCalendarWeekOfYear, KeptFiscalWeekOfYear),
+        CALCULATE([Internet Sales Amount], DATEADD('Date'[Date ValueColumn], -3, QUARTER))),
+        CurrentIsCalendarSemester, IF(FilteredBesideCalendar,
+        CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'), MovedPeriod29, KeptFiscalYear, KeptFiscalQuarter, KeptFiscalSemester, KeptDayOfWeek, KeptDayName, KeptDayOfMonth, KeptDayOfYear, KeptFiscalSemesterOfYear, KeptCalendarSemesterOfYear, KeptFiscalQuarterOfYear, KeptCalendarQuarterOfYear, KeptMonthOfYear, KeptFiscalWeek, KeptCalendarWeekOfYear, KeptFiscalWeekOfYear),
+        CALCULATE([Internet Sales Amount], DATEADD('Date'[Date ValueColumn], -18, MONTH))),
+        AtCalendarYear, IF(FilteredBesideCalendar,
+        CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'), MovedPeriod30, KeptFiscalYear, KeptFiscalQuarter, KeptFiscalSemester, KeptDayOfWeek, KeptDayName, KeptDayOfMonth, KeptDayOfYear, KeptFiscalSemesterOfYear, KeptCalendarSemesterOfYear, KeptFiscalQuarterOfYear, KeptCalendarQuarterOfYear, KeptMonthOfYear, KeptFiscalWeek, KeptCalendarWeekOfYear, KeptFiscalWeekOfYear),
+        CALCULATE([Internet Sales Amount], DATEADD('Date'[Date ValueColumn], -3, YEAR))),
         BLANK())
 ```
 
@@ -423,6 +623,7 @@ Mapper notes:
 
 - CurrentMember is emulated per level, deepest first: the level is current when its column is grouped (ISINSCOPE) or directly filtered to exactly one value (ISFILTERED && HASONEVALUE), so a slicer or page filter on one member behaves like an MDX WHERE member. Differences: a filter with several members is treated as the level above (MDX: an aggregate of the members); a single-value filter on a deeper level than the grouped one makes the deeper member current; a filter that leaves one value only through another column (cross-filter) is not a current member.
 - MDX PrevMember/Lag is positional (previous member of the level); DATEADD shifts dates. Equal for complete calendar periods; differs for partial periods at the edges of the date table, for levels that are not whole months/quarters/years, and when members are missing.
+- DATEADD and DATESYTD move dates, MDX moves the member of [Calendar]. With an attribute beside it on rows or in a slicer ([Fiscal Year], [Fiscal Quarter], [Fiscal Semester], [Day of Week], [Day Name], [Day of Month] and 9 more) the measure takes the period without that attribute and applies the attribute to the shifted period, as MDX does (Mondays of the month a year back, not the dates of this year's Mondays). A member of [Calendar Week] on rows without a level of the hierarchy beside it gives blank; MDX derives the period above it and shows a value. A filter on a column added to 'Date' after the conversion (a calculated column in a slicer) does not reach the shifted period: name it in the measure.
 
 Sources: <https://learn.microsoft.com/sql/mdx/lag-mdx>, <https://learn.microsoft.com/dax/dateadd-function-dax>
 
@@ -447,8 +648,60 @@ VAR AtMonthName =
     (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name])))
 VAR AtDate =
     (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))
+VAR CurrentIsCalendarQuarter =
+    (AtCalendarQuarter && CALCULATE(HASONEVALUE('Date'[Calendar Quarter Key]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR CurrentIsMonthName =
+    (AtMonthName && CALCULATE(HASONEVALUE('Date'[Month Name Key]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR KeptFiscalYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Year Key]), ALLEXCEPT('Date', 'Date'[Fiscal Year], 'Date'[Fiscal Year Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Year Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Year Key] IN Kept))
+VAR KeptFiscalQuarter =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Quarter Key]), ALLEXCEPT('Date', 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Quarter Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Quarter Key] IN Kept))
+VAR KeptFiscalSemester =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Semester Key]), ALLEXCEPT('Date', 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Semester Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Semester Key] IN Kept))
+VAR KeptDayOfWeek =
+    CALCULATETABLE(VALUES('Date'[Day of Week]), ALLEXCEPT('Date', 'Date'[Day of Week]))
+VAR KeptDayName =
+    CALCULATETABLE(VALUES('Date'[Day Name Key]), ALLEXCEPT('Date', 'Date'[Day Name], 'Date'[Day Name Key]))
+VAR KeptDayOfMonth =
+    CALCULATETABLE(VALUES('Date'[Day of Month]), ALLEXCEPT('Date', 'Date'[Day of Month]))
+VAR KeptDayOfYear =
+    CALCULATETABLE(VALUES('Date'[Day of Year]), ALLEXCEPT('Date', 'Date'[Day of Year]))
+VAR KeptFiscalSemesterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Semester of Year]), ALLEXCEPT('Date', 'Date'[Fiscal Semester of Year]))
+        RETURN FILTER(ALL('Date'[Fiscal Semester of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Semester of Year] IN Kept))
+VAR KeptCalendarSemesterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Semester of Year]), ALLEXCEPT('Date', 'Date'[Calendar Semester of Year]))
+        RETURN FILTER(ALL('Date'[Calendar Semester of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Calendar Semester of Year] IN Kept))
+VAR KeptFiscalQuarterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Quarter of Year]), ALLEXCEPT('Date', 'Date'[Fiscal Quarter of Year]))
+        RETURN FILTER(ALL('Date'[Fiscal Quarter of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Quarter of Year] IN Kept))
+VAR KeptCalendarQuarterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Quarter of Year]), ALLEXCEPT('Date', 'Date'[Calendar Quarter of Year]))
+        RETURN FILTER(ALL('Date'[Calendar Quarter of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Calendar Quarter of Year] IN Kept))
+VAR KeptMonthOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Month of Year Key]), ALLEXCEPT('Date', 'Date'[Month of Year], 'Date'[Month of Year Key]))
+        RETURN FILTER(ALL('Date'[Month of Year Key]), CurrentIsMonthName || 'Date'[Month of Year Key] IN Kept))
+VAR KeptFiscalWeek =
+    CALCULATETABLE(VALUES('Date'[Fiscal Week Key]), ALLEXCEPT('Date', 'Date'[Fiscal Week], 'Date'[Fiscal Week Key]))
+VAR KeptCalendarWeekOfYear =
+    CALCULATETABLE(VALUES('Date'[Calendar Week of Year Key]), ALLEXCEPT('Date', 'Date'[Calendar Week of Year], 'Date'[Calendar Week of Year Key], 'Date'[Calendar Week], 'Date'[Calendar Week Key]))
+VAR KeptFiscalWeekOfYear =
+    CALCULATETABLE(VALUES('Date'[Fiscal Week of Year Key]), ALLEXCEPT('Date', 'Date'[Fiscal Week of Year], 'Date'[Fiscal Week of Year Key]))
+VAR CurrentIsDate =
+    (AtDate && CALCULATE(HASONEVALUE('Date'[DateKey]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR FilteredBesideCalendar =
+    NOT CurrentIsDate && CALCULATE(COUNTROWS('Date'), REMOVEFILTERS('Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Year Sort], 'Date'[Calendar Year ValueColumn], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Semester Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Month Name ValueColumn], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Date ValueColumn]))
+        < CALCULATE(COUNTROWS('Date'), REMOVEFILTERS('Date'))
+VAR MovedPeriod =
+    CALCULATETABLE(DATESYTD('Date'[Date ValueColumn]),
+        ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn]))
 RETURN
-    IF(((ISINSCOPE('Date'[Calendar Year]) || ((ISFILTERED('Date'[Calendar Year]) || ISFILTERED('Date'[Calendar Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Year])) && HASONEVALUE('Date'[Calendar Year]))) || (ISINSCOPE('Date'[Calendar Semester]) || ((ISFILTERED('Date'[Calendar Semester]) || ISFILTERED('Date'[Calendar Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Semester])) && HASONEVALUE('Date'[Calendar Semester]))) || (ISINSCOPE('Date'[Calendar Quarter]) || ((ISFILTERED('Date'[Calendar Quarter]) || ISFILTERED('Date'[Calendar Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Quarter])) && HASONEVALUE('Date'[Calendar Quarter]))) || (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name]))) || (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))), CALCULATE([Internet Sales Amount], DATESYTD('Date'[Date ValueColumn])))
+    IF((AtCalendarYear || AtCalendarSemester || AtCalendarQuarter || AtMonthName || AtDate), IF(FilteredBesideCalendar,
+        CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'), MovedPeriod, KeptFiscalYear, KeptFiscalQuarter, KeptFiscalSemester, KeptDayOfWeek, KeptDayName, KeptDayOfMonth, KeptDayOfYear, KeptFiscalSemesterOfYear, KeptCalendarSemesterOfYear, KeptFiscalQuarterOfYear, KeptCalendarQuarterOfYear, KeptMonthOfYear, KeptFiscalWeek, KeptCalendarWeekOfYear, KeptFiscalWeekOfYear),
+        CALCULATE([Internet Sales Amount], DATESYTD('Date'[Date ValueColumn]))))
 ```
 
 Why: Aggregate over a period-to-date set re-aggregates the measure: CALCULATE over the members of the current level from the first one in the same year up to the current one (key order).
@@ -457,8 +710,9 @@ Semantic difference: Equal by construction, validated on AW EE (calendar). MDX Y
 
 Mapper notes:
 
-- Period-to-date over the marked date column: DATESYTD/QTD/MTD end at the last date in the filter context, MDX ends at the current member. Equal for complete periods. A filter on the marked date table also removes other filters on that table (e.g. Day Name), where MDX keeps unrelated attributes. Above the period level (e.g. the grand total) MDX returns empty; a measure reproduces it with the ISINSCOPE gate, elsewhere DATESYTD gives the period-to-date of the last period in context. Periods follow the calendar of the date column (and --fiscal-year-end); a cube whose period attributes disagree with the dates (irregular or mislabelled fiscal periods) gives other numbers - use --time-shift positional there.
+- Period-to-date over the marked date column: DATESYTD/QTD/MTD end at the last date in the filter context, MDX ends at the current member. Equal for complete periods. Above the period level (e.g. the grand total) MDX returns empty; a measure reproduces it with the ISINSCOPE gate, elsewhere DATESYTD gives the period-to-date of the last period in context. Periods follow the calendar of the date column (and --fiscal-year-end). A filter on a column added to the date table after the conversion does not reach the period-to-date. A cube whose period attributes disagree with the dates (irregular or mislabelled fiscal periods) gives other numbers - use --time-shift positional there.
 - The ISINSCOPE gate needs one member of the level: a slicer with two months or two years returns BLANK, as there is no single current member.
+- DATEADD and DATESYTD move dates, MDX moves the member of [Calendar]. With an attribute beside it on rows or in a slicer ([Fiscal Year], [Fiscal Quarter], [Fiscal Semester], [Day of Week], [Day Name], [Day of Month] and 9 more) the measure takes the period without that attribute and applies the attribute to the shifted period, as MDX does (Mondays of the month a year back, not the dates of this year's Mondays). A member of [Calendar Week] on rows without a level of the hierarchy beside it gives blank; MDX derives the period above it and shows a value. A filter on a column added to 'Date' after the conversion (a calculated column in a slicer) does not reach the shifted period: name it in the measure.
 
 Sources: <https://learn.microsoft.com/sql/mdx/ytd-mdx>, <https://learn.microsoft.com/dax/datesytd-function-dax>, <https://learn.microsoft.com/sql/mdx/periodstodate-mdx>
 
@@ -488,25 +742,52 @@ RETURN
         (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date]))), CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'), TREATAS(
         VAR cy = SELECTEDVALUE('Date'[Fiscal Fiscal Year Position])
         VAR ck = SELECTEDVALUE('Date'[Fiscal Date Position])
-        RETURN SELECTCOLUMNS(FILTER(ALL('Date'[Fiscal Fiscal Year Position], 'Date'[Fiscal Date Position]),
-            'Date'[Fiscal Fiscal Year Position] = cy && 'Date'[Fiscal Date Position] <= ck), "@p", 'Date'[Fiscal Date Position]), 'Date'[Fiscal Date Position])),
+        RETURN SELECTCOLUMNS(FILTER(ALL('Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Fiscal Fiscal Year Position], 'Date'[Fiscal Date Position]), 'Date'[Fiscal Fiscal Year Position] = cy && 'Date'[Fiscal Date Position] <= ck),
+            "@0", 'Date'[Fiscal Year],
+            "@1", 'Date'[Fiscal Year Key],
+            "@2", 'Date'[Fiscal Semester],
+            "@3", 'Date'[Fiscal Semester Key],
+            "@4", 'Date'[Fiscal Quarter],
+            "@5", 'Date'[Fiscal Quarter Key],
+            "@6", 'Date'[Month Name],
+            "@7", 'Date'[Month Name Key],
+            "@8", 'Date'[Date],
+            "@9", 'Date'[DateKey]), 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey])),
         (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name]))), CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Calendar Quarter of Year], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Semester Sort], 'Date'[Calendar Semester of Year], 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Year Sort], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Fiscal Quarter Sort], 'Date'[Fiscal Quarter of Year], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Semester Sort], 'Date'[Fiscal Semester of Year], 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Year Sort], 'Date'[Month of Year], 'Date'[Month of Year Key], 'Date'[Month of Year Sort], 'Date'[Fiscal Month Position]), TREATAS(
         VAR cy = SELECTEDVALUE('Date'[Fiscal Fiscal Year Position])
         VAR ck = SELECTEDVALUE('Date'[Fiscal Month Position])
-        RETURN SELECTCOLUMNS(FILTER(ALL('Date'[Fiscal Fiscal Year Position], 'Date'[Fiscal Month Position]),
-            'Date'[Fiscal Fiscal Year Position] = cy && 'Date'[Fiscal Month Position] <= ck), "@p", 'Date'[Fiscal Month Position]), 'Date'[Fiscal Month Position])),
+        RETURN SELECTCOLUMNS(FILTER(ALL('Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Fiscal Fiscal Year Position], 'Date'[Fiscal Month Position]), 'Date'[Fiscal Fiscal Year Position] = cy && 'Date'[Fiscal Month Position] <= ck),
+            "@0", 'Date'[Fiscal Year],
+            "@1", 'Date'[Fiscal Year Key],
+            "@2", 'Date'[Fiscal Semester],
+            "@3", 'Date'[Fiscal Semester Key],
+            "@4", 'Date'[Fiscal Quarter],
+            "@5", 'Date'[Fiscal Quarter Key],
+            "@6", 'Date'[Month Name],
+            "@7", 'Date'[Month Name Key]), 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key])),
         (ISINSCOPE('Date'[Fiscal Quarter]) || ((ISFILTERED('Date'[Fiscal Quarter]) || ISFILTERED('Date'[Fiscal Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Quarter])) && HASONEVALUE('Date'[Fiscal Quarter]))), CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Fiscal Quarter Sort], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Fiscal Quarter of Year], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Semester Sort], 'Date'[Fiscal Semester of Year], 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Year Sort], 'Date'[Fiscal Fiscal Quarter Position]), TREATAS(
         VAR cy = SELECTEDVALUE('Date'[Fiscal Fiscal Year Position])
         VAR ck = SELECTEDVALUE('Date'[Fiscal Fiscal Quarter Position])
-        RETURN SELECTCOLUMNS(FILTER(ALL('Date'[Fiscal Fiscal Year Position], 'Date'[Fiscal Fiscal Quarter Position]),
-            'Date'[Fiscal Fiscal Year Position] = cy && 'Date'[Fiscal Fiscal Quarter Position] <= ck), "@p", 'Date'[Fiscal Fiscal Quarter Position]), 'Date'[Fiscal Fiscal Quarter Position])),
+        RETURN SELECTCOLUMNS(FILTER(ALL('Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Fiscal Fiscal Year Position], 'Date'[Fiscal Fiscal Quarter Position]), 'Date'[Fiscal Fiscal Year Position] = cy && 'Date'[Fiscal Fiscal Quarter Position] <= ck),
+            "@0", 'Date'[Fiscal Year],
+            "@1", 'Date'[Fiscal Year Key],
+            "@2", 'Date'[Fiscal Semester],
+            "@3", 'Date'[Fiscal Semester Key],
+            "@4", 'Date'[Fiscal Quarter],
+            "@5", 'Date'[Fiscal Quarter Key]), 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key])),
         (ISINSCOPE('Date'[Fiscal Semester]) || ((ISFILTERED('Date'[Fiscal Semester]) || ISFILTERED('Date'[Fiscal Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Semester])) && HASONEVALUE('Date'[Fiscal Semester]))), CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Semester Sort], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Fiscal Quarter Sort], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Year Sort], 'Date'[Fiscal Fiscal Semester Position]), TREATAS(
         VAR cy = SELECTEDVALUE('Date'[Fiscal Fiscal Year Position])
         VAR ck = SELECTEDVALUE('Date'[Fiscal Fiscal Semester Position])
-        RETURN SELECTCOLUMNS(FILTER(ALL('Date'[Fiscal Fiscal Year Position], 'Date'[Fiscal Fiscal Semester Position]),
-            'Date'[Fiscal Fiscal Year Position] = cy && 'Date'[Fiscal Fiscal Semester Position] <= ck), "@p", 'Date'[Fiscal Fiscal Semester Position]), 'Date'[Fiscal Fiscal Semester Position])),
+        RETURN SELECTCOLUMNS(FILTER(ALL('Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Fiscal Year Position], 'Date'[Fiscal Fiscal Semester Position]), 'Date'[Fiscal Fiscal Year Position] = cy && 'Date'[Fiscal Fiscal Semester Position] <= ck),
+            "@0", 'Date'[Fiscal Year],
+            "@1", 'Date'[Fiscal Year Key],
+            "@2", 'Date'[Fiscal Semester],
+            "@3", 'Date'[Fiscal Semester Key]), 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key])),
         (ISINSCOPE('Date'[Fiscal Year]) || ((ISFILTERED('Date'[Fiscal Year]) || ISFILTERED('Date'[Fiscal Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Year])) && HASONEVALUE('Date'[Fiscal Year]))), CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Year Sort], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Fiscal Quarter Sort], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Semester Sort], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Fiscal Week], 'Date'[Fiscal Week Key], 'Date'[Fiscal Week Sort], 'Date'[Fiscal Fiscal Year Position]), TREATAS(
-        VALUES('Date'[Fiscal Fiscal Year Position]), 'Date'[Fiscal Fiscal Year Position])),
+        VAR ck = SELECTEDVALUE('Date'[Fiscal Fiscal Year Position])
+        RETURN SELECTCOLUMNS(FILTER(ALL('Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Fiscal Year Position]), 'Date'[Fiscal Fiscal Year Position] = ck),
+            "@0", 'Date'[Fiscal Year],
+            "@1", 'Date'[Fiscal Year Key]), 'Date'[Fiscal Year], 'Date'[Fiscal Year Key])),
         BLANK()))
 ```
 
@@ -517,7 +798,7 @@ Semantic difference: Equal to MDX by construction. Not the default: the design p
 Mapper notes:
 
 - CurrentMember is emulated per level, deepest first: the level is current when its column is grouped (ISINSCOPE) or directly filtered to exactly one value (ISFILTERED && HASONEVALUE), so a slicer or page filter on one member behaves like an MDX WHERE member. Differences: a filter with several members is treated as the level above (MDX: an aggregate of the members); a single-value filter on a deeper level than the grouped one makes the deeper member current; a filter that leaves one value only through another column (cross-filter) is not a current member.
-- Period-to-date = the members of the current level from the first one under the same ancestor up to the current member, in hierarchy order (MDX PeriodsToDate). No fiscal year end and no marked date table needed; follows irregular fiscal calendars. Above the period level the set is empty.
+- Period-to-date = the members of the current level from the first one under the same ancestor up to the current member, in hierarchy order (MDX PeriodsToDate). No fiscal year end and no marked date table needed; follows irregular fiscal calendars. Above the period level the set is empty. With an attribute beside the hierarchy on rows (a week under a fiscal year) MDX has no current member there: such rows can differ.
 
 Sources: <https://learn.microsoft.com/sql/mdx/periodstodate-mdx>, <https://learn.microsoft.com/dax/datesytd-function-dax>
 
@@ -804,26 +1085,66 @@ VAR AtFiscalYear =
     (ISINSCOPE('Date'[Fiscal Year]) || ((ISFILTERED('Date'[Fiscal Year]) || ISFILTERED('Date'[Fiscal Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Year])) && HASONEVALUE('Date'[Fiscal Year])))
 RETURN
     SWITCH(TRUE(),
-        AtDate, CALCULATE([Sales Amount], REMOVEFILTERS('Date'), TREATAS({
-        VAR c = SELECTEDVALUE('Date'[Fiscal Date Position])
-        VAR t = c + (-1)
-        RETURN IF(NOT ISBLANK(c) && t >= 1 && t <= MAXX(ALL('Date'[Fiscal Date Position]), 'Date'[Fiscal Date Position]), t)}, 'Date'[Fiscal Date Position])),
-        AtMonthName, CALCULATE([Sales Amount], REMOVEFILTERS('Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Calendar Quarter of Year], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Semester Sort], 'Date'[Calendar Semester of Year], 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Year Sort], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Fiscal Quarter Sort], 'Date'[Fiscal Quarter of Year], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Semester Sort], 'Date'[Fiscal Semester of Year], 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Year Sort], 'Date'[Month of Year], 'Date'[Month of Year Key], 'Date'[Month of Year Sort], 'Date'[Fiscal Month Position]), TREATAS({
-        VAR c = SELECTEDVALUE('Date'[Fiscal Month Position])
-        VAR t = c + (-1)
-        RETURN IF(NOT ISBLANK(c) && t >= 1 && t <= MAXX(ALL('Date'[Fiscal Month Position]), 'Date'[Fiscal Month Position]), t)}, 'Date'[Fiscal Month Position])),
-        AtFiscalQuarter, CALCULATE([Sales Amount], REMOVEFILTERS('Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Fiscal Quarter Sort], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Fiscal Quarter of Year], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Semester Sort], 'Date'[Fiscal Semester of Year], 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Year Sort], 'Date'[Fiscal Fiscal Quarter Position]), TREATAS({
-        VAR c = SELECTEDVALUE('Date'[Fiscal Fiscal Quarter Position])
-        VAR t = c + (-1)
-        RETURN IF(NOT ISBLANK(c) && t >= 1 && t <= MAXX(ALL('Date'[Fiscal Fiscal Quarter Position]), 'Date'[Fiscal Fiscal Quarter Position]), t)}, 'Date'[Fiscal Fiscal Quarter Position])),
-        AtFiscalSemester, CALCULATE([Sales Amount], REMOVEFILTERS('Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Semester Sort], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Fiscal Quarter Sort], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Year Sort], 'Date'[Fiscal Fiscal Semester Position]), TREATAS({
-        VAR c = SELECTEDVALUE('Date'[Fiscal Fiscal Semester Position])
-        VAR t = c + (-1)
-        RETURN IF(NOT ISBLANK(c) && t >= 1 && t <= MAXX(ALL('Date'[Fiscal Fiscal Semester Position]), 'Date'[Fiscal Fiscal Semester Position]), t)}, 'Date'[Fiscal Fiscal Semester Position])),
-        AtFiscalYear, CALCULATE([Sales Amount], REMOVEFILTERS('Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Year Sort], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Fiscal Quarter Sort], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Semester Sort], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Fiscal Week], 'Date'[Fiscal Week Key], 'Date'[Fiscal Week Sort], 'Date'[Fiscal Fiscal Year Position]), TREATAS({
-        VAR c = SELECTEDVALUE('Date'[Fiscal Fiscal Year Position])
-        VAR t = c + (-1)
-        RETURN IF(NOT ISBLANK(c) && t >= 1 && t <= MAXX(ALL('Date'[Fiscal Fiscal Year Position]), 'Date'[Fiscal Fiscal Year Position]), t)}, 'Date'[Fiscal Fiscal Year Position])),
+        AtDate, CALCULATE([Sales Amount], REMOVEFILTERS('Date'), TREATAS(
+        VAR Target = (
+            VAR c = SELECTEDVALUE('Date'[Fiscal Date Position])
+            VAR t = c + (-1)
+            RETURN IF(NOT ISBLANK(c) && t >= 1 && t <= MAXX(ALL('Date'[Fiscal Date Position]), 'Date'[Fiscal Date Position]), t))
+        RETURN SELECTCOLUMNS(FILTER(ALL('Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Fiscal Date Position]), 'Date'[Fiscal Date Position] = Target),
+            "@0", 'Date'[Fiscal Year],
+            "@1", 'Date'[Fiscal Year Key],
+            "@2", 'Date'[Fiscal Semester],
+            "@3", 'Date'[Fiscal Semester Key],
+            "@4", 'Date'[Fiscal Quarter],
+            "@5", 'Date'[Fiscal Quarter Key],
+            "@6", 'Date'[Month Name],
+            "@7", 'Date'[Month Name Key],
+            "@8", 'Date'[Date],
+            "@9", 'Date'[DateKey]), 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey])),
+        AtMonthName, CALCULATE([Sales Amount], REMOVEFILTERS('Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Calendar Quarter of Year], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Semester Sort], 'Date'[Calendar Semester of Year], 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Year Sort], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Fiscal Quarter Sort], 'Date'[Fiscal Quarter of Year], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Semester Sort], 'Date'[Fiscal Semester of Year], 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Year Sort], 'Date'[Month of Year], 'Date'[Month of Year Key], 'Date'[Month of Year Sort], 'Date'[Fiscal Month Position]), TREATAS(
+        VAR Target = (
+            VAR c = SELECTEDVALUE('Date'[Fiscal Month Position])
+            VAR t = c + (-1)
+            RETURN IF(NOT ISBLANK(c) && t >= 1 && t <= MAXX(ALL('Date'[Fiscal Month Position]), 'Date'[Fiscal Month Position]), t))
+        RETURN SELECTCOLUMNS(FILTER(ALL('Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Fiscal Month Position]), 'Date'[Fiscal Month Position] = Target),
+            "@0", 'Date'[Fiscal Year],
+            "@1", 'Date'[Fiscal Year Key],
+            "@2", 'Date'[Fiscal Semester],
+            "@3", 'Date'[Fiscal Semester Key],
+            "@4", 'Date'[Fiscal Quarter],
+            "@5", 'Date'[Fiscal Quarter Key],
+            "@6", 'Date'[Month Name],
+            "@7", 'Date'[Month Name Key]), 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key])),
+        AtFiscalQuarter, CALCULATE([Sales Amount], REMOVEFILTERS('Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Fiscal Quarter Sort], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Fiscal Quarter of Year], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Semester Sort], 'Date'[Fiscal Semester of Year], 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Year Sort], 'Date'[Fiscal Fiscal Quarter Position]), TREATAS(
+        VAR Target = (
+            VAR c = SELECTEDVALUE('Date'[Fiscal Fiscal Quarter Position])
+            VAR t = c + (-1)
+            RETURN IF(NOT ISBLANK(c) && t >= 1 && t <= MAXX(ALL('Date'[Fiscal Fiscal Quarter Position]), 'Date'[Fiscal Fiscal Quarter Position]), t))
+        RETURN SELECTCOLUMNS(FILTER(ALL('Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Fiscal Fiscal Quarter Position]), 'Date'[Fiscal Fiscal Quarter Position] = Target),
+            "@0", 'Date'[Fiscal Year],
+            "@1", 'Date'[Fiscal Year Key],
+            "@2", 'Date'[Fiscal Semester],
+            "@3", 'Date'[Fiscal Semester Key],
+            "@4", 'Date'[Fiscal Quarter],
+            "@5", 'Date'[Fiscal Quarter Key]), 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key])),
+        AtFiscalSemester, CALCULATE([Sales Amount], REMOVEFILTERS('Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Semester Sort], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Fiscal Quarter Sort], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Year Sort], 'Date'[Fiscal Fiscal Semester Position]), TREATAS(
+        VAR Target = (
+            VAR c = SELECTEDVALUE('Date'[Fiscal Fiscal Semester Position])
+            VAR t = c + (-1)
+            RETURN IF(NOT ISBLANK(c) && t >= 1 && t <= MAXX(ALL('Date'[Fiscal Fiscal Semester Position]), 'Date'[Fiscal Fiscal Semester Position]), t))
+        RETURN SELECTCOLUMNS(FILTER(ALL('Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Fiscal Semester Position]), 'Date'[Fiscal Fiscal Semester Position] = Target),
+            "@0", 'Date'[Fiscal Year],
+            "@1", 'Date'[Fiscal Year Key],
+            "@2", 'Date'[Fiscal Semester],
+            "@3", 'Date'[Fiscal Semester Key]), 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key])),
+        AtFiscalYear, CALCULATE([Sales Amount], REMOVEFILTERS('Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Year Sort], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Fiscal Quarter Sort], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Semester Sort], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Fiscal Week], 'Date'[Fiscal Week Key], 'Date'[Fiscal Week Sort], 'Date'[Fiscal Fiscal Year Position]), TREATAS(
+        VAR Target = (
+            VAR c = SELECTEDVALUE('Date'[Fiscal Fiscal Year Position])
+            VAR t = c + (-1)
+            RETURN IF(NOT ISBLANK(c) && t >= 1 && t <= MAXX(ALL('Date'[Fiscal Fiscal Year Position]), 'Date'[Fiscal Fiscal Year Position]), t))
+        RETURN SELECTCOLUMNS(FILTER(ALL('Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Fiscal Year Position]), 'Date'[Fiscal Fiscal Year Position] = Target),
+            "@0", 'Date'[Fiscal Year],
+            "@1", 'Date'[Fiscal Year Key]), 'Date'[Fiscal Year], 'Date'[Fiscal Year Key])),
         BLANK())
 ```
 
@@ -834,7 +1155,7 @@ Semantic difference: Equal to MDX by construction, also where the period attribu
 Mapper notes:
 
 - CurrentMember is emulated per level, deepest first: the level is current when its column is grouped (ISINSCOPE) or directly filtered to exactly one value (ISFILTERED && HASONEVALUE), so a slicer or page filter on one member behaves like an MDX WHERE member. Differences: a filter with several members is treated as the level above (MDX: an aggregate of the members); a single-value filter on a deeper level than the grouped one makes the deeper member current; a filter that leaves one value only through another column (cross-filter) is not a current member.
-- PrevMember/Lag/NextMember take the member n positions away on the same level in hierarchy order (position column per level: ancestors' order, then the level's own OrderBy, key as tie-breaker), across parent boundaries, like MDX. Unlike DATEADD this needs no marked date table and follows irregular (fiscal) calendars; filters on attributes unrelated to the level stay, as in MDX.
+- PrevMember/Lag/NextMember take the member n positions away on the same level in hierarchy order (position column per level: ancestors' order, then the level's own OrderBy, key as tie-breaker), across parent boundaries, like MDX. Unlike DATEADD this needs no marked date table and follows irregular (fiscal) calendars; filters on attributes unrelated to the level stay, as in MDX. With an attribute beside the hierarchy on rows (a week under a fiscal year) the current member is read from what the row leaves of the levels, MDX has none there: such rows can differ.
 
 Sources: <https://learn.microsoft.com/sql/mdx/prevmember-mdx>
 
@@ -1286,7 +1607,7 @@ Semantic difference: Equal for the measure value; other calculated members that 
 Mapper notes:
 
 - Empty cells: MDX treats an empty operand as 0 when the other operand is not empty (empty * 5 = 0); DAX BLANK() * 5 = BLANK(). Values agree, display of zero vs blank differs.
-- Assignment = a step of the measure: outside the subcube the previous step, at the subcube's granularity the expression, above it the cells at that granularity aggregated with the measure's aggregate function, below it the previous step (MD keeps lower cells). DAX has no member levels: a cell counts as below the granularity when its filter covers only part of the rows of a granularity member (some days of a month). Limits: a filter on an unrelated attribute of the same table (weekday, color) also covers part of a member and keeps the previous step, where MD evaluates the expression; several selected members of a non-aggregatable attribute (no All member in MD) are not a cell of the subcube; several selected members of a hierarchy count as its All member (like an MDX subselect, not like a WHERE set).
+- Assignment = a step of the measure: outside the subcube the previous step, at the subcube's granularity the expression, above it the cells at that granularity aggregated with the measure's aggregate function, below it the previous step (MD keeps lower cells). DAX has no member levels: a cell counts as below the granularity when its filter covers only part of the rows of a granularity member (some days of a month). A filter on an attribute beside the granularity (weekday, color) does not: the expression is evaluated under it, as in MD. Limits: a filter on a column of the table that is no attribute still keeps the previous step, and so does a value that another measure reads through a time shift under a filter beside the granularity (the shift drops that filter and leaves a part of a period). A selection that covers only a part of a period keeps the previous step on the total; a row beside it shows the assigned value when all of its dates are selected (MD itself gives different numbers for WHERE and for a subselect there); several selected members of a non-aggregatable attribute (no All member in MD) are not a cell of the subcube; several selected members of a hierarchy count as its All member (like an MDX subselect, not like a WHERE set).
 
 Sources: <https://learn.microsoft.com/sql/mdx/mdx-scripting-scope>
 
@@ -1304,7 +1625,7 @@ End Scope
 DAX:
 ```dax
 -- measure [Sales Amount Quota] (statement #1)
-IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Fiscal Year Key]), 'Date'[Fiscal Year Key]))),
+IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), ALLEXCEPT('Date', 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Semester Sort], 'Date'[Day of Week], 'Date'[Day Name], 'Date'[Day Name Key], 'Date'[Day Name Sort], 'Date'[Day of Month], 'Date'[Day of Year], 'Date'[Calendar Week], 'Date'[Calendar Week Key], 'Date'[Calendar Week Sort], 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Year Sort], 'Date'[Fiscal Semester of Year], 'Date'[Calendar Semester of Year], 'Date'[Fiscal Quarter of Year], 'Date'[Calendar Quarter of Year], 'Date'[Month of Year], 'Date'[Month of Year Key], 'Date'[Month of Year Sort], 'Date'[Calendar Week of Year], 'Date'[Calendar Week of Year Key], 'Date'[Calendar Week of Year Sort], 'Date'[Fiscal Week of Year], 'Date'[Fiscal Week of Year Key], 'Date'[Fiscal Week of Year Sort]), TREATAS(VALUES('Date'[Fiscal Year Key]), 'Date'[Fiscal Year Key]))) || (ISFILTERED('Date'[Date]) && COUNTROWS(FILTERS('Date'[Date])) = 1 || ISFILTERED('Date'[DateKey]) && COUNTROWS(FILTERS('Date'[DateKey])) = 1) && HASONEVALUE('Date'[DateKey]) || (ISFILTERED('Date'[Calendar Quarter]) && COUNTROWS(FILTERS('Date'[Calendar Quarter])) = 1 || ISFILTERED('Date'[Calendar Quarter Key]) && COUNTROWS(FILTERS('Date'[Calendar Quarter Key])) = 1) && HASONEVALUE('Date'[Calendar Quarter Key]) || (ISFILTERED('Date'[Fiscal Quarter]) && COUNTROWS(FILTERS('Date'[Fiscal Quarter])) = 1 || ISFILTERED('Date'[Fiscal Quarter Key]) && COUNTROWS(FILTERS('Date'[Fiscal Quarter Key])) = 1) && HASONEVALUE('Date'[Fiscal Quarter Key]) || (ISFILTERED('Date'[Fiscal Semester]) && COUNTROWS(FILTERS('Date'[Fiscal Semester])) = 1 || ISFILTERED('Date'[Fiscal Semester Key]) && COUNTROWS(FILTERS('Date'[Fiscal Semester Key])) = 1) && HASONEVALUE('Date'[Fiscal Semester Key]) || (ISFILTERED('Date'[Month Name]) && COUNTROWS(FILTERS('Date'[Month Name])) = 1 || ISFILTERED('Date'[Month Name Key]) && COUNTROWS(FILTERS('Date'[Month Name Key])) = 1) && HASONEVALUE('Date'[Month Name Key]) || (ISFILTERED('Date'[Fiscal Week]) && COUNTROWS(FILTERS('Date'[Fiscal Week])) = 1 || ISFILTERED('Date'[Fiscal Week Key]) && COUNTROWS(FILTERS('Date'[Fiscal Week Key])) = 1) && HASONEVALUE('Date'[Fiscal Week Key]),
     [Sales Amount Quota Base],
     SUMX(SUMMARIZE('Date', 'Date'[Fiscal Year Key], 'Date'[Fiscal Year]),
         CALCULATE(
@@ -1319,7 +1640,8 @@ Semantic difference: -
 
 Mapper notes:
 
-- Assignment = a step of the measure: outside the subcube the previous step, at the subcube's granularity the expression, above it the cells at that granularity aggregated with the measure's aggregate function, below it the previous step (MD keeps lower cells). DAX has no member levels: a cell counts as below the granularity when its filter covers only part of the rows of a granularity member (some days of a month). Limits: a filter on an unrelated attribute of the same table (weekday, color) also covers part of a member and keeps the previous step, where MD evaluates the expression; several selected members of a non-aggregatable attribute (no All member in MD) are not a cell of the subcube; several selected members of a hierarchy count as its All member (like an MDX subselect, not like a WHERE set).
+- A constant assigned to a level or to members above the key: MD also writes it to the unknown member of the attribute, hidden or not, and counts it in the totals; the Tabular table has only the values of its rows (a blank one where a row has none, which MD does not show while the unknown member is hidden). Totals above the level and the blank row can differ by that constant (measured on [Product]: color total 77 in MD, 70 in Tabular).
+- Assignment = a step of the measure: outside the subcube the previous step, at the subcube's granularity the expression, above it the cells at that granularity aggregated with the measure's aggregate function, below it the previous step (MD keeps lower cells). DAX has no member levels: a cell counts as below the granularity when its filter covers only part of the rows of a granularity member (some days of a month). A filter on an attribute beside the granularity (weekday, color) does not: the expression is evaluated under it, as in MD. Limits: a filter on a column of the table that is no attribute still keeps the previous step, and so does a value that another measure reads through a time shift under a filter beside the granularity (the shift drops that filter and leaves a part of a period). A selection that covers only a part of a period keeps the previous step on the total; a row beside it shows the assigned value when all of its dates are selected (MD itself gives different numbers for WHERE and for a subselect there); several selected members of a non-aggregatable attribute (no All member in MD) are not a cell of the subcube; several selected members of a hierarchy count as its All member (like an MDX subselect, not like a WHERE set).
 
 Sources: <https://learn.microsoft.com/sql/mdx/mdx-scripting-scope>
 
@@ -1389,21 +1711,21 @@ END SCOPE;
 DAX:
 ```dax
 -- measure [Sales Amount] (statement #2)
-IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Month Key]), 'Date'[Month Key]))) || NOT (IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {1}),
+IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Month Key]), 'Date'[Month Key]))) || (ISFILTERED('Date'[Date]) && COUNTROWS(FILTERS('Date'[Date])) = 1 || ISFILTERED('Date'[DateKey]) && COUNTROWS(FILTERS('Date'[DateKey])) = 1) && HASONEVALUE('Date'[DateKey]) || NOT (IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {1}),
     [Sales Amount Base],
     SUMX(SUMMARIZE('Date', 'Date'[Month Key], 'Date'[Month]),
         CALCULATE(
             COALESCE(CALCULATE([Sales Amount Base], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 1), CALCULATE([Sales Amount Base], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 2), CALCULATE([Sales Amount Base], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 3)))))
 
 -- measure [Quantity] (statement #2)
-IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Month Key]), 'Date'[Month Key]))) || NOT (IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {1}),
+IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Month Key]), 'Date'[Month Key]))) || (ISFILTERED('Date'[Date]) && COUNTROWS(FILTERS('Date'[Date])) = 1 || ISFILTERED('Date'[DateKey]) && COUNTROWS(FILTERS('Date'[DateKey])) = 1) && HASONEVALUE('Date'[DateKey]) || NOT (IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {1}),
     [Quantity Base],
     SUMX(SUMMARIZE('Date', 'Date'[Month Key], 'Date'[Month]),
         CALCULATE(
             COALESCE(CALCULATE([Quantity Base], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 1), CALCULATE([Quantity Base], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 2), CALCULATE([Quantity Base], REMOVEFILTERS('Version'), 'Version'[VersionKey] = 3)))))
 
 -- measure [Cost Amount] (statement #2)
-IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Month Key]), 'Date'[Month Key]))) || NOT (IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {1}),
+IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Month Key]), 'Date'[Month Key]))) || (ISFILTERED('Date'[Date]) && COUNTROWS(FILTERS('Date'[Date])) = 1 || ISFILTERED('Date'[DateKey]) && COUNTROWS(FILTERS('Date'[DateKey])) = 1) && HASONEVALUE('Date'[DateKey]) || NOT (IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {1}),
     [Cost Amount Base],
     SUMX(SUMMARIZE('Date', 'Date'[Month Key], 'Date'[Month]),
         CALCULATE(
@@ -1416,7 +1738,7 @@ Semantic difference: Validated on the synthetic cube (docs/validation-scope-demo
 
 Mapper notes:
 
-- Assignment = a step of the measure: outside the subcube the previous step, at the subcube's granularity the expression, above it the cells at that granularity aggregated with the measure's aggregate function, below it the previous step (MD keeps lower cells). DAX has no member levels: a cell counts as below the granularity when its filter covers only part of the rows of a granularity member (some days of a month). Limits: a filter on an unrelated attribute of the same table (weekday, color) also covers part of a member and keeps the previous step, where MD evaluates the expression; several selected members of a non-aggregatable attribute (no All member in MD) are not a cell of the subcube; several selected members of a hierarchy count as its All member (like an MDX subselect, not like a WHERE set).
+- Assignment = a step of the measure: outside the subcube the previous step, at the subcube's granularity the expression, above it the cells at that granularity aggregated with the measure's aggregate function, below it the previous step (MD keeps lower cells). DAX has no member levels: a cell counts as below the granularity when its filter covers only part of the rows of a granularity member (some days of a month). A filter on an attribute beside the granularity (weekday, color) does not: the expression is evaluated under it, as in MD. Limits: a filter on a column of the table that is no attribute still keeps the previous step, and so does a value that another measure reads through a time shift under a filter beside the granularity (the shift drops that filter and leaves a part of a period). A selection that covers only a part of a period keeps the previous step on the total; a row beside it shows the assigned value when all of its dates are selected (MD itself gives different numbers for WHERE and for a subselect there); several selected members of a non-aggregatable attribute (no All member in MD) are not a cell of the subcube; several selected members of a hierarchy count as its All member (like an MDX subselect, not like a WHERE set).
 
 Sources: <https://learn.microsoft.com/sql/mdx/mdx-scripting-scope>, <https://learn.microsoft.com/dax/sumx-function-dax>
 
@@ -1436,7 +1758,7 @@ END SCOPE;
 DAX:
 ```dax
 -- measure [Cost Amount] (statement #2)
-IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Month Key]), 'Date'[Month Key]))) || NOT (IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {1}),
+IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Month Key]), 'Date'[Month Key]))) || (ISFILTERED('Date'[Date]) && COUNTROWS(FILTERS('Date'[Date])) = 1 || ISFILTERED('Date'[DateKey]) && COUNTROWS(FILTERS('Date'[DateKey])) = 1) && HASONEVALUE('Date'[DateKey]) || NOT (IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {1}),
     [Cost Amount Base],
     SUMX(CROSSJOIN(SUMMARIZE('Date', 'Date'[Month Key], 'Date'[Month]), SUMMARIZE('Product', 'Product'[ProductKey], 'Product'[Product])),
         CALCULATE(
@@ -1450,7 +1772,7 @@ Semantic difference: Validated (docs/validation-scope-demo.md); other measures i
 Mapper notes:
 
 - Empty cells: MDX treats an empty operand as 0 when the other operand is not empty (empty * 5 = 0); DAX BLANK() * 5 = BLANK(). Values agree, display of zero vs blank differs.
-- Assignment = a step of the measure: outside the subcube the previous step, at the subcube's granularity the expression, above it the cells at that granularity aggregated with the measure's aggregate function, below it the previous step (MD keeps lower cells). DAX has no member levels: a cell counts as below the granularity when its filter covers only part of the rows of a granularity member (some days of a month). Limits: a filter on an unrelated attribute of the same table (weekday, color) also covers part of a member and keeps the previous step, where MD evaluates the expression; several selected members of a non-aggregatable attribute (no All member in MD) are not a cell of the subcube; several selected members of a hierarchy count as its All member (like an MDX subselect, not like a WHERE set).
+- Assignment = a step of the measure: outside the subcube the previous step, at the subcube's granularity the expression, above it the cells at that granularity aggregated with the measure's aggregate function, below it the previous step (MD keeps lower cells). DAX has no member levels: a cell counts as below the granularity when its filter covers only part of the rows of a granularity member (some days of a month). A filter on an attribute beside the granularity (weekday, color) does not: the expression is evaluated under it, as in MD. Limits: a filter on a column of the table that is no attribute still keeps the previous step, and so does a value that another measure reads through a time shift under a filter beside the granularity (the shift drops that filter and leaves a part of a period). A selection that covers only a part of a period keeps the previous step on the total; a row beside it shows the assigned value when all of its dates are selected (MD itself gives different numbers for WHERE and for a subselect there); several selected members of a non-aggregatable attribute (no All member in MD) are not a cell of the subcube; several selected members of a hierarchy count as its All member (like an MDX subselect, not like a WHERE set).
 
 Sources: <https://learn.microsoft.com/sql/mdx/mdx-scripting-scope>, <https://learn.microsoft.com/dax/sumx-function-dax>
 
@@ -1509,7 +1831,7 @@ Semantic difference: Validated (docs/validation-scope-demo.md). Equal for Sum/Co
 Mapper notes:
 
 - Sum/Aggregate over members of one attribute = the measure with that attribute and its related attributes set to the members (filters on them are replaced, like the MDX member overwrite). Equal for Sum/Count measures.
-- Assignment = a step of the measure: outside the subcube the previous step, at the subcube's granularity the expression, above it the cells at that granularity aggregated with the measure's aggregate function, below it the previous step (MD keeps lower cells). DAX has no member levels: a cell counts as below the granularity when its filter covers only part of the rows of a granularity member (some days of a month). Limits: a filter on an unrelated attribute of the same table (weekday, color) also covers part of a member and keeps the previous step, where MD evaluates the expression; several selected members of a non-aggregatable attribute (no All member in MD) are not a cell of the subcube; several selected members of a hierarchy count as its All member (like an MDX subselect, not like a WHERE set).
+- Assignment = a step of the measure: outside the subcube the previous step, at the subcube's granularity the expression, above it the cells at that granularity aggregated with the measure's aggregate function, below it the previous step (MD keeps lower cells). DAX has no member levels: a cell counts as below the granularity when its filter covers only part of the rows of a granularity member (some days of a month). A filter on an attribute beside the granularity (weekday, color) does not: the expression is evaluated under it, as in MD. Limits: a filter on a column of the table that is no attribute still keeps the previous step, and so does a value that another measure reads through a time shift under a filter beside the granularity (the shift drops that filter and leaves a part of a period). A selection that covers only a part of a period keeps the previous step on the total; a row beside it shows the assigned value when all of its dates are selected (MD itself gives different numbers for WHERE and for a subselect there); several selected members of a non-aggregatable attribute (no All member in MD) are not a cell of the subcube; several selected members of a hierarchy count as its All member (like an MDX subselect, not like a WHERE set).
 
 Sources: <https://learn.microsoft.com/sql/mdx/mdx-scripting-scope>
 
@@ -1544,7 +1866,7 @@ Semantic difference: Validated (docs/validation-scope-demo.md). The FREEZE must 
 
 Mapper notes:
 
-- Assignment = a step of the measure: outside the subcube the previous step, at the subcube's granularity the expression, above it the cells at that granularity aggregated with the measure's aggregate function, below it the previous step (MD keeps lower cells). DAX has no member levels: a cell counts as below the granularity when its filter covers only part of the rows of a granularity member (some days of a month). Limits: a filter on an unrelated attribute of the same table (weekday, color) also covers part of a member and keeps the previous step, where MD evaluates the expression; several selected members of a non-aggregatable attribute (no All member in MD) are not a cell of the subcube; several selected members of a hierarchy count as its All member (like an MDX subselect, not like a WHERE set).
+- Assignment = a step of the measure: outside the subcube the previous step, at the subcube's granularity the expression, above it the cells at that granularity aggregated with the measure's aggregate function, below it the previous step (MD keeps lower cells). DAX has no member levels: a cell counts as below the granularity when its filter covers only part of the rows of a granularity member (some days of a month). A filter on an attribute beside the granularity (weekday, color) does not: the expression is evaluated under it, as in MD. Limits: a filter on a column of the table that is no attribute still keeps the previous step, and so does a value that another measure reads through a time shift under a filter beside the granularity (the shift drops that filter and leaves a part of a period). A selection that covers only a part of a period keeps the previous step on the total; a row beside it shows the assigned value when all of its dates are selected (MD itself gives different numbers for WHERE and for a subselect there); several selected members of a non-aggregatable attribute (no All member in MD) are not a cell of the subcube; several selected members of a hierarchy count as its All member (like an MDX subselect, not like a WHERE set).
 
 Sources: <https://learn.microsoft.com/sql/mdx/mdx-scripting-freeze>, <https://learn.microsoft.com/sql/mdx/mdx-scripting-scope>
 
@@ -1566,7 +1888,7 @@ END SCOPE;
 DAX:
 ```dax
 -- measure [Sales Amount] (statement #3)
-IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Year Key]), 'Date'[Year Key]))) || NOT (IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {2}),
+IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Year Key]), 'Date'[Year Key]))) || (ISFILTERED('Date'[Date]) && COUNTROWS(FILTERS('Date'[Date])) = 1 || ISFILTERED('Date'[DateKey]) && COUNTROWS(FILTERS('Date'[DateKey])) = 1) && HASONEVALUE('Date'[DateKey]) || (ISFILTERED('Date'[Month]) && COUNTROWS(FILTERS('Date'[Month])) = 1 || ISFILTERED('Date'[Month Key]) && COUNTROWS(FILTERS('Date'[Month Key])) = 1) && HASONEVALUE('Date'[Month Key]) || (ISFILTERED('Date'[Quarter]) && COUNTROWS(FILTERS('Date'[Quarter])) = 1 || ISFILTERED('Date'[Quarter Key]) && COUNTROWS(FILTERS('Date'[Quarter Key])) = 1) && HASONEVALUE('Date'[Quarter Key]) || NOT (IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {2}),
     [Sales Amount Base],
     SUMX(SUMMARIZE('Date', 'Date'[Year Key], 'Date'[Year]),
         CALCULATE(
@@ -1575,7 +1897,7 @@ IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[D
                     [Sales Amount Base]))))
 
 -- measure [Quantity] (statement #3)
-IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Year Key]), 'Date'[Year Key]))) || NOT (IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {2}),
+IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Year Key]), 'Date'[Year Key]))) || (ISFILTERED('Date'[Date]) && COUNTROWS(FILTERS('Date'[Date])) = 1 || ISFILTERED('Date'[DateKey]) && COUNTROWS(FILTERS('Date'[DateKey])) = 1) && HASONEVALUE('Date'[DateKey]) || (ISFILTERED('Date'[Month]) && COUNTROWS(FILTERS('Date'[Month])) = 1 || ISFILTERED('Date'[Month Key]) && COUNTROWS(FILTERS('Date'[Month Key])) = 1) && HASONEVALUE('Date'[Month Key]) || (ISFILTERED('Date'[Quarter]) && COUNTROWS(FILTERS('Date'[Quarter])) = 1 || ISFILTERED('Date'[Quarter Key]) && COUNTROWS(FILTERS('Date'[Quarter Key])) = 1) && HASONEVALUE('Date'[Quarter Key]) || NOT (IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {2}),
     [Quantity Base],
     SUMX(SUMMARIZE('Date', 'Date'[Year Key], 'Date'[Year]),
         CALCULATE(
@@ -1584,7 +1906,7 @@ IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[D
                     [Quantity Base]))))
 
 -- measure [Cost Amount] (statement #3)
-IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Year Key]), 'Date'[Year Key]))) || NOT (IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {2}),
+IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Year Key]), 'Date'[Year Key]))) || (ISFILTERED('Date'[Date]) && COUNTROWS(FILTERS('Date'[Date])) = 1 || ISFILTERED('Date'[DateKey]) && COUNTROWS(FILTERS('Date'[DateKey])) = 1) && HASONEVALUE('Date'[DateKey]) || (ISFILTERED('Date'[Month]) && COUNTROWS(FILTERS('Date'[Month])) = 1 || ISFILTERED('Date'[Month Key]) && COUNTROWS(FILTERS('Date'[Month Key])) = 1) && HASONEVALUE('Date'[Month Key]) || (ISFILTERED('Date'[Quarter]) && COUNTROWS(FILTERS('Date'[Quarter])) = 1 || ISFILTERED('Date'[Quarter Key]) && COUNTROWS(FILTERS('Date'[Quarter Key])) = 1) && HASONEVALUE('Date'[Quarter Key]) || NOT (IF(ISFILTERED('Version'[VersionKey]), SELECTEDVALUE('Version'[VersionKey]), 1) IN {2}),
     [Cost Amount Base],
     SUMX(SUMMARIZE('Date', 'Date'[Year Key], 'Date'[Year]),
         CALCULATE(
@@ -1599,7 +1921,7 @@ Semantic difference: Validated (docs/validation-scope-demo.md). This is MD's beh
 
 Mapper notes:
 
-- Assignment = a step of the measure: outside the subcube the previous step, at the subcube's granularity the expression, above it the cells at that granularity aggregated with the measure's aggregate function, below it the previous step (MD keeps lower cells). DAX has no member levels: a cell counts as below the granularity when its filter covers only part of the rows of a granularity member (some days of a month). Limits: a filter on an unrelated attribute of the same table (weekday, color) also covers part of a member and keeps the previous step, where MD evaluates the expression; several selected members of a non-aggregatable attribute (no All member in MD) are not a cell of the subcube; several selected members of a hierarchy count as its All member (like an MDX subselect, not like a WHERE set).
+- Assignment = a step of the measure: outside the subcube the previous step, at the subcube's granularity the expression, above it the cells at that granularity aggregated with the measure's aggregate function, below it the previous step (MD keeps lower cells). DAX has no member levels: a cell counts as below the granularity when its filter covers only part of the rows of a granularity member (some days of a month). A filter on an attribute beside the granularity (weekday, color) does not: the expression is evaluated under it, as in MD. Limits: a filter on a column of the table that is no attribute still keeps the previous step, and so does a value that another measure reads through a time shift under a filter beside the granularity (the shift drops that filter and leaves a part of a period). A selection that covers only a part of a period keeps the previous step on the total; a row beside it shows the assigned value when all of its dates are selected (MD itself gives different numbers for WHERE and for a subselect there); several selected members of a non-aggregatable attribute (no All member in MD) are not a cell of the subcube; several selected members of a hierarchy count as its All member (like an MDX subselect, not like a WHERE set).
 
 Sources: <https://learn.microsoft.com/sql/mdx/mdx-scripting-scope>
 
@@ -1633,7 +1955,7 @@ Semantic difference: Validated (docs/validation-scope-demo.md).
 Mapper notes:
 
 - Member property of CurrentMember becomes SELECTEDVALUE(column): BLANK when the filter context has several values (e.g. a parent member whose children differ), where MDX returns the property of the parent member itself.
-- Assignment = a step of the measure: outside the subcube the previous step, at the subcube's granularity the expression, above it the cells at that granularity aggregated with the measure's aggregate function, below it the previous step (MD keeps lower cells). DAX has no member levels: a cell counts as below the granularity when its filter covers only part of the rows of a granularity member (some days of a month). Limits: a filter on an unrelated attribute of the same table (weekday, color) also covers part of a member and keeps the previous step, where MD evaluates the expression; several selected members of a non-aggregatable attribute (no All member in MD) are not a cell of the subcube; several selected members of a hierarchy count as its All member (like an MDX subselect, not like a WHERE set).
+- Assignment = a step of the measure: outside the subcube the previous step, at the subcube's granularity the expression, above it the cells at that granularity aggregated with the measure's aggregate function, below it the previous step (MD keeps lower cells). DAX has no member levels: a cell counts as below the granularity when its filter covers only part of the rows of a granularity member (some days of a month). A filter on an attribute beside the granularity (weekday, color) does not: the expression is evaluated under it, as in MD. Limits: a filter on a column of the table that is no attribute still keeps the previous step, and so does a value that another measure reads through a time shift under a filter beside the granularity (the shift drops that filter and leaves a part of a period). A selection that covers only a part of a period keeps the previous step on the total; a row beside it shows the assigned value when all of its dates are selected (MD itself gives different numbers for WHERE and for a subselect there); several selected members of a non-aggregatable attribute (no All member in MD) are not a cell of the subcube; several selected members of a hierarchy count as its All member (like an MDX subselect, not like a WHERE set).
 
 Sources: <https://learn.microsoft.com/sql/mdx/mdx-scripting-scope>
 
@@ -1674,7 +1996,7 @@ DAX:
 ```dax
 -- calculation item Period View[Prior Year]
 SWITCH(TRUE(),
-    ISSELECTEDMEASURE([Unit Cost]), IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Month Key]), 'Date'[Month Key]))),
+    ISSELECTEDMEASURE([Unit Cost]), IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Month Key]), 'Date'[Month Key]))) || (ISFILTERED('Date'[Date]) && COUNTROWS(FILTERS('Date'[Date])) = 1 || ISFILTERED('Date'[DateKey]) && COUNTROWS(FILTERS('Date'[DateKey])) = 1) && HASONEVALUE('Date'[DateKey]),
         IF(ISSELECTEDMEASURE([Unit Cost]), SELECTEDMEASURE()),
         MAXX(SUMMARIZE('Date', 'Date'[Month Key], 'Date'[Month]),
             CALCULATE(
@@ -1688,7 +2010,7 @@ SWITCH(TRUE(),
                     (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))
                 RETURN
                     IF((AtYear || AtQuarter || AtMonth || AtDate), IF(ISEMPTY(DATEADD('Date'[Date ValueColumn], -1, YEAR)), BLANK(), CALCULATE(SELECTEDMEASURE(), 'Period View'[Period View] = "Current", DATEADD('Date'[Date ValueColumn], -1, YEAR))))))),
-    IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Month Key]), 'Date'[Month Key]))),
+    IF(COUNTROWS(VALUES('Date'[DateKey])) < COUNTROWS(CALCULATETABLE(VALUES('Date'[DateKey]), REMOVEFILTERS('Date'), TREATAS(VALUES('Date'[Month Key]), 'Date'[Month Key]))) || (ISFILTERED('Date'[Date]) && COUNTROWS(FILTERS('Date'[Date])) = 1 || ISFILTERED('Date'[DateKey]) && COUNTROWS(FILTERS('Date'[DateKey])) = 1) && HASONEVALUE('Date'[DateKey]),
         IF(ISSELECTEDMEASURE([Unit Cost]), SELECTEDMEASURE()),
         SUMX(SUMMARIZE('Date', 'Date'[Month Key], 'Date'[Month]),
             CALCULATE(
@@ -1710,7 +2032,7 @@ Semantic difference: Validated (docs/validation-scope-demo.md). MDX PeriodsToDat
 
 Mapper notes:
 
-- ParallelPeriod returns the member at the same relative position n periods back; DATEADD shifts the dates in context by n periods (not PARALLELPERIOD, which returns whole periods). Above the ParallelPeriod level MDX returns an empty member, reproduced by the ISINSCOPE gate. On February 29 MDX has no cousin in a common year and returns empty, DATEADD gives February 28 (measured on Packt Sales).
+- ParallelPeriod returns the member at the same relative position n periods back; DATEADD shifts the dates in context by n periods (not PARALLELPERIOD, which returns whole periods). Above the ParallelPeriod level MDX returns an empty member, reproduced by the ISINSCOPE gate. On February 29 MDX has no cousin in a common year and returns empty, DATEADD gives February 28 (measured on Packt Sales); the same for the 31st where the month a quarter back has 30 days. In a first year without all its quarters or months the position and the date differ too (measured on AW, fiscal quarters of FY 2006).
 
 Sources: <https://learn.microsoft.com/analysis-services/tabular-models/calculation-groups>, <https://learn.microsoft.com/sql/mdx/mdx-scripting-scope>
 
@@ -1778,7 +2100,7 @@ SCOPE([Period View].[Period View].&[2]);
 END SCOPE;
 ```
 
-Refused: FREEZE on cells of every member of [Period View]: MD also pins the values of the frozen cells in its other members (time calculations) by script pass order; restrict the FREEZE to the default member &[1] or rewrite by hand; [Cost Amount]: a SCOPE that may assign it is not convertible (see its reason)
+Refused: FREEZE on cells of every member of [Period View]: MD also pins the values of the frozen cells in its other members (time calculations) by script pass order; restrict the FREEZE to the default member &[1] or rewrite by hand; [Cost Amount]: a SCOPE that may assign it is not convertible (see its reason): FREEZE on cells of every member of [Period View]: MD also pins the values of the frozen cells in its other members (time calculations) by script pass order; restrict the FREEZE to the default member &[1] or rewrite by hand
 
 Why: Measured on MD: a FREEZE that does not name the default member of the utility dimension also pins the time-calculation cells of the frozen subcube (pass order); calculation items cannot reproduce that.
 
@@ -1892,10 +2214,10 @@ STATUS: Case When KpiValue("Net Income") / KpiGoal("Net Income") >= .95 Then 1 E
 
 TMDL:
 ```tmdl
-measure 'Net Income Goal' = CALCULATE([Amount], REMOVEFILTERS('Account'), PATHCONTAINS('Account'[Accounts Path], 47), REMOVEFILTERS('Scenario'), 'Scenario'[ScenarioKey] = 2)
+measure 'Net Income Goal' = CALCULATE([Amount], REMOVEFILTERS('Account'[Account], 'Account'[AccountKey], 'Account'[Account Sort], 'Account'[Accounts Parent Key], 'Account'[Accounts Path], 'Account'[Accounts Depth], 'Account'[Account Level 01], 'Account'[Account Level 02], 'Account'[Account Level 03], 'Account'[Account Level 04], 'Account'[Account Level 05], 'Account'[Account Level 06]), PATHCONTAINS('Account'[Accounts Path], 47), REMOVEFILTERS('Scenario'), 'Scenario'[ScenarioKey] = 2)
 	isHidden
 
-measure 'Net Income' = CALCULATE([Amount], REMOVEFILTERS('Account'), PATHCONTAINS('Account'[Accounts Path], 47), REMOVEFILTERS('Scenario'), 'Scenario'[ScenarioKey] = 1)
+measure 'Net Income' = CALCULATE([Amount], REMOVEFILTERS('Account'[Account], 'Account'[AccountKey], 'Account'[Account Sort], 'Account'[Accounts Parent Key], 'Account'[Accounts Path], 'Account'[Accounts Depth], 'Account'[Account Level 01], 'Account'[Account Level 02], 'Account'[Account Level 03], 'Account'[Account Level 04], 'Account'[Account Level 05], 'Account'[Account Level 06]), PATHCONTAINS('Account'[Accounts Path], 47), REMOVEFILTERS('Scenario'), 'Scenario'[ScenarioKey] = 1)
 	kpi
 		targetExpression = [Net Income Goal]
 		statusExpression = ```
@@ -1919,7 +2241,7 @@ Sources: <https://learn.microsoft.com/dotnet/api/microsoft.analysisservices.tabu
 
 ## KP03
 
-**KPI goal depending on the current measure** - class C, target: kpi, status: manual
+**KPI goal depending on the current measure** - class B, target: kpi, status: pattern
 
 MDX:
 ```mdx
@@ -1930,11 +2252,99 @@ STATUS: Case When KpiValue("Revenue") / KpiGoal("Revenue") > 1 Then 1 Else -1 En
 
 TMDL:
 ```tmdl
+measure 'Revenue Goal' = ```
+		VAR AtFiscalYear =
+		    (ISINSCOPE('Date'[Fiscal Year]) || ((ISFILTERED('Date'[Fiscal Year]) || ISFILTERED('Date'[Fiscal Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Year])) && HASONEVALUE('Date'[Fiscal Year])))
+		VAR AtFiscalSemester =
+		    (ISINSCOPE('Date'[Fiscal Semester]) || ((ISFILTERED('Date'[Fiscal Semester]) || ISFILTERED('Date'[Fiscal Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Semester])) && HASONEVALUE('Date'[Fiscal Semester])))
+		VAR AtFiscalQuarter =
+		    (ISINSCOPE('Date'[Fiscal Quarter]) || ((ISFILTERED('Date'[Fiscal Quarter]) || ISFILTERED('Date'[Fiscal Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Fiscal Quarter])) && HASONEVALUE('Date'[Fiscal Quarter])))
+		VAR AtMonthName =
+		    (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name])))
+		VAR AtDate =
+		    (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))
+		VAR CurrentIsMonthName =
+		    (AtMonthName && CALCULATE(HASONEVALUE('Date'[Month Name Key]), ALLEXCEPT('Date', 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+		VAR KeptCalendarSemester =
+		    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Semester Key]), ALLEXCEPT('Date', 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key]))
+		        RETURN FILTER(ALL('Date'[Calendar Semester Key]), CurrentIsMonthName || 'Date'[Calendar Semester Key] IN Kept))
+		VAR KeptDayOfWeek =
+		    CALCULATETABLE(VALUES('Date'[Day of Week]), ALLEXCEPT('Date', 'Date'[Day of Week]))
+		VAR KeptDayName =
+		    CALCULATETABLE(VALUES('Date'[Day Name Key]), ALLEXCEPT('Date', 'Date'[Day Name], 'Date'[Day Name Key]))
+		VAR KeptDayOfMonth =
+		    CALCULATETABLE(VALUES('Date'[Day of Month]), ALLEXCEPT('Date', 'Date'[Day of Month]))
+		VAR KeptDayOfYear =
+		    CALCULATETABLE(VALUES('Date'[Day of Year]), ALLEXCEPT('Date', 'Date'[Day of Year]))
+		VAR KeptCalendarWeek =
+		    CALCULATETABLE(VALUES('Date'[Calendar Week Key]), ALLEXCEPT('Date', 'Date'[Calendar Week], 'Date'[Calendar Week Key]))
+		VAR KeptCalendarYear =
+		    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Year Key]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key]))
+		        RETURN FILTER(ALL('Date'[Calendar Year Key]), CurrentIsMonthName || 'Date'[Calendar Year Key] IN Kept))
+		VAR CurrentIsFiscalQuarter =
+		    (AtFiscalQuarter && CALCULATE(HASONEVALUE('Date'[Fiscal Quarter Key]), ALLEXCEPT('Date', 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+		VAR KeptFiscalSemesterOfYear =
+		    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Semester of Year]), ALLEXCEPT('Date', 'Date'[Fiscal Semester of Year], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key]))
+		        RETURN FILTER(ALL('Date'[Fiscal Semester of Year]), CurrentIsFiscalQuarter || CurrentIsMonthName || 'Date'[Fiscal Semester of Year] IN Kept))
+		VAR KeptCalendarSemesterOfYear =
+		    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Semester of Year]), ALLEXCEPT('Date', 'Date'[Calendar Semester of Year], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key]))
+		        RETURN FILTER(ALL('Date'[Calendar Semester of Year]), CurrentIsMonthName || 'Date'[Calendar Semester of Year] IN Kept))
+		VAR KeptFiscalQuarterOfYear =
+		    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Quarter of Year]), ALLEXCEPT('Date', 'Date'[Fiscal Quarter of Year], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key]))
+		        RETURN FILTER(ALL('Date'[Fiscal Quarter of Year]), CurrentIsFiscalQuarter || CurrentIsMonthName || 'Date'[Fiscal Quarter of Year] IN Kept))
+		VAR KeptCalendarQuarterOfYear =
+		    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Quarter of Year]), ALLEXCEPT('Date', 'Date'[Calendar Quarter of Year], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key]))
+		        RETURN FILTER(ALL('Date'[Calendar Quarter of Year]), CurrentIsMonthName || 'Date'[Calendar Quarter of Year] IN Kept))
+		VAR KeptMonthOfYear =
+		    (VAR Kept = CALCULATETABLE(VALUES('Date'[Month of Year Key]), ALLEXCEPT('Date', 'Date'[Month of Year], 'Date'[Month of Year Key]))
+		        RETURN FILTER(ALL('Date'[Month of Year Key]), CurrentIsMonthName || 'Date'[Month of Year Key] IN Kept))
+		VAR KeptCalendarWeekOfYear =
+		    CALCULATETABLE(VALUES('Date'[Calendar Week of Year Key]), ALLEXCEPT('Date', 'Date'[Calendar Week of Year], 'Date'[Calendar Week of Year Key]))
+		VAR KeptFiscalWeekOfYear =
+		    CALCULATETABLE(VALUES('Date'[Fiscal Week of Year Key]), ALLEXCEPT('Date', 'Date'[Fiscal Week of Year], 'Date'[Fiscal Week of Year Key], 'Date'[Fiscal Week], 'Date'[Fiscal Week Key]))
+		VAR CurrentIsDate =
+		    (AtDate && CALCULATE(HASONEVALUE('Date'[DateKey]), ALLEXCEPT('Date', 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+		VAR FilteredBesideCalendar =
+		    NOT CurrentIsDate && CALCULATE(COUNTROWS('Date'), REMOVEFILTERS('Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Year Sort], 'Date'[Fiscal Year ValueColumn], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Semester Sort], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Fiscal Quarter Sort], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Month Name ValueColumn], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Date ValueColumn]))
+		        < CALCULATE(COUNTROWS('Date'), REMOVEFILTERS('Date'))
+		VAR NoGoalYearBack =
+		    IF(AtFiscalYear || AtFiscalSemester || AtFiscalQuarter || AtMonthName || AtDate,
+		        VAR YearsBack = ADDCOLUMNS(GENERATESERIES(1, YEAR(MAXX(ALL('Date'[Date ValueColumn]), 'Date'[Date ValueColumn])) - YEAR(MINX(ALL('Date'[Date ValueColumn]), 'Date'[Date ValueColumn])) + 1), "@Data",
+		            VAR NthBack = [Value]
+		            RETURN IF(FilteredBesideCalendar,
+		                IF(ISEMPTY(CALCULATETABLE(DATEADD('Date'[Date ValueColumn], -NthBack, YEAR),
+		                ALLEXCEPT('Date', 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn]))), -1, IF(ISBLANK(CALCULATE([Sales Amount], REMOVEFILTERS('Date'), CALCULATETABLE(DATEADD('Date'[Date ValueColumn], -NthBack, YEAR),
+		                ALLEXCEPT('Date', 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])), KeptCalendarSemester, KeptDayOfWeek, KeptDayName, KeptDayOfMonth, KeptDayOfYear, KeptCalendarWeek, KeptCalendarYear, KeptFiscalSemesterOfYear, KeptCalendarSemesterOfYear, KeptFiscalQuarterOfYear, KeptCalendarQuarterOfYear, KeptMonthOfYear, KeptCalendarWeekOfYear, KeptFiscalWeekOfYear)), 0, 1)),
+		                IF(ISEMPTY(DATEADD('Date'[Date ValueColumn], -NthBack, YEAR)), -1, IF(ISBLANK(CALCULATE([Sales Amount], DATEADD('Date'[Date ValueColumn], -NthBack, YEAR))), 0, 1))))
+		        VAR Settled = MINX(FILTER(YearsBack, VAR NthBack = [Value] VAR HasData = [@Data]
+		            RETURN HasData = -1 || HasData = MAXX(FILTER(YearsBack, [Value] = NthBack + 1), [@Data])), [Value])
+		        VAR EmptyThen = MAXX(FILTER(YearsBack, [Value] = Settled), [@Data]) < 1
+		        VAR Turns = COUNTROWS(FILTER(YearsBack, [Value] < Settled && [@Data] = 1))
+		        RETURN EmptyThen <> (MOD(Turns, 2) = 1),
+		        NOT ((ISFILTERED('Date'[Fiscal Year]) || ISFILTERED('Date'[Fiscal Year Key])) && NOT HASONEVALUE('Date'[Fiscal Year]) || (ISFILTERED('Date'[Fiscal Semester]) || ISFILTERED('Date'[Fiscal Semester Key])) && NOT HASONEVALUE('Date'[Fiscal Semester]) || (ISFILTERED('Date'[Fiscal Quarter]) || ISFILTERED('Date'[Fiscal Quarter Key])) && NOT HASONEVALUE('Date'[Fiscal Quarter]) || (ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key])) && NOT HASONEVALUE('Date'[Month Name]) || (ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey])) && NOT HASONEVALUE('Date'[Date])))
+		VAR MovedPeriod =
+		    CALCULATETABLE(DATEADD('Date'[Date ValueColumn], -1, YEAR),
+		        ALLEXCEPT('Date', 'Date'[Fiscal Year], 'Date'[Fiscal Year Key], 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key], 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn]))
+		VAR Value1 =
+		    IF((AtFiscalYear || AtFiscalSemester || AtFiscalQuarter || AtMonthName || AtDate), IF(FilteredBesideCalendar,
+		        CALCULATE([Sales Amount], REMOVEFILTERS('Date'), MovedPeriod, KeptCalendarSemester, KeptDayOfWeek, KeptDayName, KeptDayOfMonth, KeptDayOfYear, KeptCalendarWeek, KeptCalendarYear, KeptFiscalSemesterOfYear, KeptCalendarSemesterOfYear, KeptFiscalQuarterOfYear, KeptCalendarQuarterOfYear, KeptMonthOfYear, KeptCalendarWeekOfYear, KeptFiscalWeekOfYear),
+		        CALCULATE([Sales Amount], DATEADD('Date'[Date ValueColumn], -1, YEAR))))
+		RETURN
+		    SWITCH(TRUE(),
+		        NoGoalYearBack, [Sales Amount],
+		        1.15 * Value1)
+		```
+	isHidden
+
 measure 'Sales Amount'
 	kpi
+		targetExpression = [Revenue Goal]
+		statusExpression = ```
+				SWITCH(TRUE(),
+				    CONVERT([Sales Amount], DOUBLE) / [Revenue Goal] > 1, 1,
+				    -1)
+				```
 ```
-
-Refused: goal or status not translatable
 
 Why: IsEmpty(ParallelPeriod(...)) without a measure depends on the measure of the cell; a KPI goal measure has none -> refused (class C).
 
@@ -1942,8 +2352,11 @@ Semantic difference: -
 
 Mapper notes:
 
-- goal: not translated (member or tuple without a measure: the value depends on the current measure of the cell, which a DAX measure / KPI expression does not have (only calculation items do)).
-- status: not translated (KPI Revenue goal not available).
+- ParallelPeriod returns the member at the same relative position n periods back; DATEADD shifts the dates in context by n periods (not PARALLELPERIOD, which returns whole periods). Above the ParallelPeriod level MDX returns an empty member, reproduced by the ISINSCOPE gate. On February 29 MDX has no cousin in a common year and returns empty, DATEADD gives February 28 (measured on Packt Sales); the same for the 31st where the month a quarter back has 30 days. In a first year without all its quarters or months the position and the date differ too (measured on AW, fiscal quarters of FY 2006).
+- DATEADD and DATESYTD move dates, MDX moves the member of [Fiscal]. With an attribute beside it on rows or in a slicer ([Calendar Semester], [Day of Week], [Day Name], [Day of Month], [Day of Year], [Calendar Week] and 8 more) the measure takes the period without that attribute and applies the attribute to the shifted period, as MDX does (Mondays of the month a year back, not the dates of this year's Mondays). A member of [Calendar Quarter], [Fiscal Week] on rows without a level of the hierarchy beside it gives blank; MDX derives the period above it and shows a value. A filter on a column added to 'Date' after the conversion (a calculated column in a slicer) does not reach the shifted period: name it in the measure.
+- IsEmpty(ParallelPeriod(...)) names no measure, so MDX asks for the goal itself a year back, and that goal for the one before it. The measure looks at the data of all years back to the start of the calendar: with data in every year the goal is the shifted value, in the first year with data the value of that year; after a year without data the goal of the next year can be empty although both have a value, as in MDX. It reads the measure once per year of the calendar and cell. The years back are found by dates (--time-shift dateadd), in MDX by the position of the member. Where a year of the hierarchy does not hold the same dates every time (years that start on another day or have another length, a first or last year with a part of its days), the value a year back differs, and so can the answer whether a year has data, which then gives the other branch of the goal. --time-shift positional follows the hierarchy.
+- Empty cells: a number times an empty value is empty in MDX (measured for this goal) and BLANK() in DAX. The goal rests on it: it is empty where the value a year back is.
+- KPIGoal() inside status/trend references the hidden helper measure 'Revenue Goal' that carries the goal expression; the KPI targetExpression references it too.
 
 Sources: <https://learn.microsoft.com/dotnet/api/microsoft.analysisservices.tabular.kpi>
 
@@ -1988,13 +2401,87 @@ VAR AtCalendarSemester =
     (ISINSCOPE('Date'[Calendar Semester]) || ((ISFILTERED('Date'[Calendar Semester]) || ISFILTERED('Date'[Calendar Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Semester])) && HASONEVALUE('Date'[Calendar Semester])))
 VAR AtCalendarYear =
     (ISINSCOPE('Date'[Calendar Year]) || ((ISFILTERED('Date'[Calendar Year]) || ISFILTERED('Date'[Calendar Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Year])) && HASONEVALUE('Date'[Calendar Year])))
+VAR CurrentIsDate =
+    (AtDate && CALCULATE(HASONEVALUE('Date'[DateKey]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR CurrentIsMonthName =
+    (AtMonthName && CALCULATE(HASONEVALUE('Date'[Month Name Key]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR CurrentIsCalendarQuarter =
+    (AtCalendarQuarter && CALCULATE(HASONEVALUE('Date'[Calendar Quarter Key]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR CurrentIsCalendarSemester =
+    (AtCalendarSemester && CALCULATE(HASONEVALUE('Date'[Calendar Semester Key]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR KeptFiscalYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Year Key]), ALLEXCEPT('Date', 'Date'[Fiscal Year], 'Date'[Fiscal Year Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Year Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Year Key] IN Kept))
+VAR KeptFiscalQuarter =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Quarter Key]), ALLEXCEPT('Date', 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Quarter Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Quarter Key] IN Kept))
+VAR KeptFiscalSemester =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Semester Key]), ALLEXCEPT('Date', 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Semester Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Semester Key] IN Kept))
+VAR KeptDayOfWeek =
+    CALCULATETABLE(VALUES('Date'[Day of Week]), ALLEXCEPT('Date', 'Date'[Day of Week]))
+VAR KeptDayName =
+    CALCULATETABLE(VALUES('Date'[Day Name Key]), ALLEXCEPT('Date', 'Date'[Day Name], 'Date'[Day Name Key]))
+VAR KeptDayOfMonth =
+    CALCULATETABLE(VALUES('Date'[Day of Month]), ALLEXCEPT('Date', 'Date'[Day of Month]))
+VAR KeptDayOfYear =
+    CALCULATETABLE(VALUES('Date'[Day of Year]), ALLEXCEPT('Date', 'Date'[Day of Year]))
+VAR KeptFiscalSemesterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Semester of Year]), ALLEXCEPT('Date', 'Date'[Fiscal Semester of Year]))
+        RETURN FILTER(ALL('Date'[Fiscal Semester of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Semester of Year] IN Kept))
+VAR KeptCalendarSemesterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Semester of Year]), ALLEXCEPT('Date', 'Date'[Calendar Semester of Year]))
+        RETURN FILTER(ALL('Date'[Calendar Semester of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Calendar Semester of Year] IN Kept))
+VAR KeptFiscalQuarterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Quarter of Year]), ALLEXCEPT('Date', 'Date'[Fiscal Quarter of Year]))
+        RETURN FILTER(ALL('Date'[Fiscal Quarter of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Quarter of Year] IN Kept))
+VAR KeptCalendarQuarterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Quarter of Year]), ALLEXCEPT('Date', 'Date'[Calendar Quarter of Year]))
+        RETURN FILTER(ALL('Date'[Calendar Quarter of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Calendar Quarter of Year] IN Kept))
+VAR KeptMonthOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Month of Year Key]), ALLEXCEPT('Date', 'Date'[Month of Year], 'Date'[Month of Year Key]))
+        RETURN FILTER(ALL('Date'[Month of Year Key]), CurrentIsMonthName || 'Date'[Month of Year Key] IN Kept))
+VAR KeptFiscalWeek =
+    CALCULATETABLE(VALUES('Date'[Fiscal Week Key]), ALLEXCEPT('Date', 'Date'[Fiscal Week], 'Date'[Fiscal Week Key]))
+VAR KeptCalendarWeekOfYear =
+    CALCULATETABLE(VALUES('Date'[Calendar Week of Year Key]), ALLEXCEPT('Date', 'Date'[Calendar Week of Year], 'Date'[Calendar Week of Year Key], 'Date'[Calendar Week], 'Date'[Calendar Week Key]))
+VAR KeptFiscalWeekOfYear =
+    CALCULATETABLE(VALUES('Date'[Fiscal Week of Year Key]), ALLEXCEPT('Date', 'Date'[Fiscal Week of Year], 'Date'[Fiscal Week of Year Key]))
+VAR FilteredBesideCalendar =
+    NOT CurrentIsDate && CALCULATE(COUNTROWS('Date'), REMOVEFILTERS('Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Year Sort], 'Date'[Calendar Year ValueColumn], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Semester Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Month Name ValueColumn], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Date ValueColumn]))
+        < CALCULATE(COUNTROWS('Date'), REMOVEFILTERS('Date'))
+VAR MovedPeriod =
+    CALCULATETABLE(DATEADD('Date'[Date ValueColumn], -1, DAY),
+        ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn]))
+VAR MovedPeriod27 =
+    CALCULATETABLE(DATEADD('Date'[Date ValueColumn], -1, MONTH),
+        ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn]))
+VAR MovedPeriod28 =
+    CALCULATETABLE(DATEADD('Date'[Date ValueColumn], -1, QUARTER),
+        ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn]))
+VAR MovedPeriod29 =
+    CALCULATETABLE(DATEADD('Date'[Date ValueColumn], -6, MONTH),
+        ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn]))
+VAR MovedPeriod30 =
+    CALCULATETABLE(DATEADD('Date'[Date ValueColumn], -1, YEAR),
+        ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn]))
 RETURN
     SWITCH(TRUE(),
-        AtDate, CALCULATE([Internet Sales Amount], DATEADD('Date'[Date ValueColumn], -1, DAY)),
-        AtMonthName, CALCULATE([Internet Sales Amount], DATEADD('Date'[Date ValueColumn], -1, MONTH)),
-        AtCalendarQuarter, CALCULATE([Internet Sales Amount], DATEADD('Date'[Date ValueColumn], -1, QUARTER)),
-        AtCalendarSemester, CALCULATE([Internet Sales Amount], DATEADD('Date'[Date ValueColumn], -6, MONTH)),
-        AtCalendarYear, CALCULATE([Internet Sales Amount], DATEADD('Date'[Date ValueColumn], -1, YEAR)),
+        CurrentIsDate, IF(FilteredBesideCalendar,
+        CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'), MovedPeriod, KeptFiscalYear, KeptFiscalQuarter, KeptFiscalSemester, KeptDayOfWeek, KeptDayName, KeptDayOfMonth, KeptDayOfYear, KeptFiscalSemesterOfYear, KeptCalendarSemesterOfYear, KeptFiscalQuarterOfYear, KeptCalendarQuarterOfYear, KeptMonthOfYear, KeptFiscalWeek, KeptCalendarWeekOfYear, KeptFiscalWeekOfYear),
+        CALCULATE([Internet Sales Amount], DATEADD('Date'[Date ValueColumn], -1, DAY))),
+        CurrentIsMonthName, IF(FilteredBesideCalendar,
+        CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'), MovedPeriod27, KeptFiscalYear, KeptFiscalQuarter, KeptFiscalSemester, KeptDayOfWeek, KeptDayName, KeptDayOfMonth, KeptDayOfYear, KeptFiscalSemesterOfYear, KeptCalendarSemesterOfYear, KeptFiscalQuarterOfYear, KeptCalendarQuarterOfYear, KeptMonthOfYear, KeptFiscalWeek, KeptCalendarWeekOfYear, KeptFiscalWeekOfYear),
+        CALCULATE([Internet Sales Amount], DATEADD('Date'[Date ValueColumn], -1, MONTH))),
+        CurrentIsCalendarQuarter, IF(FilteredBesideCalendar,
+        CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'), MovedPeriod28, KeptFiscalYear, KeptFiscalQuarter, KeptFiscalSemester, KeptDayOfWeek, KeptDayName, KeptDayOfMonth, KeptDayOfYear, KeptFiscalSemesterOfYear, KeptCalendarSemesterOfYear, KeptFiscalQuarterOfYear, KeptCalendarQuarterOfYear, KeptMonthOfYear, KeptFiscalWeek, KeptCalendarWeekOfYear, KeptFiscalWeekOfYear),
+        CALCULATE([Internet Sales Amount], DATEADD('Date'[Date ValueColumn], -1, QUARTER))),
+        CurrentIsCalendarSemester, IF(FilteredBesideCalendar,
+        CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'), MovedPeriod29, KeptFiscalYear, KeptFiscalQuarter, KeptFiscalSemester, KeptDayOfWeek, KeptDayName, KeptDayOfMonth, KeptDayOfYear, KeptFiscalSemesterOfYear, KeptCalendarSemesterOfYear, KeptFiscalQuarterOfYear, KeptCalendarQuarterOfYear, KeptMonthOfYear, KeptFiscalWeek, KeptCalendarWeekOfYear, KeptFiscalWeekOfYear),
+        CALCULATE([Internet Sales Amount], DATEADD('Date'[Date ValueColumn], -6, MONTH))),
+        AtCalendarYear, IF(FilteredBesideCalendar,
+        CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'), MovedPeriod30, KeptFiscalYear, KeptFiscalQuarter, KeptFiscalSemester, KeptDayOfWeek, KeptDayName, KeptDayOfMonth, KeptDayOfYear, KeptFiscalSemesterOfYear, KeptCalendarSemesterOfYear, KeptFiscalQuarterOfYear, KeptCalendarQuarterOfYear, KeptMonthOfYear, KeptFiscalWeek, KeptCalendarWeekOfYear, KeptFiscalWeekOfYear),
+        CALCULATE([Internet Sales Amount], DATEADD('Date'[Date ValueColumn], -1, YEAR))),
         BLANK())
 ```
 
@@ -2006,6 +2493,7 @@ Mapper notes:
 
 - CurrentMember is emulated per level, deepest first: the level is current when its column is grouped (ISINSCOPE) or directly filtered to exactly one value (ISFILTERED && HASONEVALUE), so a slicer or page filter on one member behaves like an MDX WHERE member. Differences: a filter with several members is treated as the level above (MDX: an aggregate of the members); a single-value filter on a deeper level than the grouped one makes the deeper member current; a filter that leaves one value only through another column (cross-filter) is not a current member.
 - MDX PrevMember/Lag is positional (previous member of the level); DATEADD shifts dates. Equal for complete calendar periods; differs for partial periods at the edges of the date table, for levels that are not whole months/quarters/years, and when members are missing.
+- DATEADD and DATESYTD move dates, MDX moves the member of [Calendar]. With an attribute beside it on rows or in a slicer ([Fiscal Year], [Fiscal Quarter], [Fiscal Semester], [Day of Week], [Day Name], [Day of Month] and 9 more) the measure takes the period without that attribute and applies the attribute to the shifted period, as MDX does (Mondays of the month a year back, not the dates of this year's Mondays). A member of [Calendar Week] on rows without a level of the hierarchy beside it gives blank; MDX derives the period above it and shows a value. A filter on a column added to 'Date' after the conversion (a calculated column in a slicer) does not reach the shifted period: name it in the measure.
 
 Sources: <https://learn.microsoft.com/sql/mdx/prevmember-mdx>, <https://learn.microsoft.com/sql/mdx/parallelperiod-mdx>
 
@@ -2020,12 +2508,19 @@ MDX:
 
 DAX:
 ```dax
-CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Year Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Semester Sort], 'Date'[Calendar Week], 'Date'[Calendar Week Key], 'Date'[Calendar Week Sort], 'Date'[Date], 'Date'[Date Sort], 'Date'[DateKey], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort]), 'Date'[Calendar Year Key] = 2013)
+CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Year Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Semester Sort], 'Date'[Calendar Week], 'Date'[Calendar Week Key], 'Date'[Calendar Week Sort], 'Date'[Date], 'Date'[Date Sort], 'Date'[DateKey], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort]), 'Date'[Calendar Year Key] = 2013, KEEPFILTERS(VAR Held0 = CALCULATETABLE(VALUES('Date'[Calendar Week of Year Key]), REMOVEFILTERS('Date'[Calendar Year Key], 'Date'[Calendar Year], 'Date'[Calendar Year Sort]))
+    RETURN FILTER(ALL('Date'[Calendar Week of Year Key]),
+    (NOT (ISFILTERED('Date'[Calendar Week]) || ISFILTERED('Date'[Calendar Week Key]) || ISFILTERED('Date'[Calendar Week Sort])) || 'Date'[Calendar Week of Year Key] IN Held0))))
 ```
 
 Why: A bare dimension name (Date.[Calendar]) starts a member path like [Date].[Calendar].
 
 Semantic difference: Same as the bracketed member.
+
+Mapper notes:
+
+- A member of [Calendar Year] does not replace every attribute of the date table. Under a time shift or a period-to-date (DATEADD, DATESYTD) the shifted period is one filter on the date column, which stays: the value is then of the overlap of both periods, blank when they have no common day, also where MDX replaces the shifted month or quarter.
+- Related attributes that a member of [Calendar Year] leaves in place are read from the filters of the cell. With several members selected in a slicer and another attribute of the dimension on rows, that can still be another value than in MDX, or nothing: it holds what every single member of the slicer leaves.
 
 Sources: <https://learn.microsoft.com/sql/mdx/prevmember-mdx>, <https://learn.microsoft.com/sql/mdx/parallelperiod-mdx>
 
@@ -2084,8 +2579,60 @@ VAR AtMonthName =
     (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name])))
 VAR AtDate =
     (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))
+VAR CurrentIsCalendarQuarter =
+    (AtCalendarQuarter && CALCULATE(HASONEVALUE('Date'[Calendar Quarter Key]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR CurrentIsMonthName =
+    (AtMonthName && CALCULATE(HASONEVALUE('Date'[Month Name Key]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR KeptFiscalYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Year Key]), ALLEXCEPT('Date', 'Date'[Fiscal Year], 'Date'[Fiscal Year Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Year Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Year Key] IN Kept))
+VAR KeptFiscalQuarter =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Quarter Key]), ALLEXCEPT('Date', 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Quarter Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Quarter Key] IN Kept))
+VAR KeptFiscalSemester =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Semester Key]), ALLEXCEPT('Date', 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Semester Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Semester Key] IN Kept))
+VAR KeptDayOfWeek =
+    CALCULATETABLE(VALUES('Date'[Day of Week]), ALLEXCEPT('Date', 'Date'[Day of Week]))
+VAR KeptDayName =
+    CALCULATETABLE(VALUES('Date'[Day Name Key]), ALLEXCEPT('Date', 'Date'[Day Name], 'Date'[Day Name Key]))
+VAR KeptDayOfMonth =
+    CALCULATETABLE(VALUES('Date'[Day of Month]), ALLEXCEPT('Date', 'Date'[Day of Month]))
+VAR KeptDayOfYear =
+    CALCULATETABLE(VALUES('Date'[Day of Year]), ALLEXCEPT('Date', 'Date'[Day of Year]))
+VAR KeptFiscalSemesterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Semester of Year]), ALLEXCEPT('Date', 'Date'[Fiscal Semester of Year]))
+        RETURN FILTER(ALL('Date'[Fiscal Semester of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Semester of Year] IN Kept))
+VAR KeptCalendarSemesterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Semester of Year]), ALLEXCEPT('Date', 'Date'[Calendar Semester of Year]))
+        RETURN FILTER(ALL('Date'[Calendar Semester of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Calendar Semester of Year] IN Kept))
+VAR KeptFiscalQuarterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Quarter of Year]), ALLEXCEPT('Date', 'Date'[Fiscal Quarter of Year]))
+        RETURN FILTER(ALL('Date'[Fiscal Quarter of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Quarter of Year] IN Kept))
+VAR KeptCalendarQuarterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Quarter of Year]), ALLEXCEPT('Date', 'Date'[Calendar Quarter of Year]))
+        RETURN FILTER(ALL('Date'[Calendar Quarter of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Calendar Quarter of Year] IN Kept))
+VAR KeptMonthOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Month of Year Key]), ALLEXCEPT('Date', 'Date'[Month of Year], 'Date'[Month of Year Key]))
+        RETURN FILTER(ALL('Date'[Month of Year Key]), CurrentIsMonthName || 'Date'[Month of Year Key] IN Kept))
+VAR KeptFiscalWeek =
+    CALCULATETABLE(VALUES('Date'[Fiscal Week Key]), ALLEXCEPT('Date', 'Date'[Fiscal Week], 'Date'[Fiscal Week Key]))
+VAR KeptCalendarWeekOfYear =
+    CALCULATETABLE(VALUES('Date'[Calendar Week of Year Key]), ALLEXCEPT('Date', 'Date'[Calendar Week of Year], 'Date'[Calendar Week of Year Key], 'Date'[Calendar Week], 'Date'[Calendar Week Key]))
+VAR KeptFiscalWeekOfYear =
+    CALCULATETABLE(VALUES('Date'[Fiscal Week of Year Key]), ALLEXCEPT('Date', 'Date'[Fiscal Week of Year], 'Date'[Fiscal Week of Year Key]))
+VAR CurrentIsDate =
+    (AtDate && CALCULATE(HASONEVALUE('Date'[DateKey]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR FilteredBesideCalendar =
+    NOT CurrentIsDate && CALCULATE(COUNTROWS('Date'), REMOVEFILTERS('Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Year Sort], 'Date'[Calendar Year ValueColumn], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Semester Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Month Name ValueColumn], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Date ValueColumn]))
+        < CALCULATE(COUNTROWS('Date'), REMOVEFILTERS('Date'))
+VAR MovedPeriod =
+    CALCULATETABLE(DATESYTD(DATEADD('Date'[Date ValueColumn], -1, YEAR)),
+        ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn]))
 RETURN
-    IF((((ISINSCOPE('Date'[Calendar Year]) || ((ISFILTERED('Date'[Calendar Year]) || ISFILTERED('Date'[Calendar Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Year])) && HASONEVALUE('Date'[Calendar Year]))) || (ISINSCOPE('Date'[Calendar Semester]) || ((ISFILTERED('Date'[Calendar Semester]) || ISFILTERED('Date'[Calendar Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Semester])) && HASONEVALUE('Date'[Calendar Semester]))) || (ISINSCOPE('Date'[Calendar Quarter]) || ((ISFILTERED('Date'[Calendar Quarter]) || ISFILTERED('Date'[Calendar Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Quarter])) && HASONEVALUE('Date'[Calendar Quarter]))) || (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name]))) || (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))) && ((ISINSCOPE('Date'[Calendar Year]) || ((ISFILTERED('Date'[Calendar Year]) || ISFILTERED('Date'[Calendar Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Year])) && HASONEVALUE('Date'[Calendar Year]))) || (ISINSCOPE('Date'[Calendar Semester]) || ((ISFILTERED('Date'[Calendar Semester]) || ISFILTERED('Date'[Calendar Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Semester])) && HASONEVALUE('Date'[Calendar Semester]))) || (ISINSCOPE('Date'[Calendar Quarter]) || ((ISFILTERED('Date'[Calendar Quarter]) || ISFILTERED('Date'[Calendar Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Quarter])) && HASONEVALUE('Date'[Calendar Quarter]))) || (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name]))) || (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date]))))), CALCULATE([Internet Sales Amount], DATESYTD(DATEADD('Date'[Date ValueColumn], -1, YEAR))))
+    IF(((AtCalendarYear || AtCalendarSemester || AtCalendarQuarter || AtMonthName || AtDate) && (AtCalendarYear || AtCalendarSemester || AtCalendarQuarter || AtMonthName || AtDate)), IF(FilteredBesideCalendar,
+        CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'), MovedPeriod, KeptFiscalYear, KeptFiscalQuarter, KeptFiscalSemester, KeptDayOfWeek, KeptDayName, KeptDayOfMonth, KeptDayOfYear, KeptFiscalSemesterOfYear, KeptCalendarSemesterOfYear, KeptFiscalQuarterOfYear, KeptCalendarQuarterOfYear, KeptMonthOfYear, KeptFiscalWeek, KeptCalendarWeekOfYear, KeptFiscalWeekOfYear),
+        CALCULATE([Internet Sales Amount], DATESYTD(DATEADD('Date'[Date ValueColumn], -1, YEAR)))))
 ```
 
 Why: Year-to-date of the same period one year back = DATESYTD over the dates shifted one year back.
@@ -2094,8 +2641,9 @@ Semantic difference: Equal for complete calendar periods (same limit as DATEADD 
 
 Mapper notes:
 
-- ParallelPeriod returns the member at the same relative position n periods back; DATEADD shifts the dates in context by n periods (not PARALLELPERIOD, which returns whole periods). Above the ParallelPeriod level MDX returns an empty member, reproduced by the ISINSCOPE gate. On February 29 MDX has no cousin in a common year and returns empty, DATEADD gives February 28 (measured on Packt Sales).
+- ParallelPeriod returns the member at the same relative position n periods back; DATEADD shifts the dates in context by n periods (not PARALLELPERIOD, which returns whole periods). Above the ParallelPeriod level MDX returns an empty member, reproduced by the ISINSCOPE gate. On February 29 MDX has no cousin in a common year and returns empty, DATEADD gives February 28 (measured on Packt Sales); the same for the 31st where the month a quarter back has 30 days. In a first year without all its quarters or months the position and the date differ too (measured on AW, fiscal quarters of FY 2006).
 - The period-to-date of the parallel member (same position one period back) is the period-to-date that ends at the shifted dates; equal for complete calendar periods, as for DATEADD in general.
+- DATEADD and DATESYTD move dates, MDX moves the member of [Calendar]. With an attribute beside it on rows or in a slicer ([Fiscal Year], [Fiscal Quarter], [Fiscal Semester], [Day of Week], [Day Name], [Day of Month] and 9 more) the measure takes the period without that attribute and applies the attribute to the shifted period, as MDX does (Mondays of the month a year back, not the dates of this year's Mondays). A member of [Calendar Week] on rows without a level of the hierarchy beside it gives blank; MDX derives the period above it and shows a value. A filter on a column added to 'Date' after the conversion (a calculated column in a slicer) does not reach the shifted period: name it in the measure.
 
 Sources: <https://learn.microsoft.com/dax/datesytd-function-dax>, <https://learn.microsoft.com/dax/dateadd-function-dax>, <https://learn.microsoft.com/sql/mdx/ytd-mdx>
 
@@ -2171,8 +2719,60 @@ VAR AtMonthName =
     (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name])))
 VAR AtDate =
     (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))
+VAR CurrentIsCalendarQuarter =
+    (AtCalendarQuarter && CALCULATE(HASONEVALUE('Date'[Calendar Quarter Key]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR CurrentIsMonthName =
+    (AtMonthName && CALCULATE(HASONEVALUE('Date'[Month Name Key]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR KeptFiscalYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Year Key]), ALLEXCEPT('Date', 'Date'[Fiscal Year], 'Date'[Fiscal Year Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Year Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Year Key] IN Kept))
+VAR KeptFiscalQuarter =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Quarter Key]), ALLEXCEPT('Date', 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Quarter Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Quarter Key] IN Kept))
+VAR KeptFiscalSemester =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Semester Key]), ALLEXCEPT('Date', 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Semester Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Semester Key] IN Kept))
+VAR KeptDayOfWeek =
+    CALCULATETABLE(VALUES('Date'[Day of Week]), ALLEXCEPT('Date', 'Date'[Day of Week]))
+VAR KeptDayName =
+    CALCULATETABLE(VALUES('Date'[Day Name Key]), ALLEXCEPT('Date', 'Date'[Day Name], 'Date'[Day Name Key]))
+VAR KeptDayOfMonth =
+    CALCULATETABLE(VALUES('Date'[Day of Month]), ALLEXCEPT('Date', 'Date'[Day of Month]))
+VAR KeptDayOfYear =
+    CALCULATETABLE(VALUES('Date'[Day of Year]), ALLEXCEPT('Date', 'Date'[Day of Year]))
+VAR KeptFiscalSemesterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Semester of Year]), ALLEXCEPT('Date', 'Date'[Fiscal Semester of Year]))
+        RETURN FILTER(ALL('Date'[Fiscal Semester of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Semester of Year] IN Kept))
+VAR KeptCalendarSemesterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Semester of Year]), ALLEXCEPT('Date', 'Date'[Calendar Semester of Year]))
+        RETURN FILTER(ALL('Date'[Calendar Semester of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Calendar Semester of Year] IN Kept))
+VAR KeptFiscalQuarterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Quarter of Year]), ALLEXCEPT('Date', 'Date'[Fiscal Quarter of Year]))
+        RETURN FILTER(ALL('Date'[Fiscal Quarter of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Quarter of Year] IN Kept))
+VAR KeptCalendarQuarterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Quarter of Year]), ALLEXCEPT('Date', 'Date'[Calendar Quarter of Year]))
+        RETURN FILTER(ALL('Date'[Calendar Quarter of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Calendar Quarter of Year] IN Kept))
+VAR KeptMonthOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Month of Year Key]), ALLEXCEPT('Date', 'Date'[Month of Year], 'Date'[Month of Year Key]))
+        RETURN FILTER(ALL('Date'[Month of Year Key]), CurrentIsMonthName || 'Date'[Month of Year Key] IN Kept))
+VAR KeptFiscalWeek =
+    CALCULATETABLE(VALUES('Date'[Fiscal Week Key]), ALLEXCEPT('Date', 'Date'[Fiscal Week], 'Date'[Fiscal Week Key]))
+VAR KeptCalendarWeekOfYear =
+    CALCULATETABLE(VALUES('Date'[Calendar Week of Year Key]), ALLEXCEPT('Date', 'Date'[Calendar Week of Year], 'Date'[Calendar Week of Year Key], 'Date'[Calendar Week], 'Date'[Calendar Week Key]))
+VAR KeptFiscalWeekOfYear =
+    CALCULATETABLE(VALUES('Date'[Fiscal Week of Year Key]), ALLEXCEPT('Date', 'Date'[Fiscal Week of Year], 'Date'[Fiscal Week of Year Key]))
+VAR CurrentIsDate =
+    (AtDate && CALCULATE(HASONEVALUE('Date'[DateKey]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR FilteredBesideCalendar =
+    NOT CurrentIsDate && CALCULATE(COUNTROWS('Date'), REMOVEFILTERS('Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Year Sort], 'Date'[Calendar Year ValueColumn], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Semester Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Month Name ValueColumn], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Date ValueColumn]))
+        < CALCULATE(COUNTROWS('Date'), REMOVEFILTERS('Date'))
+VAR MovedPeriod =
+    CALCULATETABLE(DATESYTD('Date'[Date ValueColumn]),
+        ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn]))
 RETURN
-    IF(((ISINSCOPE('Date'[Calendar Year]) || ((ISFILTERED('Date'[Calendar Year]) || ISFILTERED('Date'[Calendar Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Year])) && HASONEVALUE('Date'[Calendar Year]))) || (ISINSCOPE('Date'[Calendar Semester]) || ((ISFILTERED('Date'[Calendar Semester]) || ISFILTERED('Date'[Calendar Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Semester])) && HASONEVALUE('Date'[Calendar Semester]))) || (ISINSCOPE('Date'[Calendar Quarter]) || ((ISFILTERED('Date'[Calendar Quarter]) || ISFILTERED('Date'[Calendar Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Quarter])) && HASONEVALUE('Date'[Calendar Quarter]))) || (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name]))) || (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))), CALCULATE([Internet Sales Amount], DATESYTD('Date'[Date ValueColumn])))
+    IF((AtCalendarYear || AtCalendarSemester || AtCalendarQuarter || AtMonthName || AtDate), IF(FilteredBesideCalendar,
+        CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'), MovedPeriod, KeptFiscalYear, KeptFiscalQuarter, KeptFiscalSemester, KeptDayOfWeek, KeptDayName, KeptDayOfMonth, KeptDayOfYear, KeptFiscalSemesterOfYear, KeptCalendarSemesterOfYear, KeptFiscalQuarterOfYear, KeptCalendarQuarterOfYear, KeptMonthOfYear, KeptFiscalWeek, KeptCalendarWeekOfYear, KeptFiscalWeekOfYear),
+        CALCULATE([Internet Sales Amount], DATESYTD('Date'[Date ValueColumn]))))
 ```
 
 Why: No cube dimension carries the name of the Time dimension (WWI, Packt): the date table is shared by roles. A role is navigated when the measure's fact table reaches the date table through that role's active relationship.
@@ -2181,8 +2781,9 @@ Semantic difference: The filter on the shared date table acts through the active
 
 Mapper notes:
 
-- Period-to-date over the marked date column: DATESYTD/QTD/MTD end at the last date in the filter context, MDX ends at the current member. Equal for complete periods. A filter on the marked date table also removes other filters on that table (e.g. Day Name), where MDX keeps unrelated attributes. Above the period level (e.g. the grand total) MDX returns empty; a measure reproduces it with the ISINSCOPE gate, elsewhere DATESYTD gives the period-to-date of the last period in context. Periods follow the calendar of the date column (and --fiscal-year-end); a cube whose period attributes disagree with the dates (irregular or mislabelled fiscal periods) gives other numbers - use --time-shift positional there.
+- Period-to-date over the marked date column: DATESYTD/QTD/MTD end at the last date in the filter context, MDX ends at the current member. Equal for complete periods. Above the period level (e.g. the grand total) MDX returns empty; a measure reproduces it with the ISINSCOPE gate, elsewhere DATESYTD gives the period-to-date of the last period in context. Periods follow the calendar of the date column (and --fiscal-year-end). A filter on a column added to the date table after the conversion does not reach the period-to-date. A cube whose period attributes disagree with the dates (irregular or mislabelled fiscal periods) gives other numbers - use --time-shift positional there.
 - The ISINSCOPE gate needs one member of the level: a slicer with two months or two years returns BLANK, as there is no single current member.
+- DATEADD and DATESYTD move dates, MDX moves the member of [Calendar]. With an attribute beside it on rows or in a slicer ([Fiscal Year], [Fiscal Quarter], [Fiscal Semester], [Day of Week], [Day Name], [Day of Month] and 9 more) the measure takes the period without that attribute and applies the attribute to the shifted period, as MDX does (Mondays of the month a year back, not the dates of this year's Mondays). A member of [Calendar Week] on rows without a level of the hierarchy beside it gives blank; MDX derives the period above it and shows a value. A filter on a column added to 'Date' after the conversion (a calculated column in a slicer) does not reach the shifted period: name it in the measure.
 - The cube dimension [Date] is a role of the shared date table; its relationship from the measure's fact table is the active one, so a filter on the date table acts through that role. Filters on other roles of the same table (other cube dimensions) share the same columns in the model, in MDX they are independent.
 
 Sources: <https://learn.microsoft.com/dax/datesytd-function-dax>, <https://learn.microsoft.com/dax/dateadd-function-dax>, <https://learn.microsoft.com/sql/mdx/ytd-mdx>
@@ -2258,6 +2859,8 @@ Semantic difference: MDX errors when no member has the key (e.g. data ends befor
 
 Mapper notes:
 
+- A member of [Calendar Year] does not replace every attribute of the date table. Under a time shift or a period-to-date (DATEADD, DATESYTD) the shifted period is one filter on the date column, which stays: the value is then of the overlap of both periods, blank when they have no common day, also where MDX replaces the shifted month or quarter.
+- A member of [Calendar Year] clears the attributes below it. With one of those on rows MDX may still keep what it set in [Calendar Week of Year Key] (a quarter Q1 FY 2007 leaves Q1) and show the overlap; the DAX does not follow that and can show another value. It is reproduced only for a stored measure that sums or counts rows and no assignment writes, without a granularity test, or a calculated measure that is plain arithmetic over such measures, with every member of the dimension written out in the tuple and no created member beside it.
 - The year is taken from the clock when the query runs, as with Now() in MDX: SSAS Tabular uses the server clock like multidimensional; Power BI / Fabric services evaluate TODAY() in UTC. When no member has that key, DAX returns BLANK; MDX behaviour for a missing member is not documented on Learn (typically an error for StrToMember) - not checked here. The attribute key must be the 4-digit calendar year, which the MDX itself assumes (its string is matched against the key).
 - Empty cells: MDX treats an empty operand as 0 when the other operand is not empty (empty * 5 = 0); DAX BLANK() * 5 = BLANK(). Values agree, display of zero vs blank differs.
 
@@ -2283,6 +2886,8 @@ Semantic difference: As SN01.
 
 Mapper notes:
 
+- A member of [Calendar Year] does not replace every attribute of the date table. Under a time shift or a period-to-date (DATEADD, DATESYTD) the shifted period is one filter on the date column, which stays: the value is then of the overlap of both periods, blank when they have no common day, also where MDX replaces the shifted month or quarter.
+- A member of [Calendar Year] clears the attributes below it. With one of those on rows MDX may still keep what it set in [Calendar Week of Year Key] (a quarter Q1 FY 2007 leaves Q1) and show the overlap; the DAX does not follow that and can show another value. It is reproduced only for a stored measure that sums or counts rows and no assignment writes, without a granularity test, or a calculated measure that is plain arithmetic over such measures, with every member of the dimension written out in the tuple and no created member beside it.
 - The year is taken from the clock when the query runs, as with Now() in MDX: SSAS Tabular uses the server clock like multidimensional; Power BI / Fabric services evaluate TODAY() in UTC. When no member has that key, DAX returns BLANK; MDX behaviour for a missing member is not documented on Learn (typically an error for StrToMember) - not checked here. The attribute key must be the 4-digit calendar year, which the MDX itself assumes (its string is matched against the key).
 
 Sources: <https://learn.microsoft.com/dax/today-function-dax>, <https://learn.microsoft.com/dax/year-function-dax>, <https://learn.microsoft.com/sql/mdx/strtomember-mdx>, <https://learn.microsoft.com/sql/mdx/now-mdx>
@@ -2308,6 +2913,8 @@ Semantic difference: As SN01; the year differs from the current one only on 1 Ja
 Mapper notes:
 
 - VBA DateAdd interval "y" is the day of the year and "w" the weekday, so DateAdd("y", -1, Now()) is yesterday, not a year back (that is "yyyy"). Converted as written; for a shift of one day the year differs from the current one only on 1 January.
+- A member of [Calendar Year] does not replace every attribute of the date table. Under a time shift or a period-to-date (DATEADD, DATESYTD) the shifted period is one filter on the date column, which stays: the value is then of the overlap of both periods, blank when they have no common day, also where MDX replaces the shifted month or quarter.
+- A member of [Calendar Year] clears the attributes below it. With one of those on rows MDX may still keep what it set in [Calendar Week of Year Key] (a quarter Q1 FY 2007 leaves Q1) and show the overlap; the DAX does not follow that and can show another value. It is reproduced only for a stored measure that sums or counts rows and no assignment writes, without a granularity test, or a calculated measure that is plain arithmetic over such measures, with every member of the dimension written out in the tuple and no created member beside it.
 - The year is taken from the clock when the query runs, as with Now() in MDX: SSAS Tabular uses the server clock like multidimensional; Power BI / Fabric services evaluate TODAY() in UTC. When no member has that key, DAX returns BLANK; MDX behaviour for a missing member is not documented on Learn (typically an error for StrToMember) - not checked here. The attribute key must be the 4-digit calendar year, which the MDX itself assumes (its string is matched against the key).
 
 Sources: <https://learn.microsoft.com/dax/today-function-dax>, <https://learn.microsoft.com/dax/year-function-dax>, <https://learn.microsoft.com/sql/mdx/strtomember-mdx>, <https://learn.microsoft.com/sql/mdx/now-mdx>
@@ -2401,8 +3008,60 @@ VAR AtMonthName =
     (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name])))
 VAR AtDate =
     (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))
+VAR CurrentIsCalendarQuarter =
+    (AtCalendarQuarter && CALCULATE(HASONEVALUE('Date'[Calendar Quarter Key]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR CurrentIsMonthName =
+    (AtMonthName && CALCULATE(HASONEVALUE('Date'[Month Name Key]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR KeptFiscalYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Year Key]), ALLEXCEPT('Date', 'Date'[Fiscal Year], 'Date'[Fiscal Year Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Year Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Year Key] IN Kept))
+VAR KeptFiscalQuarter =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Quarter Key]), ALLEXCEPT('Date', 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Quarter Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Quarter Key] IN Kept))
+VAR KeptFiscalSemester =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Semester Key]), ALLEXCEPT('Date', 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Semester Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Semester Key] IN Kept))
+VAR KeptDayOfWeek =
+    CALCULATETABLE(VALUES('Date'[Day of Week]), ALLEXCEPT('Date', 'Date'[Day of Week]))
+VAR KeptDayName =
+    CALCULATETABLE(VALUES('Date'[Day Name Key]), ALLEXCEPT('Date', 'Date'[Day Name], 'Date'[Day Name Key]))
+VAR KeptDayOfMonth =
+    CALCULATETABLE(VALUES('Date'[Day of Month]), ALLEXCEPT('Date', 'Date'[Day of Month]))
+VAR KeptDayOfYear =
+    CALCULATETABLE(VALUES('Date'[Day of Year]), ALLEXCEPT('Date', 'Date'[Day of Year]))
+VAR KeptFiscalSemesterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Semester of Year]), ALLEXCEPT('Date', 'Date'[Fiscal Semester of Year]))
+        RETURN FILTER(ALL('Date'[Fiscal Semester of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Semester of Year] IN Kept))
+VAR KeptCalendarSemesterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Semester of Year]), ALLEXCEPT('Date', 'Date'[Calendar Semester of Year]))
+        RETURN FILTER(ALL('Date'[Calendar Semester of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Calendar Semester of Year] IN Kept))
+VAR KeptFiscalQuarterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Quarter of Year]), ALLEXCEPT('Date', 'Date'[Fiscal Quarter of Year]))
+        RETURN FILTER(ALL('Date'[Fiscal Quarter of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Quarter of Year] IN Kept))
+VAR KeptCalendarQuarterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Quarter of Year]), ALLEXCEPT('Date', 'Date'[Calendar Quarter of Year]))
+        RETURN FILTER(ALL('Date'[Calendar Quarter of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Calendar Quarter of Year] IN Kept))
+VAR KeptMonthOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Month of Year Key]), ALLEXCEPT('Date', 'Date'[Month of Year], 'Date'[Month of Year Key]))
+        RETURN FILTER(ALL('Date'[Month of Year Key]), CurrentIsMonthName || 'Date'[Month of Year Key] IN Kept))
+VAR KeptFiscalWeek =
+    CALCULATETABLE(VALUES('Date'[Fiscal Week Key]), ALLEXCEPT('Date', 'Date'[Fiscal Week], 'Date'[Fiscal Week Key]))
+VAR KeptCalendarWeekOfYear =
+    CALCULATETABLE(VALUES('Date'[Calendar Week of Year Key]), ALLEXCEPT('Date', 'Date'[Calendar Week of Year], 'Date'[Calendar Week of Year Key], 'Date'[Calendar Week], 'Date'[Calendar Week Key]))
+VAR KeptFiscalWeekOfYear =
+    CALCULATETABLE(VALUES('Date'[Fiscal Week of Year Key]), ALLEXCEPT('Date', 'Date'[Fiscal Week of Year], 'Date'[Fiscal Week of Year Key]))
+VAR CurrentIsDate =
+    (AtDate && CALCULATE(HASONEVALUE('Date'[DateKey]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR FilteredBesideCalendar =
+    NOT CurrentIsDate && CALCULATE(COUNTROWS('Date'), REMOVEFILTERS('Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Year Sort], 'Date'[Calendar Year ValueColumn], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Semester Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Month Name ValueColumn], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Date ValueColumn]))
+        < CALCULATE(COUNTROWS('Date'), REMOVEFILTERS('Date'))
+VAR MovedPeriod =
+    CALCULATETABLE(DATESQTD(DATEADD('Date'[Date ValueColumn], -1, YEAR)),
+        ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn]))
 RETURN
-    IF((((ISINSCOPE('Date'[Calendar Year]) || ((ISFILTERED('Date'[Calendar Year]) || ISFILTERED('Date'[Calendar Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Year])) && HASONEVALUE('Date'[Calendar Year]))) || (ISINSCOPE('Date'[Calendar Semester]) || ((ISFILTERED('Date'[Calendar Semester]) || ISFILTERED('Date'[Calendar Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Semester])) && HASONEVALUE('Date'[Calendar Semester]))) || (ISINSCOPE('Date'[Calendar Quarter]) || ((ISFILTERED('Date'[Calendar Quarter]) || ISFILTERED('Date'[Calendar Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Quarter])) && HASONEVALUE('Date'[Calendar Quarter]))) || (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name]))) || (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))) && ((ISINSCOPE('Date'[Calendar Quarter]) || ((ISFILTERED('Date'[Calendar Quarter]) || ISFILTERED('Date'[Calendar Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Quarter])) && HASONEVALUE('Date'[Calendar Quarter]))) || (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name]))) || (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date]))))), CALCULATE([Internet Sales Amount], DATESQTD(DATEADD('Date'[Date ValueColumn], -1, YEAR))))
+    IF(((AtCalendarYear || AtCalendarSemester || AtCalendarQuarter || AtMonthName || AtDate) && (AtCalendarQuarter || AtMonthName || AtDate)), IF(FilteredBesideCalendar,
+        CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'), MovedPeriod, KeptFiscalYear, KeptFiscalQuarter, KeptFiscalSemester, KeptDayOfWeek, KeptDayName, KeptDayOfMonth, KeptDayOfYear, KeptFiscalSemesterOfYear, KeptCalendarSemesterOfYear, KeptFiscalQuarterOfYear, KeptCalendarQuarterOfYear, KeptMonthOfYear, KeptFiscalWeek, KeptCalendarWeekOfYear, KeptFiscalWeekOfYear),
+        CALCULATE([Internet Sales Amount], DATESQTD(DATEADD('Date'[Date ValueColumn], -1, YEAR)))))
 ```
 
 Why: QTD of the parallel member: the gate keeps only the quarter level and below, because QTD of a member above the quarter level (year, semester) is empty in MDX.
@@ -2411,8 +3070,9 @@ Semantic difference: As YP01; above the period level the result is empty (gate).
 
 Mapper notes:
 
-- ParallelPeriod returns the member at the same relative position n periods back; DATEADD shifts the dates in context by n periods (not PARALLELPERIOD, which returns whole periods). Above the ParallelPeriod level MDX returns an empty member, reproduced by the ISINSCOPE gate. On February 29 MDX has no cousin in a common year and returns empty, DATEADD gives February 28 (measured on Packt Sales).
+- ParallelPeriod returns the member at the same relative position n periods back; DATEADD shifts the dates in context by n periods (not PARALLELPERIOD, which returns whole periods). Above the ParallelPeriod level MDX returns an empty member, reproduced by the ISINSCOPE gate. On February 29 MDX has no cousin in a common year and returns empty, DATEADD gives February 28 (measured on Packt Sales); the same for the 31st where the month a quarter back has 30 days. In a first year without all its quarters or months the position and the date differ too (measured on AW, fiscal quarters of FY 2006).
 - The period-to-date of the parallel member (same position one period back) is the period-to-date that ends at the shifted dates; equal for complete calendar periods, as for DATEADD in general.
+- DATEADD and DATESYTD move dates, MDX moves the member of [Calendar]. With an attribute beside it on rows or in a slicer ([Fiscal Year], [Fiscal Quarter], [Fiscal Semester], [Day of Week], [Day Name], [Day of Month] and 9 more) the measure takes the period without that attribute and applies the attribute to the shifted period, as MDX does (Mondays of the month a year back, not the dates of this year's Mondays). A member of [Calendar Week] on rows without a level of the hierarchy beside it gives blank; MDX derives the period above it and shows a value. A filter on a column added to 'Date' after the conversion (a calculated column in a slicer) does not reach the shifted period: name it in the measure.
 
 Sources: <https://learn.microsoft.com/dax/datesytd-function-dax>, <https://learn.microsoft.com/dax/dateadd-function-dax>, <https://learn.microsoft.com/sql/mdx/ytd-mdx>, <https://learn.microsoft.com/sql/mdx/parallelperiod-mdx>
 
@@ -2437,8 +3097,60 @@ VAR AtMonthName =
     (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name])))
 VAR AtDate =
     (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))
+VAR CurrentIsCalendarQuarter =
+    (AtCalendarQuarter && CALCULATE(HASONEVALUE('Date'[Calendar Quarter Key]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR CurrentIsMonthName =
+    (AtMonthName && CALCULATE(HASONEVALUE('Date'[Month Name Key]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR KeptFiscalYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Year Key]), ALLEXCEPT('Date', 'Date'[Fiscal Year], 'Date'[Fiscal Year Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Year Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Year Key] IN Kept))
+VAR KeptFiscalQuarter =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Quarter Key]), ALLEXCEPT('Date', 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Quarter Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Quarter Key] IN Kept))
+VAR KeptFiscalSemester =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Semester Key]), ALLEXCEPT('Date', 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Semester Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Semester Key] IN Kept))
+VAR KeptDayOfWeek =
+    CALCULATETABLE(VALUES('Date'[Day of Week]), ALLEXCEPT('Date', 'Date'[Day of Week]))
+VAR KeptDayName =
+    CALCULATETABLE(VALUES('Date'[Day Name Key]), ALLEXCEPT('Date', 'Date'[Day Name], 'Date'[Day Name Key]))
+VAR KeptDayOfMonth =
+    CALCULATETABLE(VALUES('Date'[Day of Month]), ALLEXCEPT('Date', 'Date'[Day of Month]))
+VAR KeptDayOfYear =
+    CALCULATETABLE(VALUES('Date'[Day of Year]), ALLEXCEPT('Date', 'Date'[Day of Year]))
+VAR KeptFiscalSemesterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Semester of Year]), ALLEXCEPT('Date', 'Date'[Fiscal Semester of Year]))
+        RETURN FILTER(ALL('Date'[Fiscal Semester of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Semester of Year] IN Kept))
+VAR KeptCalendarSemesterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Semester of Year]), ALLEXCEPT('Date', 'Date'[Calendar Semester of Year]))
+        RETURN FILTER(ALL('Date'[Calendar Semester of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Calendar Semester of Year] IN Kept))
+VAR KeptFiscalQuarterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Quarter of Year]), ALLEXCEPT('Date', 'Date'[Fiscal Quarter of Year]))
+        RETURN FILTER(ALL('Date'[Fiscal Quarter of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Quarter of Year] IN Kept))
+VAR KeptCalendarQuarterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Quarter of Year]), ALLEXCEPT('Date', 'Date'[Calendar Quarter of Year]))
+        RETURN FILTER(ALL('Date'[Calendar Quarter of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Calendar Quarter of Year] IN Kept))
+VAR KeptMonthOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Month of Year Key]), ALLEXCEPT('Date', 'Date'[Month of Year], 'Date'[Month of Year Key]))
+        RETURN FILTER(ALL('Date'[Month of Year Key]), CurrentIsMonthName || 'Date'[Month of Year Key] IN Kept))
+VAR KeptFiscalWeek =
+    CALCULATETABLE(VALUES('Date'[Fiscal Week Key]), ALLEXCEPT('Date', 'Date'[Fiscal Week], 'Date'[Fiscal Week Key]))
+VAR KeptCalendarWeekOfYear =
+    CALCULATETABLE(VALUES('Date'[Calendar Week of Year Key]), ALLEXCEPT('Date', 'Date'[Calendar Week of Year], 'Date'[Calendar Week of Year Key], 'Date'[Calendar Week], 'Date'[Calendar Week Key]))
+VAR KeptFiscalWeekOfYear =
+    CALCULATETABLE(VALUES('Date'[Fiscal Week of Year Key]), ALLEXCEPT('Date', 'Date'[Fiscal Week of Year], 'Date'[Fiscal Week of Year Key]))
+VAR CurrentIsDate =
+    (AtDate && CALCULATE(HASONEVALUE('Date'[DateKey]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR FilteredBesideCalendar =
+    NOT CurrentIsDate && CALCULATE(COUNTROWS('Date'), REMOVEFILTERS('Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Year Sort], 'Date'[Calendar Year ValueColumn], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Semester Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Month Name ValueColumn], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Date ValueColumn]))
+        < CALCULATE(COUNTROWS('Date'), REMOVEFILTERS('Date'))
+VAR MovedPeriod =
+    CALCULATETABLE(DATESMTD(DATEADD('Date'[Date ValueColumn], -1, YEAR)),
+        ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn]))
 RETURN
-    IF((((ISINSCOPE('Date'[Calendar Year]) || ((ISFILTERED('Date'[Calendar Year]) || ISFILTERED('Date'[Calendar Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Year])) && HASONEVALUE('Date'[Calendar Year]))) || (ISINSCOPE('Date'[Calendar Semester]) || ((ISFILTERED('Date'[Calendar Semester]) || ISFILTERED('Date'[Calendar Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Semester])) && HASONEVALUE('Date'[Calendar Semester]))) || (ISINSCOPE('Date'[Calendar Quarter]) || ((ISFILTERED('Date'[Calendar Quarter]) || ISFILTERED('Date'[Calendar Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Quarter])) && HASONEVALUE('Date'[Calendar Quarter]))) || (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name]))) || (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))) && ((ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name]))) || (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date]))))), CALCULATE([Internet Sales Amount], DATESMTD(DATEADD('Date'[Date ValueColumn], -1, YEAR))))
+    IF(((AtCalendarYear || AtCalendarSemester || AtCalendarQuarter || AtMonthName || AtDate) && (AtMonthName || AtDate)), IF(FilteredBesideCalendar,
+        CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'), MovedPeriod, KeptFiscalYear, KeptFiscalQuarter, KeptFiscalSemester, KeptDayOfWeek, KeptDayName, KeptDayOfMonth, KeptDayOfYear, KeptFiscalSemesterOfYear, KeptCalendarSemesterOfYear, KeptFiscalQuarterOfYear, KeptCalendarQuarterOfYear, KeptMonthOfYear, KeptFiscalWeek, KeptCalendarWeekOfYear, KeptFiscalWeekOfYear),
+        CALCULATE([Internet Sales Amount], DATESMTD(DATEADD('Date'[Date ValueColumn], -1, YEAR)))))
 ```
 
 Why: MTD of the parallel member: the gate keeps only the month level and below.
@@ -2447,8 +3159,9 @@ Semantic difference: As YP01; above the period level the result is empty (gate).
 
 Mapper notes:
 
-- ParallelPeriod returns the member at the same relative position n periods back; DATEADD shifts the dates in context by n periods (not PARALLELPERIOD, which returns whole periods). Above the ParallelPeriod level MDX returns an empty member, reproduced by the ISINSCOPE gate. On February 29 MDX has no cousin in a common year and returns empty, DATEADD gives February 28 (measured on Packt Sales).
+- ParallelPeriod returns the member at the same relative position n periods back; DATEADD shifts the dates in context by n periods (not PARALLELPERIOD, which returns whole periods). Above the ParallelPeriod level MDX returns an empty member, reproduced by the ISINSCOPE gate. On February 29 MDX has no cousin in a common year and returns empty, DATEADD gives February 28 (measured on Packt Sales); the same for the 31st where the month a quarter back has 30 days. In a first year without all its quarters or months the position and the date differ too (measured on AW, fiscal quarters of FY 2006).
 - The period-to-date of the parallel member (same position one period back) is the period-to-date that ends at the shifted dates; equal for complete calendar periods, as for DATEADD in general.
+- DATEADD and DATESYTD move dates, MDX moves the member of [Calendar]. With an attribute beside it on rows or in a slicer ([Fiscal Year], [Fiscal Quarter], [Fiscal Semester], [Day of Week], [Day Name], [Day of Month] and 9 more) the measure takes the period without that attribute and applies the attribute to the shifted period, as MDX does (Mondays of the month a year back, not the dates of this year's Mondays). A member of [Calendar Week] on rows without a level of the hierarchy beside it gives blank; MDX derives the period above it and shows a value. A filter on a column added to 'Date' after the conversion (a calculated column in a slicer) does not reach the shifted period: name it in the measure.
 
 Sources: <https://learn.microsoft.com/dax/datesytd-function-dax>, <https://learn.microsoft.com/dax/dateadd-function-dax>, <https://learn.microsoft.com/sql/mdx/ytd-mdx>, <https://learn.microsoft.com/sql/mdx/parallelperiod-mdx>
 
@@ -2602,8 +3315,60 @@ VAR AtMonthName =
     (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name])))
 VAR AtDate =
     (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))
+VAR CurrentIsCalendarQuarter =
+    (AtCalendarQuarter && CALCULATE(HASONEVALUE('Date'[Calendar Quarter Key]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR CurrentIsMonthName =
+    (AtMonthName && CALCULATE(HASONEVALUE('Date'[Month Name Key]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR KeptFiscalYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Year Key]), ALLEXCEPT('Date', 'Date'[Fiscal Year], 'Date'[Fiscal Year Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Year Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Year Key] IN Kept))
+VAR KeptFiscalQuarter =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Quarter Key]), ALLEXCEPT('Date', 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Quarter Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Quarter Key] IN Kept))
+VAR KeptFiscalSemester =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Semester Key]), ALLEXCEPT('Date', 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Semester Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Semester Key] IN Kept))
+VAR KeptDayOfWeek =
+    CALCULATETABLE(VALUES('Date'[Day of Week]), ALLEXCEPT('Date', 'Date'[Day of Week]))
+VAR KeptDayName =
+    CALCULATETABLE(VALUES('Date'[Day Name Key]), ALLEXCEPT('Date', 'Date'[Day Name], 'Date'[Day Name Key]))
+VAR KeptDayOfMonth =
+    CALCULATETABLE(VALUES('Date'[Day of Month]), ALLEXCEPT('Date', 'Date'[Day of Month]))
+VAR KeptDayOfYear =
+    CALCULATETABLE(VALUES('Date'[Day of Year]), ALLEXCEPT('Date', 'Date'[Day of Year]))
+VAR KeptFiscalSemesterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Semester of Year]), ALLEXCEPT('Date', 'Date'[Fiscal Semester of Year]))
+        RETURN FILTER(ALL('Date'[Fiscal Semester of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Semester of Year] IN Kept))
+VAR KeptCalendarSemesterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Semester of Year]), ALLEXCEPT('Date', 'Date'[Calendar Semester of Year]))
+        RETURN FILTER(ALL('Date'[Calendar Semester of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Calendar Semester of Year] IN Kept))
+VAR KeptFiscalQuarterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Quarter of Year]), ALLEXCEPT('Date', 'Date'[Fiscal Quarter of Year]))
+        RETURN FILTER(ALL('Date'[Fiscal Quarter of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Quarter of Year] IN Kept))
+VAR KeptCalendarQuarterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Quarter of Year]), ALLEXCEPT('Date', 'Date'[Calendar Quarter of Year]))
+        RETURN FILTER(ALL('Date'[Calendar Quarter of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Calendar Quarter of Year] IN Kept))
+VAR KeptMonthOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Month of Year Key]), ALLEXCEPT('Date', 'Date'[Month of Year], 'Date'[Month of Year Key]))
+        RETURN FILTER(ALL('Date'[Month of Year Key]), CurrentIsMonthName || 'Date'[Month of Year Key] IN Kept))
+VAR KeptFiscalWeek =
+    CALCULATETABLE(VALUES('Date'[Fiscal Week Key]), ALLEXCEPT('Date', 'Date'[Fiscal Week], 'Date'[Fiscal Week Key]))
+VAR KeptCalendarWeekOfYear =
+    CALCULATETABLE(VALUES('Date'[Calendar Week of Year Key]), ALLEXCEPT('Date', 'Date'[Calendar Week of Year], 'Date'[Calendar Week of Year Key], 'Date'[Calendar Week], 'Date'[Calendar Week Key]))
+VAR KeptFiscalWeekOfYear =
+    CALCULATETABLE(VALUES('Date'[Fiscal Week of Year Key]), ALLEXCEPT('Date', 'Date'[Fiscal Week of Year], 'Date'[Fiscal Week of Year Key]))
+VAR CurrentIsDate =
+    (AtDate && CALCULATE(HASONEVALUE('Date'[DateKey]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR FilteredBesideCalendar =
+    NOT CurrentIsDate && CALCULATE(COUNTROWS('Date'), REMOVEFILTERS('Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Year Sort], 'Date'[Calendar Year ValueColumn], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Semester Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Month Name ValueColumn], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Date ValueColumn]))
+        < CALCULATE(COUNTROWS('Date'), REMOVEFILTERS('Date'))
+VAR MovedPeriod =
+    CALCULATETABLE(DATESQTD('Date'[Date ValueColumn]),
+        ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn]))
 RETURN
-    IF(((ISINSCOPE('Date'[Calendar Quarter]) || ((ISFILTERED('Date'[Calendar Quarter]) || ISFILTERED('Date'[Calendar Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Quarter])) && HASONEVALUE('Date'[Calendar Quarter]))) || (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name]))) || (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))), CALCULATE([Internet Sales Amount], DATESQTD('Date'[Date ValueColumn])))
+    IF((AtCalendarQuarter || AtMonthName || AtDate), IF(FilteredBesideCalendar,
+        CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'), MovedPeriod, KeptFiscalYear, KeptFiscalQuarter, KeptFiscalSemester, KeptDayOfWeek, KeptDayName, KeptDayOfMonth, KeptDayOfYear, KeptFiscalSemesterOfYear, KeptCalendarSemesterOfYear, KeptFiscalQuarterOfYear, KeptCalendarQuarterOfYear, KeptMonthOfYear, KeptFiscalWeek, KeptCalendarWeekOfYear, KeptFiscalWeekOfYear),
+        CALCULATE([Internet Sales Amount], DATESQTD('Date'[Date ValueColumn]))))
 ```
 
 Why: Quarter-to-date is empty above the quarter level, so the gate starts at the quarter.
@@ -2612,8 +3377,9 @@ Semantic difference: Measured on Packt Sales for YTD; QTD, MTD and PeriodsToDate
 
 Mapper notes:
 
-- Period-to-date over the marked date column: DATESYTD/QTD/MTD end at the last date in the filter context, MDX ends at the current member. Equal for complete periods. A filter on the marked date table also removes other filters on that table (e.g. Day Name), where MDX keeps unrelated attributes. Above the period level (e.g. the grand total) MDX returns empty; a measure reproduces it with the ISINSCOPE gate, elsewhere DATESYTD gives the period-to-date of the last period in context. Periods follow the calendar of the date column (and --fiscal-year-end); a cube whose period attributes disagree with the dates (irregular or mislabelled fiscal periods) gives other numbers - use --time-shift positional there.
+- Period-to-date over the marked date column: DATESYTD/QTD/MTD end at the last date in the filter context, MDX ends at the current member. Equal for complete periods. Above the period level (e.g. the grand total) MDX returns empty; a measure reproduces it with the ISINSCOPE gate, elsewhere DATESYTD gives the period-to-date of the last period in context. Periods follow the calendar of the date column (and --fiscal-year-end). A filter on a column added to the date table after the conversion does not reach the period-to-date. A cube whose period attributes disagree with the dates (irregular or mislabelled fiscal periods) gives other numbers - use --time-shift positional there.
 - The ISINSCOPE gate needs one member of the level: a slicer with two months or two years returns BLANK, as there is no single current member.
+- DATEADD and DATESYTD move dates, MDX moves the member of [Calendar]. With an attribute beside it on rows or in a slicer ([Fiscal Year], [Fiscal Quarter], [Fiscal Semester], [Day of Week], [Day Name], [Day of Month] and 9 more) the measure takes the period without that attribute and applies the attribute to the shifted period, as MDX does (Mondays of the month a year back, not the dates of this year's Mondays). A member of [Calendar Week] on rows without a level of the hierarchy beside it gives blank; MDX derives the period above it and shows a value. A filter on a column added to 'Date' after the conversion (a calculated column in a slicer) does not reach the shifted period: name it in the measure.
 
 Sources: <https://learn.microsoft.com/sql/mdx/periodstodate-mdx>
 
@@ -2632,8 +3398,62 @@ VAR AtMonthName =
     (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name])))
 VAR AtDate =
     (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))
+VAR AtCalendarQuarter =
+    (ISINSCOPE('Date'[Calendar Quarter]) || ((ISFILTERED('Date'[Calendar Quarter]) || ISFILTERED('Date'[Calendar Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Quarter])) && HASONEVALUE('Date'[Calendar Quarter])))
+VAR CurrentIsCalendarQuarter =
+    (AtCalendarQuarter && CALCULATE(HASONEVALUE('Date'[Calendar Quarter Key]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR CurrentIsMonthName =
+    (AtMonthName && CALCULATE(HASONEVALUE('Date'[Month Name Key]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR KeptFiscalYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Year Key]), ALLEXCEPT('Date', 'Date'[Fiscal Year], 'Date'[Fiscal Year Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Year Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Year Key] IN Kept))
+VAR KeptFiscalQuarter =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Quarter Key]), ALLEXCEPT('Date', 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Quarter Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Quarter Key] IN Kept))
+VAR KeptFiscalSemester =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Semester Key]), ALLEXCEPT('Date', 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Semester Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Semester Key] IN Kept))
+VAR KeptDayOfWeek =
+    CALCULATETABLE(VALUES('Date'[Day of Week]), ALLEXCEPT('Date', 'Date'[Day of Week]))
+VAR KeptDayName =
+    CALCULATETABLE(VALUES('Date'[Day Name Key]), ALLEXCEPT('Date', 'Date'[Day Name], 'Date'[Day Name Key]))
+VAR KeptDayOfMonth =
+    CALCULATETABLE(VALUES('Date'[Day of Month]), ALLEXCEPT('Date', 'Date'[Day of Month]))
+VAR KeptDayOfYear =
+    CALCULATETABLE(VALUES('Date'[Day of Year]), ALLEXCEPT('Date', 'Date'[Day of Year]))
+VAR KeptFiscalSemesterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Semester of Year]), ALLEXCEPT('Date', 'Date'[Fiscal Semester of Year]))
+        RETURN FILTER(ALL('Date'[Fiscal Semester of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Semester of Year] IN Kept))
+VAR KeptCalendarSemesterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Semester of Year]), ALLEXCEPT('Date', 'Date'[Calendar Semester of Year]))
+        RETURN FILTER(ALL('Date'[Calendar Semester of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Calendar Semester of Year] IN Kept))
+VAR KeptFiscalQuarterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Quarter of Year]), ALLEXCEPT('Date', 'Date'[Fiscal Quarter of Year]))
+        RETURN FILTER(ALL('Date'[Fiscal Quarter of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Quarter of Year] IN Kept))
+VAR KeptCalendarQuarterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Quarter of Year]), ALLEXCEPT('Date', 'Date'[Calendar Quarter of Year]))
+        RETURN FILTER(ALL('Date'[Calendar Quarter of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Calendar Quarter of Year] IN Kept))
+VAR KeptMonthOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Month of Year Key]), ALLEXCEPT('Date', 'Date'[Month of Year], 'Date'[Month of Year Key]))
+        RETURN FILTER(ALL('Date'[Month of Year Key]), CurrentIsMonthName || 'Date'[Month of Year Key] IN Kept))
+VAR KeptFiscalWeek =
+    CALCULATETABLE(VALUES('Date'[Fiscal Week Key]), ALLEXCEPT('Date', 'Date'[Fiscal Week], 'Date'[Fiscal Week Key]))
+VAR KeptCalendarWeekOfYear =
+    CALCULATETABLE(VALUES('Date'[Calendar Week of Year Key]), ALLEXCEPT('Date', 'Date'[Calendar Week of Year], 'Date'[Calendar Week of Year Key], 'Date'[Calendar Week], 'Date'[Calendar Week Key]))
+VAR KeptFiscalWeekOfYear =
+    CALCULATETABLE(VALUES('Date'[Fiscal Week of Year Key]), ALLEXCEPT('Date', 'Date'[Fiscal Week of Year], 'Date'[Fiscal Week of Year Key]))
+VAR CurrentIsDate =
+    (AtDate && CALCULATE(HASONEVALUE('Date'[DateKey]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR FilteredBesideCalendar =
+    NOT CurrentIsDate && CALCULATE(COUNTROWS('Date'), REMOVEFILTERS('Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Year Sort], 'Date'[Calendar Year ValueColumn], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Semester Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Month Name ValueColumn], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Date ValueColumn]))
+        < CALCULATE(COUNTROWS('Date'), REMOVEFILTERS('Date'))
+VAR MovedPeriod =
+    CALCULATETABLE(DATESMTD('Date'[Date ValueColumn]),
+        ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn]))
 RETURN
-    IF(((ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name]))) || (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))), CALCULATE([Internet Sales Amount], DATESMTD('Date'[Date ValueColumn])))
+    IF((AtMonthName || AtDate), IF(FilteredBesideCalendar,
+        CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'), MovedPeriod, KeptFiscalYear, KeptFiscalQuarter, KeptFiscalSemester, KeptDayOfWeek, KeptDayName, KeptDayOfMonth, KeptDayOfYear, KeptFiscalSemesterOfYear, KeptCalendarSemesterOfYear, KeptFiscalQuarterOfYear, KeptCalendarQuarterOfYear, KeptMonthOfYear, KeptFiscalWeek, KeptCalendarWeekOfYear, KeptFiscalWeekOfYear),
+        CALCULATE([Internet Sales Amount], DATESMTD('Date'[Date ValueColumn]))))
 ```
 
 Why: Month-to-date is empty above the month level, so the gate starts at the month.
@@ -2642,8 +3462,9 @@ Semantic difference: Measured on Packt Sales for YTD; QTD, MTD and PeriodsToDate
 
 Mapper notes:
 
-- Period-to-date over the marked date column: DATESYTD/QTD/MTD end at the last date in the filter context, MDX ends at the current member. Equal for complete periods. A filter on the marked date table also removes other filters on that table (e.g. Day Name), where MDX keeps unrelated attributes. Above the period level (e.g. the grand total) MDX returns empty; a measure reproduces it with the ISINSCOPE gate, elsewhere DATESYTD gives the period-to-date of the last period in context. Periods follow the calendar of the date column (and --fiscal-year-end); a cube whose period attributes disagree with the dates (irregular or mislabelled fiscal periods) gives other numbers - use --time-shift positional there.
+- Period-to-date over the marked date column: DATESYTD/QTD/MTD end at the last date in the filter context, MDX ends at the current member. Equal for complete periods. Above the period level (e.g. the grand total) MDX returns empty; a measure reproduces it with the ISINSCOPE gate, elsewhere DATESYTD gives the period-to-date of the last period in context. Periods follow the calendar of the date column (and --fiscal-year-end). A filter on a column added to the date table after the conversion does not reach the period-to-date. A cube whose period attributes disagree with the dates (irregular or mislabelled fiscal periods) gives other numbers - use --time-shift positional there.
 - The ISINSCOPE gate needs one member of the level: a slicer with two months or two years returns BLANK, as there is no single current member.
+- DATEADD and DATESYTD move dates, MDX moves the member of [Calendar]. With an attribute beside it on rows or in a slicer ([Fiscal Year], [Fiscal Quarter], [Fiscal Semester], [Day of Week], [Day Name], [Day of Month] and 9 more) the measure takes the period without that attribute and applies the attribute to the shifted period, as MDX does (Mondays of the month a year back, not the dates of this year's Mondays). A member of [Calendar Week] on rows without a level of the hierarchy beside it gives blank; MDX derives the period above it and shows a value. A filter on a column added to 'Date' after the conversion (a calculated column in a slicer) does not reach the shifted period: name it in the measure.
 
 Sources: <https://learn.microsoft.com/sql/mdx/periodstodate-mdx>
 
@@ -2668,8 +3489,60 @@ VAR AtMonthName =
     (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name])))
 VAR AtDate =
     (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))
+VAR CurrentIsCalendarQuarter =
+    (AtCalendarQuarter && CALCULATE(HASONEVALUE('Date'[Calendar Quarter Key]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR CurrentIsMonthName =
+    (AtMonthName && CALCULATE(HASONEVALUE('Date'[Month Name Key]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR KeptFiscalYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Year Key]), ALLEXCEPT('Date', 'Date'[Fiscal Year], 'Date'[Fiscal Year Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Year Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Year Key] IN Kept))
+VAR KeptFiscalQuarter =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Quarter Key]), ALLEXCEPT('Date', 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Quarter Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Quarter Key] IN Kept))
+VAR KeptFiscalSemester =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Semester Key]), ALLEXCEPT('Date', 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Semester Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Semester Key] IN Kept))
+VAR KeptDayOfWeek =
+    CALCULATETABLE(VALUES('Date'[Day of Week]), ALLEXCEPT('Date', 'Date'[Day of Week]))
+VAR KeptDayName =
+    CALCULATETABLE(VALUES('Date'[Day Name Key]), ALLEXCEPT('Date', 'Date'[Day Name], 'Date'[Day Name Key]))
+VAR KeptDayOfMonth =
+    CALCULATETABLE(VALUES('Date'[Day of Month]), ALLEXCEPT('Date', 'Date'[Day of Month]))
+VAR KeptDayOfYear =
+    CALCULATETABLE(VALUES('Date'[Day of Year]), ALLEXCEPT('Date', 'Date'[Day of Year]))
+VAR KeptFiscalSemesterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Semester of Year]), ALLEXCEPT('Date', 'Date'[Fiscal Semester of Year]))
+        RETURN FILTER(ALL('Date'[Fiscal Semester of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Semester of Year] IN Kept))
+VAR KeptCalendarSemesterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Semester of Year]), ALLEXCEPT('Date', 'Date'[Calendar Semester of Year]))
+        RETURN FILTER(ALL('Date'[Calendar Semester of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Calendar Semester of Year] IN Kept))
+VAR KeptFiscalQuarterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Quarter of Year]), ALLEXCEPT('Date', 'Date'[Fiscal Quarter of Year]))
+        RETURN FILTER(ALL('Date'[Fiscal Quarter of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Quarter of Year] IN Kept))
+VAR KeptCalendarQuarterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Quarter of Year]), ALLEXCEPT('Date', 'Date'[Calendar Quarter of Year]))
+        RETURN FILTER(ALL('Date'[Calendar Quarter of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Calendar Quarter of Year] IN Kept))
+VAR KeptMonthOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Month of Year Key]), ALLEXCEPT('Date', 'Date'[Month of Year], 'Date'[Month of Year Key]))
+        RETURN FILTER(ALL('Date'[Month of Year Key]), CurrentIsMonthName || 'Date'[Month of Year Key] IN Kept))
+VAR KeptFiscalWeek =
+    CALCULATETABLE(VALUES('Date'[Fiscal Week Key]), ALLEXCEPT('Date', 'Date'[Fiscal Week], 'Date'[Fiscal Week Key]))
+VAR KeptCalendarWeekOfYear =
+    CALCULATETABLE(VALUES('Date'[Calendar Week of Year Key]), ALLEXCEPT('Date', 'Date'[Calendar Week of Year], 'Date'[Calendar Week of Year Key], 'Date'[Calendar Week], 'Date'[Calendar Week Key]))
+VAR KeptFiscalWeekOfYear =
+    CALCULATETABLE(VALUES('Date'[Fiscal Week of Year Key]), ALLEXCEPT('Date', 'Date'[Fiscal Week of Year], 'Date'[Fiscal Week of Year Key]))
+VAR CurrentIsDate =
+    (AtDate && CALCULATE(HASONEVALUE('Date'[DateKey]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR FilteredBesideCalendar =
+    NOT CurrentIsDate && CALCULATE(COUNTROWS('Date'), REMOVEFILTERS('Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Year Sort], 'Date'[Calendar Year ValueColumn], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Semester Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Month Name ValueColumn], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Date ValueColumn]))
+        < CALCULATE(COUNTROWS('Date'), REMOVEFILTERS('Date'))
+VAR MovedPeriod =
+    CALCULATETABLE(DATESYTD('Date'[Date ValueColumn]),
+        ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn]))
 RETURN
-    IF(((ISINSCOPE('Date'[Calendar Year]) || ((ISFILTERED('Date'[Calendar Year]) || ISFILTERED('Date'[Calendar Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Year])) && HASONEVALUE('Date'[Calendar Year]))) || (ISINSCOPE('Date'[Calendar Semester]) || ((ISFILTERED('Date'[Calendar Semester]) || ISFILTERED('Date'[Calendar Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Semester])) && HASONEVALUE('Date'[Calendar Semester]))) || (ISINSCOPE('Date'[Calendar Quarter]) || ((ISFILTERED('Date'[Calendar Quarter]) || ISFILTERED('Date'[Calendar Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Quarter])) && HASONEVALUE('Date'[Calendar Quarter]))) || (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name]))) || (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))), CALCULATE([Internet Sales Amount], DATESYTD('Date'[Date ValueColumn])))
+    IF((AtCalendarYear || AtCalendarSemester || AtCalendarQuarter || AtMonthName || AtDate), IF(FilteredBesideCalendar,
+        CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'), MovedPeriod, KeptFiscalYear, KeptFiscalQuarter, KeptFiscalSemester, KeptDayOfWeek, KeptDayName, KeptDayOfMonth, KeptDayOfYear, KeptFiscalSemesterOfYear, KeptCalendarSemesterOfYear, KeptFiscalQuarterOfYear, KeptCalendarQuarterOfYear, KeptMonthOfYear, KeptFiscalWeek, KeptCalendarWeekOfYear, KeptFiscalWeekOfYear),
+        CALCULATE([Internet Sales Amount], DATESYTD('Date'[Date ValueColumn]))))
 ```
 
 Why: YTD without a member uses the first hierarchy with a Years level; same gate as with CurrentMember.
@@ -2678,8 +3551,9 @@ Semantic difference: Measured on Packt Sales for YTD; QTD, MTD and PeriodsToDate
 
 Mapper notes:
 
-- Period-to-date over the marked date column: DATESYTD/QTD/MTD end at the last date in the filter context, MDX ends at the current member. Equal for complete periods. A filter on the marked date table also removes other filters on that table (e.g. Day Name), where MDX keeps unrelated attributes. Above the period level (e.g. the grand total) MDX returns empty; a measure reproduces it with the ISINSCOPE gate, elsewhere DATESYTD gives the period-to-date of the last period in context. Periods follow the calendar of the date column (and --fiscal-year-end); a cube whose period attributes disagree with the dates (irregular or mislabelled fiscal periods) gives other numbers - use --time-shift positional there.
+- Period-to-date over the marked date column: DATESYTD/QTD/MTD end at the last date in the filter context, MDX ends at the current member. Equal for complete periods. Above the period level (e.g. the grand total) MDX returns empty; a measure reproduces it with the ISINSCOPE gate, elsewhere DATESYTD gives the period-to-date of the last period in context. Periods follow the calendar of the date column (and --fiscal-year-end). A filter on a column added to the date table after the conversion does not reach the period-to-date. A cube whose period attributes disagree with the dates (irregular or mislabelled fiscal periods) gives other numbers - use --time-shift positional there.
 - The ISINSCOPE gate needs one member of the level: a slicer with two months or two years returns BLANK, as there is no single current member.
+- DATEADD and DATESYTD move dates, MDX moves the member of [Calendar]. With an attribute beside it on rows or in a slicer ([Fiscal Year], [Fiscal Quarter], [Fiscal Semester], [Day of Week], [Day Name], [Day of Month] and 9 more) the measure takes the period without that attribute and applies the attribute to the shifted period, as MDX does (Mondays of the month a year back, not the dates of this year's Mondays). A member of [Calendar Week] on rows without a level of the hierarchy beside it gives blank; MDX derives the period above it and shows a value. A filter on a column added to 'Date' after the conversion (a calculated column in a slicer) does not reach the shifted period: name it in the measure.
 
 Sources: <https://learn.microsoft.com/sql/mdx/periodstodate-mdx>
 
@@ -2704,8 +3578,60 @@ VAR AtMonthName =
     (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name])))
 VAR AtDate =
     (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))
+VAR CurrentIsCalendarQuarter =
+    (AtCalendarQuarter && CALCULATE(HASONEVALUE('Date'[Calendar Quarter Key]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR CurrentIsMonthName =
+    (AtMonthName && CALCULATE(HASONEVALUE('Date'[Month Name Key]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR KeptFiscalYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Year Key]), ALLEXCEPT('Date', 'Date'[Fiscal Year], 'Date'[Fiscal Year Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Year Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Year Key] IN Kept))
+VAR KeptFiscalQuarter =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Quarter Key]), ALLEXCEPT('Date', 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Quarter Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Quarter Key] IN Kept))
+VAR KeptFiscalSemester =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Semester Key]), ALLEXCEPT('Date', 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Semester Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Semester Key] IN Kept))
+VAR KeptDayOfWeek =
+    CALCULATETABLE(VALUES('Date'[Day of Week]), ALLEXCEPT('Date', 'Date'[Day of Week]))
+VAR KeptDayName =
+    CALCULATETABLE(VALUES('Date'[Day Name Key]), ALLEXCEPT('Date', 'Date'[Day Name], 'Date'[Day Name Key]))
+VAR KeptDayOfMonth =
+    CALCULATETABLE(VALUES('Date'[Day of Month]), ALLEXCEPT('Date', 'Date'[Day of Month]))
+VAR KeptDayOfYear =
+    CALCULATETABLE(VALUES('Date'[Day of Year]), ALLEXCEPT('Date', 'Date'[Day of Year]))
+VAR KeptFiscalSemesterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Semester of Year]), ALLEXCEPT('Date', 'Date'[Fiscal Semester of Year]))
+        RETURN FILTER(ALL('Date'[Fiscal Semester of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Semester of Year] IN Kept))
+VAR KeptCalendarSemesterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Semester of Year]), ALLEXCEPT('Date', 'Date'[Calendar Semester of Year]))
+        RETURN FILTER(ALL('Date'[Calendar Semester of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Calendar Semester of Year] IN Kept))
+VAR KeptFiscalQuarterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Quarter of Year]), ALLEXCEPT('Date', 'Date'[Fiscal Quarter of Year]))
+        RETURN FILTER(ALL('Date'[Fiscal Quarter of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Quarter of Year] IN Kept))
+VAR KeptCalendarQuarterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Quarter of Year]), ALLEXCEPT('Date', 'Date'[Calendar Quarter of Year]))
+        RETURN FILTER(ALL('Date'[Calendar Quarter of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Calendar Quarter of Year] IN Kept))
+VAR KeptMonthOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Month of Year Key]), ALLEXCEPT('Date', 'Date'[Month of Year], 'Date'[Month of Year Key]))
+        RETURN FILTER(ALL('Date'[Month of Year Key]), CurrentIsMonthName || 'Date'[Month of Year Key] IN Kept))
+VAR KeptFiscalWeek =
+    CALCULATETABLE(VALUES('Date'[Fiscal Week Key]), ALLEXCEPT('Date', 'Date'[Fiscal Week], 'Date'[Fiscal Week Key]))
+VAR KeptCalendarWeekOfYear =
+    CALCULATETABLE(VALUES('Date'[Calendar Week of Year Key]), ALLEXCEPT('Date', 'Date'[Calendar Week of Year], 'Date'[Calendar Week of Year Key], 'Date'[Calendar Week], 'Date'[Calendar Week Key]))
+VAR KeptFiscalWeekOfYear =
+    CALCULATETABLE(VALUES('Date'[Fiscal Week of Year Key]), ALLEXCEPT('Date', 'Date'[Fiscal Week of Year], 'Date'[Fiscal Week of Year Key]))
+VAR CurrentIsDate =
+    (AtDate && CALCULATE(HASONEVALUE('Date'[DateKey]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR FilteredBesideCalendar =
+    NOT CurrentIsDate && CALCULATE(COUNTROWS('Date'), REMOVEFILTERS('Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Year Sort], 'Date'[Calendar Year ValueColumn], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Semester Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Month Name ValueColumn], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Date ValueColumn]))
+        < CALCULATE(COUNTROWS('Date'), REMOVEFILTERS('Date'))
+VAR MovedPeriod =
+    CALCULATETABLE(DATESYTD('Date'[Date ValueColumn]),
+        ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn]))
 RETURN
-    IF(((ISINSCOPE('Date'[Calendar Year]) || ((ISFILTERED('Date'[Calendar Year]) || ISFILTERED('Date'[Calendar Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Year])) && HASONEVALUE('Date'[Calendar Year]))) || (ISINSCOPE('Date'[Calendar Semester]) || ((ISFILTERED('Date'[Calendar Semester]) || ISFILTERED('Date'[Calendar Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Semester])) && HASONEVALUE('Date'[Calendar Semester]))) || (ISINSCOPE('Date'[Calendar Quarter]) || ((ISFILTERED('Date'[Calendar Quarter]) || ISFILTERED('Date'[Calendar Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Quarter])) && HASONEVALUE('Date'[Calendar Quarter]))) || (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name]))) || (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))), CALCULATE([Internet Sales Amount], DATESYTD('Date'[Date ValueColumn])))
+    IF((AtCalendarYear || AtCalendarSemester || AtCalendarQuarter || AtMonthName || AtDate), IF(FilteredBesideCalendar,
+        CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'), MovedPeriod, KeptFiscalYear, KeptFiscalQuarter, KeptFiscalSemester, KeptDayOfWeek, KeptDayName, KeptDayOfMonth, KeptDayOfYear, KeptFiscalSemesterOfYear, KeptCalendarSemesterOfYear, KeptFiscalQuarterOfYear, KeptCalendarQuarterOfYear, KeptMonthOfYear, KeptFiscalWeek, KeptCalendarWeekOfYear, KeptFiscalWeekOfYear),
+        CALCULATE([Internet Sales Amount], DATESYTD('Date'[Date ValueColumn]))))
 ```
 
 Why: PeriodsToDate has the gate from its own level down.
@@ -2714,8 +3640,9 @@ Semantic difference: Measured on Packt Sales for YTD; QTD, MTD and PeriodsToDate
 
 Mapper notes:
 
-- Period-to-date over the marked date column: DATESYTD/QTD/MTD end at the last date in the filter context, MDX ends at the current member. Equal for complete periods. A filter on the marked date table also removes other filters on that table (e.g. Day Name), where MDX keeps unrelated attributes. Above the period level (e.g. the grand total) MDX returns empty; a measure reproduces it with the ISINSCOPE gate, elsewhere DATESYTD gives the period-to-date of the last period in context. Periods follow the calendar of the date column (and --fiscal-year-end); a cube whose period attributes disagree with the dates (irregular or mislabelled fiscal periods) gives other numbers - use --time-shift positional there.
+- Period-to-date over the marked date column: DATESYTD/QTD/MTD end at the last date in the filter context, MDX ends at the current member. Equal for complete periods. Above the period level (e.g. the grand total) MDX returns empty; a measure reproduces it with the ISINSCOPE gate, elsewhere DATESYTD gives the period-to-date of the last period in context. Periods follow the calendar of the date column (and --fiscal-year-end). A filter on a column added to the date table after the conversion does not reach the period-to-date. A cube whose period attributes disagree with the dates (irregular or mislabelled fiscal periods) gives other numbers - use --time-shift positional there.
 - The ISINSCOPE gate needs one member of the level: a slicer with two months or two years returns BLANK, as there is no single current member.
+- DATEADD and DATESYTD move dates, MDX moves the member of [Calendar]. With an attribute beside it on rows or in a slicer ([Fiscal Year], [Fiscal Quarter], [Fiscal Semester], [Day of Week], [Day Name], [Day of Month] and 9 more) the measure takes the period without that attribute and applies the attribute to the shifted period, as MDX does (Mondays of the month a year back, not the dates of this year's Mondays). A member of [Calendar Week] on rows without a level of the hierarchy beside it gives blank; MDX derives the period above it and shows a value. A filter on a column added to 'Date' after the conversion (a calculated column in a slicer) does not reach the shifted period: name it in the measure.
 
 Sources: <https://learn.microsoft.com/sql/mdx/periodstodate-mdx>
 
@@ -2740,8 +3667,60 @@ VAR AtMonthName =
     (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name])))
 VAR AtDate =
     (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))
+VAR CurrentIsCalendarQuarter =
+    (AtCalendarQuarter && CALCULATE(HASONEVALUE('Date'[Calendar Quarter Key]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR CurrentIsMonthName =
+    (AtMonthName && CALCULATE(HASONEVALUE('Date'[Month Name Key]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR KeptFiscalYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Year Key]), ALLEXCEPT('Date', 'Date'[Fiscal Year], 'Date'[Fiscal Year Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Year Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Year Key] IN Kept))
+VAR KeptFiscalQuarter =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Quarter Key]), ALLEXCEPT('Date', 'Date'[Fiscal Quarter], 'Date'[Fiscal Quarter Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Quarter Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Quarter Key] IN Kept))
+VAR KeptFiscalSemester =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Semester Key]), ALLEXCEPT('Date', 'Date'[Fiscal Semester], 'Date'[Fiscal Semester Key]))
+        RETURN FILTER(ALL('Date'[Fiscal Semester Key]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Semester Key] IN Kept))
+VAR KeptDayOfWeek =
+    CALCULATETABLE(VALUES('Date'[Day of Week]), ALLEXCEPT('Date', 'Date'[Day of Week]))
+VAR KeptDayName =
+    CALCULATETABLE(VALUES('Date'[Day Name Key]), ALLEXCEPT('Date', 'Date'[Day Name], 'Date'[Day Name Key]))
+VAR KeptDayOfMonth =
+    CALCULATETABLE(VALUES('Date'[Day of Month]), ALLEXCEPT('Date', 'Date'[Day of Month]))
+VAR KeptDayOfYear =
+    CALCULATETABLE(VALUES('Date'[Day of Year]), ALLEXCEPT('Date', 'Date'[Day of Year]))
+VAR KeptFiscalSemesterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Semester of Year]), ALLEXCEPT('Date', 'Date'[Fiscal Semester of Year]))
+        RETURN FILTER(ALL('Date'[Fiscal Semester of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Semester of Year] IN Kept))
+VAR KeptCalendarSemesterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Semester of Year]), ALLEXCEPT('Date', 'Date'[Calendar Semester of Year]))
+        RETURN FILTER(ALL('Date'[Calendar Semester of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Calendar Semester of Year] IN Kept))
+VAR KeptFiscalQuarterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Fiscal Quarter of Year]), ALLEXCEPT('Date', 'Date'[Fiscal Quarter of Year]))
+        RETURN FILTER(ALL('Date'[Fiscal Quarter of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Fiscal Quarter of Year] IN Kept))
+VAR KeptCalendarQuarterOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Calendar Quarter of Year]), ALLEXCEPT('Date', 'Date'[Calendar Quarter of Year]))
+        RETURN FILTER(ALL('Date'[Calendar Quarter of Year]), CurrentIsCalendarQuarter || CurrentIsMonthName || 'Date'[Calendar Quarter of Year] IN Kept))
+VAR KeptMonthOfYear =
+    (VAR Kept = CALCULATETABLE(VALUES('Date'[Month of Year Key]), ALLEXCEPT('Date', 'Date'[Month of Year], 'Date'[Month of Year Key]))
+        RETURN FILTER(ALL('Date'[Month of Year Key]), CurrentIsMonthName || 'Date'[Month of Year Key] IN Kept))
+VAR KeptFiscalWeek =
+    CALCULATETABLE(VALUES('Date'[Fiscal Week Key]), ALLEXCEPT('Date', 'Date'[Fiscal Week], 'Date'[Fiscal Week Key]))
+VAR KeptCalendarWeekOfYear =
+    CALCULATETABLE(VALUES('Date'[Calendar Week of Year Key]), ALLEXCEPT('Date', 'Date'[Calendar Week of Year], 'Date'[Calendar Week of Year Key], 'Date'[Calendar Week], 'Date'[Calendar Week Key]))
+VAR KeptFiscalWeekOfYear =
+    CALCULATETABLE(VALUES('Date'[Fiscal Week of Year Key]), ALLEXCEPT('Date', 'Date'[Fiscal Week of Year], 'Date'[Fiscal Week of Year Key]))
+VAR CurrentIsDate =
+    (AtDate && CALCULATE(HASONEVALUE('Date'[DateKey]), ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn])))
+VAR FilteredBesideCalendar =
+    NOT CurrentIsDate && CALCULATE(COUNTROWS('Date'), REMOVEFILTERS('Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Year Sort], 'Date'[Calendar Year ValueColumn], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Semester Sort], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Calendar Quarter Sort], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Month Name Sort], 'Date'[Month Name ValueColumn], 'Date'[Date], 'Date'[DateKey], 'Date'[Date Sort], 'Date'[Date ValueColumn]))
+        < CALCULATE(COUNTROWS('Date'), REMOVEFILTERS('Date'))
+VAR MovedPeriod =
+    CALCULATETABLE(DATESYTD('Date'[Date ValueColumn]),
+        ALLEXCEPT('Date', 'Date'[Calendar Year], 'Date'[Calendar Year Key], 'Date'[Calendar Semester], 'Date'[Calendar Semester Key], 'Date'[Calendar Quarter], 'Date'[Calendar Quarter Key], 'Date'[Month Name], 'Date'[Month Name Key], 'Date'[Date], 'Date'[DateKey], 'Date'[Date ValueColumn]))
 RETURN
-    IF(((ISINSCOPE('Date'[Calendar Year]) || ((ISFILTERED('Date'[Calendar Year]) || ISFILTERED('Date'[Calendar Year Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Year])) && HASONEVALUE('Date'[Calendar Year]))) || (ISINSCOPE('Date'[Calendar Semester]) || ((ISFILTERED('Date'[Calendar Semester]) || ISFILTERED('Date'[Calendar Semester Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Semester])) && HASONEVALUE('Date'[Calendar Semester]))) || (ISINSCOPE('Date'[Calendar Quarter]) || ((ISFILTERED('Date'[Calendar Quarter]) || ISFILTERED('Date'[Calendar Quarter Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Calendar Quarter])) && HASONEVALUE('Date'[Calendar Quarter]))) || (ISINSCOPE('Date'[Month Name]) || ((ISFILTERED('Date'[Month Name]) || ISFILTERED('Date'[Month Name Key]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Month Name])) && HASONEVALUE('Date'[Month Name]))) || (ISINSCOPE('Date'[Date]) || ((ISFILTERED('Date'[Date]) || ISFILTERED('Date'[DateKey]) || ISFILTERED('Date'[Date ValueColumn]) && ISCROSSFILTERED('Date'[Date])) && HASONEVALUE('Date'[Date])))), CALCULATE([Internet Sales Amount], DATESYTD('Date'[Date ValueColumn])))
+    IF((AtCalendarYear || AtCalendarSemester || AtCalendarQuarter || AtMonthName || AtDate), IF(FilteredBesideCalendar,
+        CALCULATE([Internet Sales Amount], REMOVEFILTERS('Date'), MovedPeriod, KeptFiscalYear, KeptFiscalQuarter, KeptFiscalSemester, KeptDayOfWeek, KeptDayName, KeptDayOfMonth, KeptDayOfYear, KeptFiscalSemesterOfYear, KeptCalendarSemesterOfYear, KeptFiscalQuarterOfYear, KeptCalendarQuarterOfYear, KeptMonthOfYear, KeptFiscalWeek, KeptCalendarWeekOfYear, KeptFiscalWeekOfYear),
+        CALCULATE([Internet Sales Amount], DATESYTD('Date'[Date ValueColumn]))))
 ```
 
 Why: PeriodsToDate without a member: same gate.
@@ -2750,7 +3729,8 @@ Semantic difference: Measured on Packt Sales for YTD; QTD, MTD and PeriodsToDate
 
 Mapper notes:
 
-- Period-to-date over the marked date column: DATESYTD/QTD/MTD end at the last date in the filter context, MDX ends at the current member. Equal for complete periods. A filter on the marked date table also removes other filters on that table (e.g. Day Name), where MDX keeps unrelated attributes. Above the period level (e.g. the grand total) MDX returns empty; a measure reproduces it with the ISINSCOPE gate, elsewhere DATESYTD gives the period-to-date of the last period in context. Periods follow the calendar of the date column (and --fiscal-year-end); a cube whose period attributes disagree with the dates (irregular or mislabelled fiscal periods) gives other numbers - use --time-shift positional there.
+- Period-to-date over the marked date column: DATESYTD/QTD/MTD end at the last date in the filter context, MDX ends at the current member. Equal for complete periods. Above the period level (e.g. the grand total) MDX returns empty; a measure reproduces it with the ISINSCOPE gate, elsewhere DATESYTD gives the period-to-date of the last period in context. Periods follow the calendar of the date column (and --fiscal-year-end). A filter on a column added to the date table after the conversion does not reach the period-to-date. A cube whose period attributes disagree with the dates (irregular or mislabelled fiscal periods) gives other numbers - use --time-shift positional there.
 - The ISINSCOPE gate needs one member of the level: a slicer with two months or two years returns BLANK, as there is no single current member.
+- DATEADD and DATESYTD move dates, MDX moves the member of [Calendar]. With an attribute beside it on rows or in a slicer ([Fiscal Year], [Fiscal Quarter], [Fiscal Semester], [Day of Week], [Day Name], [Day of Month] and 9 more) the measure takes the period without that attribute and applies the attribute to the shifted period, as MDX does (Mondays of the month a year back, not the dates of this year's Mondays). A member of [Calendar Week] on rows without a level of the hierarchy beside it gives blank; MDX derives the period above it and shows a value. A filter on a column added to 'Date' after the conversion (a calculated column in a slicer) does not reach the shifted period: name it in the measure.
 
 Sources: <https://learn.microsoft.com/sql/mdx/periodstodate-mdx>

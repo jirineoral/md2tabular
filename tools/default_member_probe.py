@@ -63,8 +63,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--keep", action="store_true", help="keep the test databases on the engine")
     a = ap.parse_args()
-    with open(os.path.join(ROOT, "data", "as-md", "port.txt"), encoding="utf-8-sig") as f:
-        server = "localhost:" + f.read().strip()
+    server = tom.port("as-md")
     with open(os.path.join(ROOT, "samples", "scope-demo", "script.mdx"), encoding="utf-8") as f:
         script = f.read()
     os.makedirs(OUT, exist_ok=True)

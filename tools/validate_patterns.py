@@ -131,16 +131,16 @@ def main():
     for m in ("Internet Ratio to Parent Product", "Reseller Ratio to Parent Product", "Ratio to Parent Product"):
         for depth in (1, 2, 3):
             run(f"{m} @ Product Categories level {depth}", lambda m=m, d=depth: compare_rows(
-                m, mdx_by_levels(a.md, a.md_db, "[Product].[Product Categories]", pc[:d], [f"[Measures].[{m}]"]),
-                dax_by_columns(a.tab, a.tab_db, pcols[:d], [f"[{m}]"]), d, [m]))
+                m, mdx_by_levels(a.md, a.md_db, "[Product].[Product Categories]", pc[:d], [f"[Measures].{tom.ref(m)}"]),
+                dax_by_columns(a.tab, a.tab_db, pcols[:d], [tom.ref(m)]), d, [m]))
 
     # CurrentMember from a slicer / WHERE member (design decision: slicers must count), by calendar year
     for m in ("Internet Ratio to Parent Product", "Ratio to Parent Product"):
         for cat_key, cat in ((1, "Bikes"), (3, "Clothing")):
             run(f"{m} with Category {cat} in WHERE / slicer", lambda m=m, k=cat_key, c=cat: compare_rows(
-                m, mdx_by_levels(a.md, a.md_db, "[Date].[Calendar]", ["Calendar Year"], [f"[Measures].[{m}]"],
+                m, mdx_by_levels(a.md, a.md_db, "[Date].[Calendar]", ["Calendar Year"], [f"[Measures].{tom.ref(m)}"],
                                  where=f"[Product].[Category].&[{k}]"),
-                dax_by_columns(a.tab, a.tab_db, ["'Date'[Calendar Year]"], [f"[{m}]"],
+                dax_by_columns(a.tab, a.tab_db, ["'Date'[Calendar Year]"], [tom.ref(m)],
                                filters=[f"TREATAS({{\"{c}\"}}, 'Product'[Category])"]), 1, [m]))
 
     fy = ["Fiscal Year", "Fiscal Semester", "Fiscal Quarter", "Month"]

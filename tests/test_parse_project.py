@@ -91,6 +91,15 @@ class CreateMember(unittest.TestCase):
         m = self.member("CREATE MEMBER CURRENTCUBE.Measures.[Gross Profit] AS [Measures].[A] - [Measures].[B];")
         self.assertEqual((m["name"], m["is_measure"]), ("Gross Profit", True))
 
+    def test_cube_name_instead_of_currentcube(self):
+        for head in ("[Retail Planning].[Measures].[Dbl]", "Retail.Measures.[Dbl]", "[a]]b].Measures.Dbl",
+                     "HIDDEN MEMBER [Retail Planning].[Measures].[Dbl]"):
+            m = self.member(f"CREATE {'' if 'MEMBER' in head else 'MEMBER '}{head} AS [Measures].[A] * 2;")
+            self.assertEqual((m["is_measure"], m["member_path"], m["name"]), (True, ["Measures", "Dbl"], "Dbl"))
+        for name in ("Measures", "Measures.X"):       # a measure of that name, not a cube
+            m = self.member(f"CREATE MEMBER [Measures].[{name}] AS 1;")
+            self.assertEqual(m["member_path"], ["Measures", name])
+
     def test_measure_name_without_brackets(self):
         m = self.member("CREATE MEMBER CurrentCube.Measures.SalesInCountry  AS 1, VISIBLE = 1;")
         self.assertEqual((m["name"], m["is_measure"]), ("SalesInCountry", True))

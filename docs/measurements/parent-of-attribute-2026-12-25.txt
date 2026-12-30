@@ -1,0 +1,70 @@
+Raw output behind .Parent of an attribute hierarchy (pa-*), the guard outside the calendar in hierarchy order (pa-pos-*)
+and a measure group at month grain whose date key is a date (grain_probe.py). Measured 2026-12-25, private engines.
+
+What MD does, [Quantity], month 2025-03 (value 2 196, grand total 40 716); the same on rows Month, Calendar months,
+Year x Month, Quarter x Month, and with the slicer [Year].&[2025]:
+  ([Quantity], [Date].[Month].CurrentMember.Parent)                         40 716, also read one year back
+  ([Quantity], [Date].[Month].[All])                                        40 716, also read one year back
+  on rows of the year or the quarter: .Parent is empty, .[All] is the value of the row
+  The All member drops the attribute, those below it and those ABOVE it, when the current member is at the attribute or
+  below it. Same for Store under Region and Product under Category.
+
+Open: ([Quantity], [Date].[Month].[All]) in the converted model keeps the year of a row Year x Month, and the shifted
+year (.Parent is fixed, .[All] is not). .Parent of [Quarter] is blank on rows of months (the DAX sees a current member
+only on its own level): pa-quarter, pa-year, pa-region. In hierarchy order a measure that itself names a calendar member
+or its parent does not see the shifted period: pa-pos-month, pa-pos-parent, pa-pos-year, with a note.
+
+Columns Quantity, Sales Amount, [Dbl], [Four]; [Four] reads [Dbl] one year back (pa-two, pa-pos-prev: PrevMember)
+Before (main c81e0f7)
+== pa-month: 118 rows, 72 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== pa-quarter: 118 rows, 76 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== pa-year: 118 rows, 56 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== pa-date: 118 rows, 0 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== pa-store: 118 rows, 8 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== pa-region: 118 rows, 6 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== pa-product: 118 rows, 0 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== pa-share: 118 rows, 72 differ; total MD [40716.0, 634110.0, 'inf', None] Tabular [40716.0, 634110.0, 'inf', None]
+== pa-two: 118 rows, 83 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== pa-pos-month: 118 rows, 72 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== pa-pos-parent: 118 rows, 53 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== pa-pos-constant: 118 rows, 41 differ; total MD [40716.0, 634110.0, 3.0, None] Tabular [40716.0, 634110.0, 3.0, None]
+== pa-pos-prev: 118 rows, 5 differ; total MD [40716.0, 634110.0, 3.0, None] Tabular [40716.0, 634110.0, 3.0, None]
+== pa-pos-year: 118 rows, 52 differ; total MD [40716.0, 634110.0, 27439.0, None] Tabular [40716.0, 634110.0, 27439.0, None]
+== pa-pos-step: 118 rows, 41 differ; total MD [7.0, 634110.0, None, None] Tabular [7.0, 634110.0, None, None]
+== pa-pos-created: 118 rows, 41 differ; total MD [40716.0, 634110.0, 5.0, None] Tabular [40716.0, 634110.0, 5.0, None]
+
+After
+== pa-month: 118 rows, 0 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== pa-quarter: 118 rows, 60 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== pa-year: 118 rows, 56 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== pa-date: 118 rows, 0 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== pa-store: 118 rows, 0 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== pa-region: 118 rows, 6 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== pa-product: 118 rows, 0 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== pa-share: 118 rows, 0 differ; total MD [40716.0, 634110.0, 'inf', None] Tabular [40716.0, 634110.0, 'inf', None]
+== pa-two: 118 rows, 0 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== pa-pos-month: 118 rows, 48 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== pa-pos-parent: 118 rows, 53 differ; total MD [40716.0, 634110.0, None, None] Tabular [40716.0, 634110.0, None, None]
+== pa-pos-constant: 118 rows, 0 differ; total MD [40716.0, 634110.0, 3.0, None] Tabular [40716.0, 634110.0, 3.0, None]
+== pa-pos-prev: 118 rows, 0 differ; total MD [40716.0, 634110.0, 3.0, None] Tabular [40716.0, 634110.0, 3.0, None]
+== pa-pos-year: 118 rows, 52 differ; total MD [40716.0, 634110.0, 27439.0, None] Tabular [40716.0, 634110.0, 27439.0, None]
+== pa-pos-step: 118 rows, 0 differ; total MD [7.0, 634110.0, None, None] Tabular [7.0, 634110.0, None, None]
+== pa-pos-created: 118 rows, 0 differ; total MD [40716.0, 634110.0, 5.0, None] Tabular [40716.0, 634110.0, 5.0, None]
+== pa-utility-constant: 708 rows, 0 differ
+== pa-utility-own: 708 rows, 0 differ
+No cell of the pa-* variants that agreed before differs after.
+
+grain_probe.py, final code: cells that differ of 790 rows (Plan at month grain, its previous year, previous member,
+year-to-date, parent, parent a year back; Quantity at day grain), before / after
+  key-named, key-only, roles (IgnoreUnrelatedDimensions=true)   2 367 / 729 each. Before, every shift showed the grand
+                 total 657 864. Left: the year-to-date on rows of days, MD adds the value of the month once per day
+                 (8 934 726 for a year of 292 932), with a note
+  weekday (the same, a weekday and a day of the month)             5 106 / 1 276. Left: the same 729 and .Parent of a
+                 hierarchy Quarter > Month on rows of days (547, blank in the DAX before and after)
+  key-blank (IgnoreUnrelatedDimensions=false)                   141 / 729. Before, every shift was blank on years,
+                 quarters and months; they agree now. The year-to-date on rows of days was blank like MD and shows the
+                 periods up to the month now, with a note
+
+Adventure Works EE, compare.py: pass 3 463, known-gap 241, unverified 35, grain 12, skipped 11, as on 2026-12-22.
+[Sales Amount Quota] (by quarter, IgnoreUnrelatedDimensions=false) one year back on rows of days: MD empty, before 1 005
+values, after none. Rows of months differ before and after: the allocation in the script is not converted.

@@ -1,0 +1,129 @@
+Raw output behind docs/utility-dimension-scope.md, sections 'A region with one store' and 'A sum over members of such a
+measure', measured 2026-12-23 (grand total and number of rows that differ). Quantity, Sales Amount and [Dbl] of cs-*.
+The refused variants show the stored measure (ue-*) or nothing ([Dbl] of cs-*).
+
+## tools/freeze_probe.py, converter at 95e8d2e
+== cs-ytd: 50 rows, 28 differ; total MD [7.0, 634110.0, None] Tabular [7.0, 634110.0, None]
+== cs-ytd-sum: 50 rows, 28 differ; total MD [7.0, 634110.0, None] Tabular [7.0, 634110.0, None]
+== cs-ytd-stores: 50 rows, 28 differ; total MD [42.0, 634110.0, None] Tabular [42.0, 634110.0, None]
+== cs-ytd-months: 50 rows, 0 differ; total MD [168.0, 634110.0, None] Tabular [168.0, 634110.0, None]
+== cs-ytd-ratio: 50 rows, 28 differ; total MD [1.6666666666666672, 634110.0, None] Tabular [1.666666666666662, 634110.0, None]
+== cs-ytd-double: 50 rows, 0 differ; total MD [1268220.0, 634110.0, None] Tabular [1268220.0, 634110.0, None]
+== cs-ytd-version: 50 rows, 28 differ; total MD [7.0, 634110.0, None] Tabular [7.0, 634110.0, None]
+== cs-ytd-tuple: 50 rows, 34 differ; total MD [7.0, 634110.0, None] Tabular [7.0, 634110.0, None]
+== cs-ytd-max: 50 rows, 28 differ; total MD [40716.0, 634110.0, None] Tabular [40716.0, 634110.0, None]
+== cs-ytd-through: 50 rows, 34 differ; total MD [7.0, 634110.0, None] Tabular [7.0, 634110.0, None]
+== cs-ytd-step: 50 rows, 44 differ; total MD [7.0, 634110.0, None] Tabular [7.0, 634110.0, 7.0]
+== cs-sum-set: 50 rows, 50 differ; total MD [7.0, 634110.0, 14.0] Tabular [7.0, 634110.0, 7.0]
+== cs-sum-members: 50 rows, 50 differ; total MD [7.0, 634110.0, 42.0] Tabular [7.0, 634110.0, 7.0]
+== ue-regions-only: 18 rows, 1 differ; total MD [634110.0, 634110.0] Tabular [634110.0, 634110.0]
+== ue-regions-seven: 18 rows, 1 differ; total MD [21.0, 634110.0] Tabular [21.0, 634110.0]
+== ue-region-zero: 18 rows, 1 differ; total MD [36971.0, 634110.0] Tabular [36971.0, 634110.0]
+== ue-regions-product: 18 rows, 1 differ; total MD [583899.0, 634110.0] Tabular [583899.0, 634110.0]
+== cs-ytd-quarters: 50 rows, 8 differ; total MD [56.0, 634110.0, None] Tabular [56.0, 634110.0, None]
+== cs-ytd-store-ratio: 50 rows, 28 differ; total MD [9.999999999999996, 634110.0, None] Tabular [9.999999999999996, 634110.0, None]
+== cs-sum-ratio: 50 rows, 42 differ; total MD [29.999999999999993, 634110.0, 60.000000000000014] Tabular [30.000000000000004, 634110.0, 30.000000000000007]
+== cs-sum-versions: 50 rows, 50 differ; total MD [7.0, 634110.0, 14.0] Tabular [7.0, 634110.0, 7.0]
+== cs-sum-version-part: 50 rows, 42 differ; total MD [634110.0, 634110.0, 652452.0] Tabular [634110.0, 634110.0, 59058.0]
+
+## with the change (first version: levels below the first one, ratios at a level and versions not checked yet)
+== cs-ytd: 50 rows, 0 differ; total MD [7.0, 634110.0, None] Tabular [7.0, 634110.0, None]
+== ue-regions-only: 18 rows, 0 differ; total MD [634110.0, 634110.0] Tabular [634110.0, 634110.0]
+== cs-ytd-sum: 50 rows, 0 differ; total MD [7.0, 634110.0, None] Tabular [7.0, 634110.0, None]
+== cs-ytd-stores: 50 rows, 0 differ; total MD [42.0, 634110.0, None] Tabular [42.0, 634110.0, None]
+== cs-ytd-months: 50 rows, 0 differ; total MD [168.0, 634110.0, None] Tabular [168.0, 634110.0, None]
+== cs-ytd-ratio: 50 rows, 0 differ; total MD [1.6666666666666672, 634110.0, None] Tabular [1.666666666666662, 634110.0, None]
+== cs-ytd-double: 50 rows, 0 differ; total MD [1268220.0, 634110.0, None] Tabular [1268220.0, 634110.0, None]
+== cs-ytd-version: 50 rows, 0 differ; total MD [7.0, 634110.0, None] Tabular [7.0, 634110.0, None]
+== cs-ytd-max: 50 rows, 34 differ; total MD [40716.0, 634110.0, None] Tabular [40716.0, 634110.0, None]
+== cs-ytd-through: 50 rows, 0 differ; total MD [7.0, 634110.0, None] Tabular [7.0, 634110.0, None]
+== cs-ytd-step: 50 rows, 0 differ; total MD [7.0, 634110.0, None] Tabular [7.0, 634110.0, None]
+== cs-sum-set: 50 rows, 50 differ; total MD [7.0, 634110.0, 14.0] Tabular [7.0, 634110.0, None]
+== cs-sum-members: 50 rows, 50 differ; total MD [7.0, 634110.0, 42.0] Tabular [7.0, 634110.0, None]
+== cs-ytd-tuple: 50 rows, 0 differ; total MD [7.0, 634110.0, None] Tabular [7.0, 634110.0, None]
+== ue-reader: 18 rows, 18 differ; total MD [7.0, 26.0] Tabular [7.0, 634110.0]
+== ue-reader-twice: 18 rows, 18 differ; total MD [None, 634110.0] Tabular [40716.0, 634110.0]
+== ue-all-coord: 18 rows, 18 differ; total MD [1043477.0, 634110.0] Tabular [40716.0, 634110.0]
+== ue-store2-coord: 18 rows, 18 differ; total MD [344828.0, 634110.0] Tabular [40716.0, 634110.0]
+== ue-version-coord: 18 rows, 0 differ; total MD [795958.5499999998, 634110.0] Tabular [795958.5500000007, 634110.0]
+== ue-version: 18 rows, 18 differ; total MD [26.0, 634110.0] Tabular [40716.0, 634110.0]
+== ue-version-all: 18 rows, 18 differ; total MD [26.0, 634110.0] Tabular [40716.0, 634110.0]
+== ue-version-other: 18 rows, 0 differ; total MD [33486.0, 634110.0] Tabular [33486.0, 634110.0]
+== ue-chain: 18 rows, 18 differ; total MD [262159.5, 634110.0] Tabular [40716.0, 634110.0]
+== ue-max: 18 rows, 18 differ; total MD [53.239999999999995, 634110.0] Tabular [40716.0, 634110.0]
+== ue-zero: 18 rows, 0 differ; total MD [5.0, 634110.0] Tabular [5.0, 634110.0]
+== ue-zero-null: 18 rows, 18 differ; total MD [0.0, 634110.0] Tabular [40716.0, 634110.0]
+== ue-zero-two: 18 rows, 0 differ; total MD [8.0, 634110.0] Tabular [8.0, 634110.0]
+== ue-regions: 18 rows, 13 differ; total MD [7418.0, 634110.0] Tabular [40716.0, 634110.0]
+== ue-region-one: 18 rows, 11 differ; total MD [33486.0, 634110.0] Tabular [40716.0, 634110.0]
+== ue-stores: 18 rows, 0 differ; total MD [40.0, 634110.0] Tabular [40.0, 634110.0]
+== ue-stores-region: 18 rows, 0 differ; total MD [33.0, 634110.0] Tabular [33.0, 634110.0]
+== ue-stores-product: 18 rows, 18 differ; total MD [131.0, 634110.0] Tabular [40716.0, 634110.0]
+== ue-regions-seven: 18 rows, 0 differ; total MD [21.0, 634110.0] Tabular [21.0, 634110.0]
+== ue-region-zero: 18 rows, 0 differ; total MD [36971.0, 634110.0] Tabular [36971.0, 634110.0]
+== ue-regions-linear: 18 rows, 13 differ; total MD [416766.0, 634110.0] Tabular [40716.0, 634110.0]
+== ue-region-two: 18 rows, 12 differ; total MD [702936.0, 634110.0] Tabular [40716.0, 634110.0]
+== ue-regions-null: 18 rows, 13 differ; total MD [7404.0, 634110.0] Tabular [40716.0, 634110.0]
+== ue-regions-read: 18 rows, 18 differ; total MD [634110.0, 634110.0, 416766.0] Tabular [634110.0, 634110.0, 380466.00000000105]
+== ue-years-month: 18 rows, 18 differ; total MD [231503.0, 634110.0] Tabular [40716.0, 634110.0]
+== ue-regions-product: 18 rows, 0 differ; total MD [583899.0, 634110.0] Tabular [583899.0, 634110.0]
+== ue-years-store: 18 rows, 0 differ; total MD [524308.0, 634110.0] Tabular [524308.0, 634110.0]
+== ue-store-store: 18 rows, 0 differ; total MD [26090.0, 634110.0] Tabular [26090.0, 634110.0]
+== ue-store-product: 18 rows, 18 differ; total MD [28544.0, 634110.0] Tabular [40716.0, 634110.0]
+== us-item-grain: 156 rows, 0 differ; total MD [7.0, 634110.0] Tabular [7.0, 634110.0]
+== us-item-store-only: 156 rows, 0 differ; total MD [40716.0, 634110.0] Tabular [40716.0, 634110.0]
+== us-item-then-store: 156 rows, 0 differ; total MD [40716.0, 634110.0] Tabular [40716.0, 634110.0]
+== us-ytd: 156 rows, 0 differ; total MD [7.0, 634110.0] Tabular [7.0, 634110.0]
+== us-ytd-other: 156 rows, 0 differ; total MD [7.0, 634110.0] Tabular [7.0, 634110.0]
+== us-calc-grain: 156 rows, 0 differ; total MD [7.0, 634110.0, 14.0] Tabular [7.0, 634110.0, 14.0]
+== us-null-store: 156 rows, 0 differ; total MD [36964.0, 634110.0] Tabular [36964.0, 634110.0]
+== us-seven-then-level: 156 rows, 0 differ; total MD [30.0, 634110.0] Tabular [30.0, 634110.0]
+== us-part-covered: 156 rows, 0 differ; total MD [33486.0, 634110.0] Tabular [33486.0, 634110.0]
+== us-calc-every: 156 rows, 0 differ; total MD [7.0, 634110.0, 14.0] Tabular [7.0, 634110.0, 14.0]
+
+## tools/utility_recheck.py calendar
+us-ytd [Quantity] per Year: 2 cells, 0 differ
+us-ytd [Quantity] per Quarter: 8 cells, 0 differ
+us-ytd [Quantity] per Month: 24 cells, 0 differ
+us-ytd [Quantity] per Date: 731 cells, 0 differ
+cs-ytd [Dbl] per Year: 2 cells, 0 differ
+cs-ytd [Dbl] per Quarter: 8 cells, 0 differ
+cs-ytd [Dbl] per Month: 24 cells, 0 differ
+cs-ytd [Dbl] per Date: 731 cells, 0 differ
+cs-ytd-months [Dbl] per Year: 2 cells, 0 differ
+cs-ytd-months [Dbl] per Quarter: 8 cells, 0 differ
+cs-ytd-months [Dbl] per Month: 24 cells, 0 differ
+cs-ytd-months [Dbl] per Date: 731 cells, 0 differ
+cs-ytd-quarters [Dbl] per Year: 2 cells, 0 differ
+cs-ytd-quarters [Dbl] per Quarter: 8 cells, 0 differ
+cs-ytd-quarters [Dbl] per Month: 24 cells, 0 differ
+cs-ytd-quarters [Dbl] per Date: 731 cells, 0 differ
+cs-ytd-store-ratio [Dbl] per Year: 2 cells, 0 differ
+cs-ytd-store-ratio [Dbl] per Quarter: 8 cells, 0 differ
+cs-ytd-store-ratio [Dbl] per Month: 24 cells, 0 differ
+cs-ytd-store-ratio [Dbl] per Date: 731 cells, 0 differ
+
+## tools/freeze_probe.py, final version
+== cs-ytd: 50 rows, 0 differ; total MD [7.0, 634110.0, None] Tabular [7.0, 634110.0, None]
+== cs-ytd-months: 50 rows, 0 differ; total MD [168.0, 634110.0, None] Tabular [168.0, 634110.0, None]
+== cs-ytd-quarters: 50 rows, 0 differ; total MD [56.0, 634110.0, None] Tabular [56.0, 634110.0, None]
+== cs-ytd-store-ratio: 50 rows, 0 differ; total MD [9.999999999999996, 634110.0, None] Tabular [9.999999999999996, 634110.0, None]
+== cs-sum-ratio: 50 rows, 42 differ; total MD [29.999999999999993, 634110.0, 60.000000000000014] Tabular [30.000000000000004, 634110.0, None]
+== cs-sum-versions: 50 rows, 50 differ; total MD [7.0, 634110.0, 14.0] Tabular [7.0, 634110.0, None]
+== cs-sum-version-part: 50 rows, 50 differ; total MD [634110.0, 634110.0, 652452.0] Tabular [634110.0, 634110.0, None]
+== cs-ytd-stores: 50 rows, 0 differ; total MD [42.0, 634110.0, None] Tabular [42.0, 634110.0, None]
+== cs-ytd-ratio: 50 rows, 0 differ; total MD [1.6666666666666672, 634110.0, None] Tabular [1.666666666666662, 634110.0, None]
+== cs-ytd-step: 50 rows, 0 differ; total MD [7.0, 634110.0, None] Tabular [7.0, 634110.0, None]
+== cs-ytd-max: 50 rows, 34 differ; total MD [40716.0, 634110.0, None] Tabular [40716.0, 634110.0, None]
+== ue-regions-only: 18 rows, 0 differ; total MD [634110.0, 634110.0] Tabular [634110.0, 634110.0]
+== ue-regions-seven: 18 rows, 0 differ; total MD [21.0, 634110.0] Tabular [21.0, 634110.0]
+== ue-region-zero: 18 rows, 0 differ; total MD [36971.0, 634110.0] Tabular [36971.0, 634110.0]
+== ue-regions-product: 18 rows, 0 differ; total MD [583899.0, 634110.0] Tabular [583899.0, 634110.0]
+== ue-stores-region: 18 rows, 0 differ; total MD [33.0, 634110.0] Tabular [33.0, 634110.0]
+
+## Quantity per region of ue-regions-only, version Actual, stores Unassigned and 1 selected
+MD subselect: Unassigned 63472, North 109807; Tabular before and after: Unassigned 63472, North 7235
+store Unassigned alone selected: before 63472, after 3752 (MD, cell of the store: 3752)
+
+## scope-demo, MD against the converted model, version x view (Current, Prior Year) x year/quarter/month/date/store/region
+[Sales YTD]: 16 cells differ before, 0 after; Sales Amount, Quantity, Cost Amount, Unit Cost: 0 and 0

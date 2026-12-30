@@ -1,0 +1,114 @@
+A time shift or a period-to-date with attributes of the date dimension beside the hierarchy on rows, 2026-12-30
+(private engines with an empty data folder; Adventure Works Enterprise; tools/parent_child_probe.py level-date-*, tools/shift_probe.py)
+The difference was found in docs/measurements/level-assignment-2026-12-28.txt, section 1.
+
+1. Cause
+([Reseller Sales Amount], ParallelPeriod([Calendar Year], 1, CurrentMember)) on the row "April 2013, Monday": MD moves the
+member of the hierarchy (April 2012) and leaves the day name, so it reads the Mondays of April 2012. DATEADD takes the dates in
+context, the Mondays of April 2013, and moves those: Sundays of 2012. DATESYTD returns every day of the period and the filter on
+the date column removes the day name. The finding said the shift "drops" the filter; for DATEADD it moves it.
+
+What MD does, attribute by attribute (every one of the 13 attributes beside the calendar, alone and beside each level):
+  own attribute (day name, day of week / month / year, a fiscal week)         stays
+  above the current level (month of the year above a month, not above a year) goes with the member
+  below a level and outside the hierarchy (calendar week under a year)        goes; what it had set stays (week 5 of the year)
+  a date on rows                                                              decides them all, nothing stays
+  an attribute the tuple names itself (Monday, all day names)                 is what the tuple says
+
+2. Fix
+When anything beside the hierarchy is filtered, the period is taken by the filters of the hierarchy alone and every attribute that
+stays is a filter of its own beside it. Without such a filter the measure takes the same expression as before. The measure tests
+that once (FilteredBesideCalendar). Same for ParallelPeriod, PrevMember / Lag, YTD / QTD / MTD, YTD(ParallelPeriod), goals that
+ask for themselves a year back, calculation items and period-to-date member by member. --time-shift positional is unchanged.
+
+3. Rows that differ, before (main 62e3bc6) -> after
+parent_child_probe.py, 3 863 rows each:
+  level-date-read-plain           95 -> 0      ParallelPeriod, no assignment
+  level-date-ytd-plain           632 -> 0      YTD, no assignment
+  level-date-month-read          117 -> 0      ParallelPeriod over an assigned measure
+  level-date-month-ytd           683 -> 0      YTD over an assigned measure
+  level-date-month-constant-ytd  112 -> 0      the same, months assigned a constant (visited one by one)
+  level-date-month-day, level-date-day: 0 (after; no reading measure)
+
+shift_probe.py, Internet Sales, 127 groupings, 66 287 rows per measure:
+  year back                    7 278 ->   167      quarter back               5 309 ->    28
+  PrevMember                   9 063 ->   165      YTD                       15 150 ->   671
+  QTD                          7 295 ->     0      YTD of the year back      11 117 ->   167
+  year back, Monday            2 643 ->   161      year back, all day names   6 195 ->   167
+  difference to the year back  7 278 ->   167
+  fiscal year back             8 705 -> 2 252      fiscal PrevMember          9 488 ->   668
+With a calendar year, semester, quarter or month on rows and any attribute beside it: 0 for every measure along the Calendar.
+Dates on rows (alone or beside the day name) keep the rows of b) below: 1 for a year back, 14 for a quarter back.
+
+Read by another shift (YTD a year back, year back twice, PrevMember a year back): 28 groupings, 11 840 rows (every level beside
+day name, day of week and month of the year; calendar years beside every attribute but the day of the year; quarters beside the
+calendar attributes): YTD a year back 2 043 -> 1, year back twice 1 263 -> 0, PrevMember a year back 1 after (not measured
+before); the one row is February 29. The groupings of months beside weeks were stopped, too slow (section 6), not measured.
+
+What is left, all said in the report:
+  a) a calendar week on rows with no level of the Calendar (alone, or beside a fiscal level): MD derives the year of the week
+     and shows a value, the measure is blank. 157 to 165 rows per measure on Calendar Week alone (YTD 671 in all). As before.
+  b) February 29, and the 31st a quarter back where that month has 30 days: MD empty, DATEADD gives the day before (1 and 14
+     rows, on dates). As before; the note names the 31st now.
+  c) the Fiscal hierarchy: DimDate labels January to June 2011 as another fiscal year, dates and positions disagree. The
+     same rows differ without anything beside them. In 37 cells of that region the measure now shows a value where it was
+     blank like MD: the wrong fiscal period is now read for the right day name. --time-shift positional is the answer there.
+
+4. KPIs of the sample beside the day name (validate_kpi_trend.py --by "Date.Day Name", 12 KPIs), cells that differ
+  trend 1 802 -> 762, goal 2 818 -> 2 212; on the Calendar the trends stay at 0. The rest of the trends is the Fiscal hierarchy.
+  In the goals 1 638 + 350 cells are texts or a constant the converter leaves out by design, before and after
+  ("Not Budgeted", the goal of Growth in Customer Base on the Calendar).
+  Revenue and Internet Revenue goals (each): fiscal years 28 -> 13, semesters 45 -> 6, quarters 87 -> 6, months 255 -> 87.
+
+5. Regression
+  --current-member grouping, every level beside the day of the week: 0 rows differ for the year back, PrevMember, YTD and Monday; a
+  shift that reads another shift is blank there (411 rows), before too: that mode sees no level behind a filter.
+  compare.py Enterprise: 3 463 pass, 0 fail (241 known gaps, 35 unverified, 11 skipped, 12 grain), the same with main.
+  compare.py Standard:   3 326 pass, 0 fail, the same with main.
+  validate_patterns.py:  80 checks, 60 exact, 20 explained, 0 without an explanation, the same with main.
+  TMDL of 16 sample projects before and after, both --time-shift options (the 17th, Car Sales, was not found on the disk):
+    dateadd: 14 objects of Enterprise and 7 of Standard differ, all of them measures or KPI trends with DATEADD (Growth in
+    Customer Base, Revenue Goal, Internet Revenue Goal and the trends of the KPIs). The other 14 projects: no difference.
+    positional: no difference in any.
+
+6. Price
+  The expression of such a measure is longer: 2 981-5 646 characters before, 8 965-21 124 after (Growth in Customer Base, one
+  branch per level, is the longest). Time of one query of a year back, before -> after: year x subcategory 0.04 -> 0.05 s, month x
+  day name 1.65 -> 0.12 s.
+  A shift that reads another shift keeps its time with nothing beside the hierarchy (year x subcategory 0.16 -> 0.16 s) and is
+  slower with it, every attribute that stays is one more filter for the inner measure: month x day name 7.6 -> 11.7 s, quarters
+  of 2012 x calendar week 0.56 -> 2.7 s, months of 2012 x fiscal week 0.63 -> 8.2 s.
+  A distinct count is slower beside an attribute: a year back by month x day name 4.3 -> 8.1 s, quarter x calendar week 1.9 -> 33 s,
+  month x calendar week 2.2 -> 96 s. A sum and an average in the same groupings stay within 0.2 s.
+  Not used: one filter with all attributes that stay (measured, no faster), and the shifted dates alone as the filter
+  (another shift that reads the measure would take the Mondays for the whole period).
+
+7. After the independent review of the branch
+Commit 9aeded4 lost a filter on a column of the date table that is no attribute. CREATE SET [ZZ Weekend] AS {Sunday, Saturday}
+becomes the flag column 'Date'[ZZ Weekend]; with it in a slicer and months on rows a year back gave the whole April. The flag of a
+named set and the level column of a ragged hierarchy are now read as the attribute they follow. MD with the set in WHERE:
+shift_probe.py --slicer, year back, PrevMember, quarter back, YTD, QTD, YTD of the year back, difference, YTD read a year back; rows
+that differ, summed over the 8 measures, main -> now:
+  ZZ Weekend (day names),        441 rows each: 1 018 -> 0    year, semester, quarter, month, also beside the month of the year
+  ZZ Spring (months of the year), 270 rows each:  573 -> 0    the same levels, also beside the day name
+  ZZ Years (calendar years),      991 rows each: 7 374 -> 0   semester, quarter, month, also beside the day name
+  ZZ Weekend with 9aeded4, 190 rows: year back 61, YTD 80.
+A ragged level on a date table: only a unit test, no sample has one. A column added to the date table after the conversion is not
+known to the measure; the report says that its filter does not reach the period.
+
+The key of the date dimension is the date itself and the hierarchy ends above the days: the period of an outer shift filters the
+key, which looked like a day on rows, so an inner YTD dropped the day name. A single day is asked for now. Also no column twice in
+ALLEXCEPT there. Unit tests on a changed specification; not measured on the engines, no sample has such a dimension with attributes.
+
+Calculation items (created members of Promotion: year back, PrevMember, YTD) on Internet Sales Amount and Order Quantity, years,
+quarters, months and dates, and beside day name, month of the year, calendar week; Internet Sales Amount, main -> now:
+  year back 882 -> 1 (February 29), PrevMember 939 -> 0, 7 083 rows each; YTD 1 242 -> 0 of 3 430 rows. In MD the YTD item asks for
+  itself and is empty, so it is compared with the measure of the same formula. Without a level of the hierarchy an item with YTD
+  has a value and MD none, as before (note in the report). --slicer "ZZ Back" / "ZZ Prev" / "ZZ YTD".
+Measures that do not add up, the same groupings, year back and PrevMember, main -> now (7 083 rows each):
+  Customer Count (distinct count) 843 -> 1, 923 -> 0. End of Day Rate (last day with data) and Average Rate (average of the days)
+  for the euro, without weeks and dates, 1 720 rows each: 368 -> 0, 392 -> 0 and 369 -> 0, 419 -> 0.
+  Not measured: other aggregations (ByAccount, FirstChild, LastChild).
+Section 3 to 5 again with the final code: the five level-date-* variants 0 rows, compare.py Enterprise and validate_patterns.py
+the same numbers; the TMDL of the 16 sample projects is that of 9aeded4. The 127 groupings of section 3 were not repeated: the DAX of
+their measures is the same.

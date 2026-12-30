@@ -25,6 +25,46 @@ def extract_queries(tmdl_dir):
     return out
 
 
+def writeback_column(columns, source_column):
+    """The column of a writeback table that holds the writes of a measure. SSAS names it `<source column>_<n>`."""
+    hits = [c for c in columns if re.fullmatch(re.escape(source_column) + r"_\d+", c, re.I)]
+    return hits[0] if len(hits) == 1 else None
+
+
+def writeback_sums(cur, ir):
+    """measure name -> {table, column, abs_sum, rows} for the stored measures of measure groups with writeback
+    partitions: the sum of |value| over the writeback table (the most the writes can move any cell of a Sum
+    measure) and the number of write rows. `error` instead when the table or the column cannot be read."""
+    out = {}
+    for cube in ir["cubes"]:
+        for g in cube["measure_groups"]:
+            for p in g["partitions"]:
+                if p.get("type") != "Writeback" or not p.get("db_table"):
+                    continue
+                t = p["db_table"]
+                try:
+                    cols = [r[3] for r in cur.columns(table=t)]
+                    cur.execute(f"SELECT COUNT_BIG(*) FROM [{t}]")
+                    rows = cur.fetchone()[0]
+                except Exception as ex:
+                    for m in g["measures"]:
+                        out[m["name"]] = {"table": t, "error": str(ex)[:300]}
+                    continue
+                for m in g["measures"]:
+                    src = ((m.get("source") or {}).get("binding") or {}).get("column")
+                    col = writeback_column(cols, src) if src else None
+                    if col is None:
+                        out[m["name"]] = {"table": t, "error": f"no writeback column for {src!r}"}
+                        continue
+                    try:
+                        cur.execute(f"SELECT SUM(ABS(CAST([{col}] AS float))) FROM [{t}]")
+                        out[m["name"]] = {"table": t, "column": col, "rows": rows,
+                                          "abs_sum": float(cur.fetchone()[0] or 0)}
+                    except Exception as ex:
+                        out[m["name"]] = {"table": t, "error": str(ex)[:300]}
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out_dir")
@@ -116,7 +156,14 @@ def main():
         import gen_tmdl
         import mdx_map
         ir = json.load(open(os.path.join(a.out_dir, "md.ir.json"), encoding="utf-8"))
-        spec = mdx_map.spec_from_generator(gen_tmdl.Generator(ir, options={"mdx_patterns": False}).build())
+        mode = "merge"    # the mode `convert` used: copied dimensions have their own tables and parent-child columns
+        try:
+            with open(os.path.join(a.out_dir, "conversion-report.json"), encoding="utf-8") as f:
+                mode = json.load(f).get("role_playing") or "merge"
+        except (OSError, ValueError):
+            pass
+        spec = mdx_map.spec_from_generator(
+            gen_tmdl.Generator(ir, options={"mdx_patterns": False, "role_playing": mode}).build())
         for t, col in customs:
             dim = next((d for d in spec["dimensions"].values() if t in d["tables"]), None)
             pc = next((x for x in (dim or {}).get("attributes", {}).values() if x.get("usage") == "Parent"), None)
@@ -171,6 +218,11 @@ def main():
                   f"{sorted(with_data) if with_data is not None else '?'}")
         except Exception as ex:
             results["utility_members"][u["dimension"]] = {"error": str(ex)[:300]}
+    ir_path = os.path.join(a.out_dir, "md.ir.json")
+    if os.path.exists(ir_path):
+        results["writeback"] = writeback_sums(cur, json.load(open(ir_path, encoding="utf-8")))
+        for k, v in results["writeback"].items():
+            print(f"  WRITEBACK {k}: " + (v["error"] if "error" in v else f"{v['rows']} write rows, sum |value| {v['abs_sum']:g}"))
     bad_r = [x for x in results["attribute_relationships"] if x.get("violations")]
     json.dump(results, open(os.path.join(a.out_dir, "sql-checks.json"), "w", encoding="utf-8"), indent=1)
     print(f"attribute relationships violated by data: {len(bad_r)}/{len(results['attribute_relationships'])}")

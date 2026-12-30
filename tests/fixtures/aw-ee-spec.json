@@ -395,7 +395,8 @@
     "Sales Territory",
     "Ship Date",
     "Source Currency"
-   ]
+   ],
+   "tests_filters": true
   },
   "Reseller Total Product Cost": {
    "name": "Reseller Total Product Cost",
@@ -679,7 +680,8 @@
     "Date",
     "Employee",
     "Sales Territory"
-   ]
+   ],
+   "tests_filters": true
   },
   "Amount": {
    "name": "Amount",
@@ -764,7 +766,8 @@
    "table": "Internet Sales",
    "format": "0.00%",
    "group": null,
-   "dimensions": []
+   "dimensions": [],
+   "tests_filters": true
   },
   "Growth in Customer Base": {
    "name": "Growth in Customer Base",
@@ -772,7 +775,8 @@
    "table": "Internet Sales",
    "format": "0.00%",
    "group": null,
-   "dimensions": []
+   "dimensions": [],
+   "tests_filters": true
   },
   "Reseller Gross Profit": {
    "name": "Reseller Gross Profit",
@@ -820,7 +824,8 @@
    "table": "Reseller Sales",
    "format": "0.00%",
    "group": null,
-   "dimensions": []
+   "dimensions": [],
+   "tests_filters": true
   },
   "Discount Percentage": {
    "name": "Discount Percentage",
@@ -884,7 +889,8 @@
    "table": "Sales Summary",
    "format": "0.00%",
    "group": null,
-   "dimensions": []
+   "dimensions": [],
+   "tests_filters": true
   }
  },
  "dimensions": {
@@ -1731,7 +1737,8 @@
        "name": "Date",
        "attribute": "Date"
       }
-     ]
+     ],
+     "all_member": "All Periods"
     },
     "Calendar": {
      "levels": [
@@ -1755,7 +1762,8 @@
        "name": "Date",
        "attribute": "Date"
       }
-     ]
+     ],
+     "all_member": "All Periods"
     },
     "Calendar Weeks": {
      "levels": [
@@ -1767,7 +1775,8 @@
        "name": "Calendar Week",
        "attribute": "Calendar Week"
       }
-     ]
+     ],
+     "all_member": "All Periods"
     },
     "Fiscal Weeks": {
      "levels": [
@@ -1779,10 +1788,12 @@
        "name": "Fiscal Week",
        "attribute": "Fiscal Week"
       }
-     ]
+     ],
+     "all_member": "All Periods"
     }
    },
-   "inactive_role": false
+   "inactive_role": false,
+   "all_member": "All Periods"
   },
   "Ship Date": {
    "tables": [
@@ -2627,7 +2638,8 @@
        "name": "Date",
        "attribute": "Date"
       }
-     ]
+     ],
+     "all_member": "All Periods"
     },
     "Calendar": {
      "levels": [
@@ -2651,7 +2663,8 @@
        "name": "Date",
        "attribute": "Date"
       }
-     ]
+     ],
+     "all_member": "All Periods"
     },
     "Calendar Weeks": {
      "levels": [
@@ -2663,7 +2676,8 @@
        "name": "Calendar Week",
        "attribute": "Calendar Week"
       }
-     ]
+     ],
+     "all_member": "All Periods"
     },
     "Fiscal Weeks": {
      "levels": [
@@ -2675,10 +2689,12 @@
        "name": "Fiscal Week",
        "attribute": "Fiscal Week"
       }
-     ]
+     ],
+     "all_member": "All Periods"
     }
    },
-   "inactive_role": true
+   "inactive_role": true,
+   "all_member": "All Periods"
   },
   "Delivery Date": {
    "tables": [
@@ -3523,7 +3539,8 @@
        "name": "Date",
        "attribute": "Date"
       }
-     ]
+     ],
+     "all_member": "All Periods"
     },
     "Calendar": {
      "levels": [
@@ -3547,7 +3564,8 @@
        "name": "Date",
        "attribute": "Date"
       }
-     ]
+     ],
+     "all_member": "All Periods"
     },
     "Calendar Weeks": {
      "levels": [
@@ -3559,7 +3577,8 @@
        "name": "Calendar Week",
        "attribute": "Calendar Week"
       }
-     ]
+     ],
+     "all_member": "All Periods"
     },
     "Fiscal Weeks": {
      "levels": [
@@ -3571,10 +3590,12 @@
        "name": "Fiscal Week",
        "attribute": "Fiscal Week"
       }
-     ]
+     ],
+     "all_member": "All Periods"
     }
    },
-   "inactive_role": true
+   "inactive_role": true,
+   "all_member": "All Periods"
   },
   "Customer": {
    "tables": [
@@ -3745,7 +3766,11 @@
       "Postal Code Sort"
      ],
      "is_aggregatable": true,
-     "default_key": null
+     "default_key": null,
+     "level_columns": [
+      "Customer Geography - State-Province Level",
+      "Customer Geography - State-Province Level Sort"
+     ]
     },
     "Birth Date": {
      "table": "Customer",
@@ -3830,7 +3855,8 @@
       "CustomerKey"
      ],
      "is_aggregatable": true,
-     "default_key": null
+     "default_key": null,
+     "other_sort": "Date of First Purchase Sort"
     },
     "Phone": {
      "table": "Customer",
@@ -4131,7 +4157,8 @@
       "CustomerKey"
      ],
      "is_aggregatable": true,
-     "default_key": null
+     "default_key": null,
+     "other_sort": "Commute Distance Sort (2)"
     },
     "Commute Distance Sort": {
      "table": "Customer",
@@ -4211,10 +4238,12 @@
        "name": "Customer",
        "attribute": "Customer"
       }
-     ]
+     ],
+     "all_member": "All Customers"
     }
    },
-   "inactive_role": false
+   "inactive_role": false,
+   "all_member": "All Customers"
   },
   "Reseller": {
    "tables": [
@@ -4679,7 +4708,8 @@
        "name": "Reseller",
        "attribute": "Reseller"
       }
-     ]
+     ],
+     "all_member": "All Resellers"
     },
     "Reseller Bank": {
      "levels": [
@@ -4691,7 +4721,8 @@
        "name": "Reseller",
        "attribute": "Reseller"
       }
-     ]
+     ],
+     "all_member": "All Resellers"
     },
     "Reseller Order Frequency": {
      "levels": [
@@ -4703,7 +4734,8 @@
        "name": "Reseller",
        "attribute": "Reseller"
       }
-     ]
+     ],
+     "all_member": "All Resellers"
     },
     "Reseller Order Month": {
      "levels": [
@@ -4715,10 +4747,12 @@
        "name": "Reseller",
        "attribute": "Reseller"
       }
-     ]
+     ],
+     "all_member": "All Resellers"
     }
    },
-   "inactive_role": false
+   "inactive_role": false,
+   "all_member": "All Resellers"
   },
   "Geography": {
    "tables": [
@@ -4905,10 +4939,12 @@
        "name": "Postal Code",
        "attribute": "Postal Code"
       }
-     ]
+     ],
+     "all_member": "All Geographies"
     }
    },
-   "inactive_role": false
+   "inactive_role": false,
+   "all_member": "All Geographies"
   },
   "Employee": {
    "tables": [
@@ -5072,7 +5108,8 @@
       "EmployeeKey"
      ],
      "is_aggregatable": true,
-     "default_key": null
+     "default_key": null,
+     "other_sort": "Hire Date Sort"
     },
     "Sick Leave Hours": {
      "table": "Employee",
@@ -5522,7 +5559,8 @@
       "EmployeeKey"
      ],
      "is_aggregatable": true,
-     "default_key": null
+     "default_key": null,
+     "other_sort": "Start Date Sort"
     },
     "End Date": {
      "table": "Employee",
@@ -5547,7 +5585,8 @@
       "EmployeeKey"
      ],
      "is_aggregatable": true,
-     "default_key": null
+     "default_key": null,
+     "other_sort": "End Date Sort"
     },
     "Hire Year": {
      "table": "Employee",
@@ -5584,6 +5623,21 @@
      "below": [],
      "overwrite": "table",
      "path_column": "Employees Path",
+     "member_columns": [
+      "Employee",
+      "EmployeeKey",
+      "Employee Sort",
+      "Employees Parent Key",
+      "Employees Path",
+      "Employees Depth",
+      "Employee Level 01",
+      "Employee Level 02",
+      "Employee Level 03",
+      "Employee Level 04",
+      "Employee Level 05",
+      "Employee Level 06"
+     ],
+     "is_aggregatable": true,
      "key_numeric": true
     }
    },
@@ -5602,7 +5656,8 @@
        "name": "Employee",
        "attribute": "Employee"
       }
-     ]
+     ],
+     "all_member": "All Employees"
     },
     "Employees": {
      "levels": [
@@ -5615,7 +5670,8 @@
      "attribute": "Employees"
     }
    },
-   "inactive_role": false
+   "inactive_role": false,
+   "all_member": "All Employees"
   },
   "Promotion": {
    "tables": [
@@ -5653,7 +5709,8 @@
       "Start Date Sort"
      ],
      "is_aggregatable": true,
-     "default_key": null
+     "default_key": null,
+     "other_sort": "Promotion Sort"
     },
     "Discount Percent": {
      "table": "Promotion",
@@ -5803,7 +5860,8 @@
       "PromotionKey"
      ],
      "is_aggregatable": true,
-     "default_key": null
+     "default_key": null,
+     "other_sort": "End Date Sort"
     },
     "Start Date": {
      "table": "Promotion",
@@ -5828,7 +5886,8 @@
       "PromotionKey"
      ],
      "is_aggregatable": true,
-     "default_key": null
+     "default_key": null,
+     "other_sort": "Start Date Sort"
     }
    },
    "hierarchies": {
@@ -5846,10 +5905,12 @@
        "name": "Promotion",
        "attribute": "Promotion"
       }
-     ]
+     ],
+     "all_member": "All Promotions"
     }
    },
-   "inactive_role": false
+   "inactive_role": false,
+   "all_member": "All Promotions"
   },
   "Product": {
    "tables": [
@@ -6374,7 +6435,8 @@
       "ProductKey"
      ],
      "is_aggregatable": true,
-     "default_key": null
+     "default_key": null,
+     "other_sort": "Start Date Sort"
     },
     "End Date": {
      "table": "Product",
@@ -6399,7 +6461,8 @@
       "ProductKey"
      ],
      "is_aggregatable": true,
-     "default_key": null
+     "default_key": null,
+     "other_sort": "End Date Sort"
     },
     "Large Photo": {
      "table": "Product",
@@ -6442,7 +6505,8 @@
        "name": "Product",
        "attribute": "Product"
       }
-     ]
+     ],
+     "all_member": "All Products"
     },
     "Product Model Lines": {
      "levels": [
@@ -6454,7 +6518,8 @@
        "name": "Model",
        "attribute": "Model Name"
       }
-     ]
+     ],
+     "all_member": "All Products"
     },
     "Stock Level": {
      "levels": [
@@ -6466,10 +6531,12 @@
        "name": "Product",
        "attribute": "Product"
       }
-     ]
+     ],
+     "all_member": "All Products"
     }
    },
-   "inactive_role": false
+   "inactive_role": false,
+   "all_member": "All Products"
   },
   "Sales Territory": {
    "tables": [
@@ -6494,7 +6561,11 @@
       "Sales Territory Group"
      ],
      "is_aggregatable": true,
-     "default_key": null
+     "default_key": null,
+     "level_columns": [
+      "Sales Territory - Region Level",
+      "Sales Territory - Region Level Sort"
+     ]
     },
     "Sales Territory Country": {
      "table": "Sales Territory",
@@ -6520,7 +6591,10 @@
       "SalesTerritoryKey"
      ],
      "is_aggregatable": true,
-     "default_key": null
+     "default_key": null,
+     "level_columns": [
+      "Sales Territory - Country Level"
+     ]
     },
     "Sales Territory Group": {
      "table": "Sales Territory",
@@ -6565,10 +6639,12 @@
        "name": "Region",
        "attribute": "Sales Territory Region"
       }
-     ]
+     ],
+     "all_member": "All Sales Territories"
     }
    },
-   "inactive_role": false
+   "inactive_role": false,
+   "all_member": "All Sales Territories"
   },
   "Sales Reason": {
    "tables": [
@@ -6631,10 +6707,12 @@
        "name": "Sales Reason",
        "attribute": "Sales Reason"
       }
-     ]
+     ],
+     "all_member": "All Sales Reasons"
     }
    },
-   "inactive_role": false
+   "inactive_role": false,
+   "all_member": "All Sales Reasons"
   },
   "Source Currency": {
    "tables": [
@@ -6687,7 +6765,8 @@
     }
    },
    "hierarchies": {},
-   "inactive_role": false
+   "inactive_role": false,
+   "all_member": "All Source Currencies"
   },
   "Destination Currency": {
    "tables": [
@@ -6769,7 +6848,8 @@
     }
    },
    "hierarchies": {},
-   "inactive_role": false
+   "inactive_role": false,
+   "all_member": "All Destination Currencies"
   },
   "Sales Channel": {
    "tables": [
@@ -6795,7 +6875,8 @@
     }
    },
    "hierarchies": {},
-   "inactive_role": false
+   "inactive_role": false,
+   "all_member": "All Sales Channels"
   },
   "Organization": {
    "tables": [
@@ -6858,6 +6939,21 @@
      "below": [],
      "overwrite": "table",
      "path_column": "Organizations Path",
+     "member_columns": [
+      "Organization",
+      "OrganizationKey",
+      "Organization Sort",
+      "Organizations Parent Key",
+      "Organizations Path",
+      "Organizations Depth",
+      "Organization Level 01",
+      "Organization Level 02",
+      "Organization Level 03",
+      "Organization Level 04",
+      "Organization Level 05",
+      "Organization Level 06"
+     ],
+     "is_aggregatable": false,
      "key_numeric": true
     }
    },
@@ -6873,7 +6969,8 @@
      "attribute": "Organizations"
     }
    },
-   "inactive_role": false
+   "inactive_role": false,
+   "all_member": "All Organizations"
   },
   "Department": {
    "tables": [
@@ -6907,6 +7004,21 @@
      "below": [],
      "overwrite": "table",
      "path_column": "Departments Path",
+     "member_columns": [
+      "Department",
+      "DepartmentGroupKey",
+      "Department Sort",
+      "Departments Parent Key",
+      "Departments Path",
+      "Departments Depth",
+      "Department Level 01",
+      "Department Level 02",
+      "Department Level 03",
+      "Department Level 04",
+      "Department Level 05",
+      "Department Level 06"
+     ],
+     "is_aggregatable": false,
      "key_numeric": true
     }
    },
@@ -6922,7 +7034,8 @@
      "attribute": "Departments"
     }
    },
-   "inactive_role": false
+   "inactive_role": false,
+   "all_member": "All Departments"
   },
   "Account": {
    "tables": [
@@ -7009,6 +7122,21 @@
      "below": [],
      "overwrite": "table",
      "path_column": "Accounts Path",
+     "member_columns": [
+      "Account",
+      "AccountKey",
+      "Account Sort",
+      "Accounts Parent Key",
+      "Accounts Path",
+      "Accounts Depth",
+      "Account Level 01",
+      "Account Level 02",
+      "Account Level 03",
+      "Account Level 04",
+      "Account Level 05",
+      "Account Level 06"
+     ],
+     "is_aggregatable": false,
      "key_numeric": true
     }
    },
@@ -7024,7 +7152,8 @@
      "attribute": "Accounts"
     }
    },
-   "inactive_role": false
+   "inactive_role": false,
+   "all_member": "All Accounts"
   },
   "Scenario": {
    "tables": [
@@ -7085,6 +7214,69 @@
    "date": true
   }
  },
+ "date_column_names": {
+  "Date": [
+   "calendar",
+   "calendar quarter",
+   "calendar quarter key",
+   "calendar quarter of year",
+   "calendar quarter sort",
+   "calendar semester",
+   "calendar semester key",
+   "calendar semester of year",
+   "calendar semester sort",
+   "calendar week",
+   "calendar week key",
+   "calendar week of year",
+   "calendar week of year key",
+   "calendar week of year sort",
+   "calendar week sort",
+   "calendar weeks",
+   "calendar year",
+   "calendar year key",
+   "calendar year sort",
+   "calendar year valuecolumn",
+   "date",
+   "date sort",
+   "date valuecolumn",
+   "datekey",
+   "day name",
+   "day name key",
+   "day name sort",
+   "day name valuecolumn",
+   "day of month",
+   "day of week",
+   "day of year",
+   "fiscal",
+   "fiscal quarter",
+   "fiscal quarter key",
+   "fiscal quarter of year",
+   "fiscal quarter sort",
+   "fiscal semester",
+   "fiscal semester key",
+   "fiscal semester of year",
+   "fiscal semester sort",
+   "fiscal week",
+   "fiscal week key",
+   "fiscal week of year",
+   "fiscal week of year key",
+   "fiscal week of year sort",
+   "fiscal week sort",
+   "fiscal weeks",
+   "fiscal year",
+   "fiscal year key",
+   "fiscal year sort",
+   "fiscal year valuecolumn",
+   "month name",
+   "month name key",
+   "month name sort",
+   "month name valuecolumn",
+   "month of year",
+   "month of year key",
+   "month of year sort",
+   "month of year valuecolumn"
+  ]
+ },
  "active_rel": [
   "exchange rates|date",
   "exchange rates|destination currency",
@@ -7124,6 +7316,156 @@
   "sales targets|date",
   "sales targets|employee"
  ],
+ "table_rels": [
+  [
+   "Exchange Rates",
+   "Date"
+  ],
+  [
+   "Exchange Rates",
+   "Destination Currency"
+  ],
+  [
+   "Financial Reporting",
+   "Account"
+  ],
+  [
+   "Financial Reporting",
+   "Date"
+  ],
+  [
+   "Financial Reporting",
+   "Department"
+  ],
+  [
+   "Financial Reporting",
+   "Organization"
+  ],
+  [
+   "Financial Reporting",
+   "Scenario"
+  ],
+  [
+   "Internet Sales",
+   "Customer"
+  ],
+  [
+   "Internet Sales",
+   "Date"
+  ],
+  [
+   "Internet Sales",
+   "Product"
+  ],
+  [
+   "Internet Sales",
+   "Promotion"
+  ],
+  [
+   "Internet Sales",
+   "Sales Territory"
+  ],
+  [
+   "Internet Sales",
+   "Source Currency"
+  ],
+  [
+   "Organization",
+   "Destination Currency"
+  ],
+  [
+   "Reseller",
+   "Geography"
+  ],
+  [
+   "Reseller Sales",
+   "Date"
+  ],
+  [
+   "Reseller Sales",
+   "Employee"
+  ],
+  [
+   "Reseller Sales",
+   "Product"
+  ],
+  [
+   "Reseller Sales",
+   "Promotion"
+  ],
+  [
+   "Reseller Sales",
+   "Reseller"
+  ],
+  [
+   "Reseller Sales",
+   "Sales Territory"
+  ],
+  [
+   "Reseller Sales",
+   "Source Currency"
+  ],
+  [
+   "Sales Orders",
+   "Date"
+  ],
+  [
+   "Sales Orders",
+   "Product"
+  ],
+  [
+   "Sales Orders",
+   "Promotion"
+  ],
+  [
+   "Sales Orders",
+   "Sales Channel"
+  ],
+  [
+   "Sales Orders",
+   "Sales Territory"
+  ],
+  [
+   "Sales Orders",
+   "Source Currency"
+  ],
+  [
+   "Sales Reasons",
+   "Internet Sales"
+  ],
+  [
+   "Sales Reasons",
+   "Sales Reason"
+  ],
+  [
+   "Sales Summary",
+   "Date"
+  ],
+  [
+   "Sales Summary",
+   "Product"
+  ],
+  [
+   "Sales Summary",
+   "Promotion"
+  ],
+  [
+   "Sales Summary",
+   "Sales Channel"
+  ],
+  [
+   "Sales Summary",
+   "Sales Territory"
+  ],
+  [
+   "Sales Summary",
+   "Source Currency"
+  ],
+  [
+   "Sales Targets",
+   "Employee"
+  ]
+ ],
  "dim_alias": {
   "order date key - dim time": "Date",
   "ship date key - dim time": "Ship Date",
@@ -7140,5 +7482,21 @@
   "dim department group": "Department",
   "dim account": "Account",
   "dim scenario": "Scenario"
+ },
+ "dim_ids": {
+  "dim time": [
+   "Date",
+   "Ship Date",
+   "Delivery Date"
+  ],
+  "dim sales reason": [
+   "Sales Reason"
+  ],
+  "dim destination currency": [
+   "Destination Currency"
+  ],
+  "fact sales summary": [
+   "Sales Channel"
+  ]
  }
 }
