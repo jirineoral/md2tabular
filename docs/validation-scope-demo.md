@@ -17,7 +17,7 @@
 | no date in context: MDX PeriodsToDate at the All member is empty (a calculated measure then runs its formula on the empty set), DATESYTD returns the last year's period-to-date | 1156 |
 | period-to-date that ends at a month end or in the last month/quarter of a year: the DATESYTD filter covers that whole month/year, so DAX takes the value assigned at that granularity (month: SC10/SC11, year: SC15) where MD aggregates the lower cells | 785 |
 | calculated measure that reads no measure (a member flag): MD keeps its formula under the variance items, DAX applies the variance to it | 6 |
-| division by a difference that is zero up to floating-point rounding (|value| > 1e12 in both engines, sign depends on the rounding) | 2 |
+| division by a difference that is zero up to floating-point rounding (|value| > 1e12 in both engines, or in one of them while the other divides by exactly zero; sign and size depend on the rounding) | 2 |
 
 ## Unexplained cells
 

@@ -685,8 +685,8 @@ def target_text(text):
 
 def assigned_measures(item):
     """Names (lower case) of the measures the statement assigns, or None when the text does not say. A SCOPE or FREEZE
-    reads its own arguments, `THIS = ...` and cell properties those of the enclosing SCOPEs (nested SCOPEs
-    intersect), any other assignment its left side. None (= `cannot tell`, ask for `assigns`) when no measure is named
+    reads its own arguments, `THIS = ...` and cell properties those of the enclosing SCOPEs (the innermost
+    one that names measures), any other assignment its left side. None (= `cannot tell`, ask for `assigns`) when no measure is named
     or any argument is unsure: `Measures.Members`, `Except(...)`, `MeasureGroupMeasures`, a measure inside a function."""
     text = item["text"]
     if re.match(r"SCOPE\s*\(|FREEZE\s*\(", text, re.I):
@@ -704,8 +704,7 @@ def assigned_measures(item):
             sets.append(names)
     if not sets:
         return None
-    out = set.intersection(*sets)
-    return out or None
+    return sets[-1]
 
 
 GROUP_NAME = r"(?:\"[^\"]*\"|'[^']*')"

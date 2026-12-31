@@ -222,14 +222,16 @@ def apply(gen, fiscal_year_end=None, time_shift=None, current_member=None):
             if n:
                 supersede(r["object"], "KPI")
             applied += n
+    mark_assigned(gen, [d for r in results for d in (r.get("doubts") or {}).items()])
     block_dependents(gen)
     expand_calculated_in_utility_items(gen)
     return results, applied
 
 
 def refuse_stale(gen, m, r):
-    """A calculated measure a FREEZE holds back (mdx_scope.stale_readers) becomes a BLANK() placeholder: MD keeps the
-    value from before a later assignment, the formula would show the new one. MD2TAB_HandOff says why, so that it is
+    """A calculated measure a FREEZE holds back (mdx_scope.stale_readers) or an assignment that does not convert writes
+    (mdx_map.unconverted_writes) becomes a BLANK() placeholder: MD shows the frozen or the assigned value, the formula
+    another one. MD2TAB_HandOff says why, so that it is
     not translated from the formula again; block_dependents passes it on to the readers."""
     for i in gen.report.items:
         if i["object"] == f"[{m.name}]" and i["feature"] == "calculated measure":
@@ -240,6 +242,35 @@ def refuse_stale(gen, m, r):
     m.annotations.pop("MD2TAB_Patterns", None)
     gen.report.add("mdx", f"[{m.name}]", "calculated measure", "C", "placeholder",
                    f"Not converted: {r['reason']}.", original=r.get("original"))
+
+
+def unapplied_writes(gen):
+    """[(statement label, model names of the measures it writes)] of every assignment of the script."""
+    spec = mdx_map.spec_from_generator(gen)
+    stmts = mdx.parse_script(gen.cube.get("mdx_script") or "")
+    return [(mdx.statement_label(w.statement), [m["name"] for k, m in spec["measures"].items() if w.writes(k)])
+            for w in mdx_map.cell_writes(stmts, spec["measures"], gen.cube.get("name")) if w.statement["kind"] != "freeze"]
+
+
+def mark_assigned(gen, doubts):
+    """`review` for the measures whose cells a statement writes without the DAX showing it, also by no name (SCOPE of members
+    only, a tuple without a measure, a named set). `doubts`: [(statement label, model names)]. The generator marked those the
+    script names; a placeholder stays one."""
+    found = OrderedDict()
+    gen.assigned_measures = set()        # read by gen_tmdl.propagate_review()
+    for label, names in doubts:
+        for n in names:
+            found.setdefault(n, []).append(label)
+    for m in [m for t in gen.tables.values() for m in t.measures if m.name in found]:
+        if m.annotations.get("MD2TAB_Status") not in (None, "converted", "pattern"):       # None: a stored measure the script leaves alone
+            continue
+        m.annotations["MD2TAB_Status"] = "review"
+        gen.assigned_measures.add(m.name)
+        stored = bool(m.annotations.get("MD_MeasureGroup"))
+        gen.report.add("measure", f"[{m.name}]", ("stored" if stored else "calculated") + " measure changed by the script", "B", "review",
+                       f"A SCOPE/assignment changes the values of this {'stored' if stored else 'calculated'} measure and is not converted: "
+                       + ", ".join(found[m.name][:3]) + (f" and {len(found[m.name]) - 3} more" if len(found[m.name]) > 3 else "")
+                       + ". MD shows the assigned value in those cells, the model another one.")
 
 
 def has_member_tuple(text):
@@ -405,6 +436,7 @@ def apply_scope_plan(gen, plan, note, claim_table_name, used_tables, groups):
             gen.report.add("mdx", f"[{mname}]", "SCOPE assignments", "C", "manual",
                            "Not applied: a measure or column named like a step measure already exists ("
                            + ", ".join(names) + ").")
+            m.annotations["MD2TAB_Status"] = "review"
             continue
         base = Measure(chain["base"], m.expr, m.format, m.folder, hidden=True)
         base.annotations["MD2TAB_Status"] = "converted"

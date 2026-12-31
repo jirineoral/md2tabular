@@ -813,6 +813,74 @@ for _a, _o, _all, _one in (("region", "store", _REGION_ALL, _ST1), ("region", "r
     VARIANTS[f"ra-{_a}-then-{_o}"] = _BACK.format(_C) + _whole(f"{_C}, {_all}", "7") + _whole(f"{_C}, {_one}", "5")
     EXTRA[f"ra-{_a}-then-{_o}"] = ["Cost Amount", "Dbl"]
 
+# a SCOPE inside a SCOPE that names the same attribute again: does the inner one narrow the outer one or take its place? (nn-*)
+_ST = "[Store].[Store]"
+
+
+def _nested(outer, *inner, value="5"):
+    heads = [f"{_Q}, {outer}" if outer else _Q, *inner]
+    return "".join(f"{'    ' * i}SCOPE({h});\n" for i, h in enumerate(heads)) + f"{'    ' * len(heads)}THIS = {value};\n" + \
+        "".join(f"{'    ' * i}END SCOPE;\n" for i in reversed(range(len(heads))))
+
+
+_ST12, _ST23 = f"{{{_ST}.&[1], {_ST}.&[2]}}", f"{{{_ST}.&[2], {_ST}.&[3]}}"
+for _name, _script in (
+        ("single-2", _nested(f"{_ST}.&[2]")),                                     # what an intersection writes
+        ("single-12", _nested(_ST12)),                                            # what the inner SCOPE writes
+        ("wider", _nested(f"{_ST}.&[2]", _ST12)),
+        ("narrower", _nested(_ST12, f"{_ST}.&[2]")),
+        ("overlap", _nested(_ST12, _ST23)),
+        ("disjoint", _nested(f"{_ST}.&[1]", f"{_ST}.&[2]")),
+        ("level", _nested(f"{_ST}.&[2]", _STORES)),
+        ("members", _nested(f"{_ST}.&[2]", f"{_ST}.Members")),
+        ("all", _nested(f"{_ST}.&[2]", f"{_ST}.[All]")),
+        ("level-first", _nested(_STORES, f"{_ST}.&[2]")),
+        ("hierarchy", _nested(f"{_ST}.&[2]", "{[Store].[Geography].[Store].&[1], [Store].[Geography].[Store].&[2]}")),
+        ("three", _nested(f"{_ST}.&[1]", "[Product].[Product].&[1]", _ST12)),
+        ("beside", _nested(f"{_ST}.&[2], [Product].[Product].&[1]", _ST12)),
+        ("region", _nested("[Store].[Region].&[1]", "{[Store].[Region].&[1], [Store].[Region].&[2]}")),
+        ("region-stores", _nested("[Store].[Region].&[1]", f"{{{_ST}.&[1], {_ST}.&[3]}}")),
+        ("region-store-other", _nested("[Store].[Region].&[1]", f"{_ST}.&[3]")),
+        ("expression", _nested(f"{_ST}.&[2]", _ST12, value=f"{_S} * 2")),
+        ("tuple", f"SCOPE({_Q}, {_ST}.&[1]);\n    ({_ST}.&[2]) = 5;\nEND SCOPE;\n"),
+        ("freeze", _nested(f"{_ST}.&[2]", _ST12, value="THIS").replace("THIS = THIS", "FREEZE(THIS)") +
+         _whole(f"{_Q}, {_ST12}, [Date].[Date].[Date].Members", "7")),
+        ("measure", f"SCOPE({_Q}, {_ST}.&[1]);\n    SCOPE({{{_Q}, {_S}}});\n        THIS = 5;\n    END SCOPE;\nEND SCOPE;\n"),
+        ("measure-other", f"SCOPE({_Q}, {_ST}.&[1]);\n    SCOPE({_S});\n        THIS = 5;\n    END SCOPE;\nEND SCOPE;\n"),
+        ("measure-group", f"SCOPE({_Q}, {_ST}.&[1]);\n    SCOPE(MeasureGroupMeasures(\"Sales\"));\n        THIS = 5;\n    END SCOPE;\n"
+         "END SCOPE;\n"),
+        # a member also sets the attributes above it (the region of the store, the year of the month): do those stay?
+        ("other-region", _nested(f"{_ST}.&[1]", f"{_ST}.&[3]")),
+        ("two-regions", _nested(f"{{{_ST}.&[1], {_ST}.&[3]}}", f"{{{_ST}.&[2], {_ST}.&[4], {_ST}.&[-1]}}")),
+        ("tuple-other-region", f"SCOPE({_Q}, {_ST}.&[1]);\n    ({_ST}.&[3]) = 5;\nEND SCOPE;\n"),
+        ("store-region", _nested(f"{_ST}.&[2]", "[Store].[Region].&[2]")),
+        ("store-regions", _nested(f"{_ST}.&[2]", "[Store].[Region].[Region].Members")),
+        ("month-quarter", _nested("[Date].[Month].&[202501]", "[Date].[Quarter].&[20244]")),
+        ("month-quarters", _nested("[Date].[Month].&[202501]", "[Date].[Quarter].[Quarter].Members")),
+        ("month-year", _nested("[Date].[Month].&[202501]", "[Date].[Year].&[2024]")),
+        ("month-month", _nested("[Date].[Month].&[202501]", "{[Date].[Month].&[202501], [Date].[Month].&[202502], [Date].[Month].&[202504]}")),
+        ("subtree", _nested("Descendants([Product].[Products].[Category].&[1])", "{[Product].[Category].&[1], [Product].[Category].&[2]}")),
+        ("region-level", _nested("[Store].[Region].&[1]", "[Store].[Region].[Region].Members")),
+        ("region-members", _nested("[Store].[Region].&[1]", "[Store].[Region].Members")),
+        ("region-all", _nested("[Store].[Region].&[1]", _REGION_ALL)),
+        ("level-members", _nested(_STORES, f"{_ST}.Members")),
+        ("level-all", _nested(_STORES, f"{_ST}.[All]")),
+        ("all-members", _nested(f"{_ST}.[All]", f"{_ST}.Members")),
+        ("all-store", _nested(f"{_ST}.[All]", f"{_ST}.&[1]")),
+        ("twice", _nested(f"{_ST}.&[2], {_ST12}")),
+        ("twice-hierarchy", _nested(f"{_ST}.&[2], [Store].[Geography].[Store].Members")),
+        ("tuple-hierarchy", _whole(f"({_Q}, {_ST}.&[2], [Store].[Geography].[Store].Members)", "5")),
+        ("freeze-tuple-hierarchy", f"FREEZE(({_Q}, {_ST}.&[2], [Store].[Geography].[Store].Members, [Date].[Date].[All]));\n" + _DAYS7),
+        ("freeze-in-region", f"SCOPE({_Q}, [Store].[Region].[Region].Members);\n    FREEZE(({_Q}, {_ST}.&[1], [Date].[Date].[All]));\nEND SCOPE;\n" + _DAYS7),
+        ("hierarchy-members", _nested(f"{_STORES}, [Store].[Geography].[Store].Members")),
+        ("measure-stores", f"SCOPE({_Q}, {_ST}.&[2]);\n    SCOPE({_S}, {_ST12});\n        THIS = 5;\n    END SCOPE;\nEND SCOPE;\n"),
+        ("measure-narrower", f"SCOPE({{{_Q}, {_S}}}, {_ST}.&[1]);\n    SCOPE({_Q});\n        THIS = 5;\n    END SCOPE;\nEND SCOPE;\n"),
+        ("freeze-inside", f"SCOPE({_Q}, [Product].[Product].&[1]);\n    FREEZE(({_Q}, {_ST}.[All]));\nEND SCOPE;\n" + NULL_Q),
+        ("view", _nested(f"{_PV}.&[2]", f"{{{_PV}.&[2], {_PV}.&[3]}}")),
+        ("view-current", _nested(f"{_PV}.&[2]", f"{{{_PV}.&[1], {_PV}.&[2]}}"))):
+    VARIANTS[f"nn-{_name}"] = _script
+UTILITY |= {"nn-view", "nn-view-current"}
+
 MEASURES = ["Quantity", "Sales Amount"]
 VIEW_NAMES = ["Current", "Prior Year", "YTD", "Prior Year YTD", "Var PY", "Var PY %"]
 
@@ -877,9 +945,9 @@ def cells(name, prefix, tab_prefix=None):
               ("store", "[Store].[Store].[Store].Members", "'Store'[Store]"),
               ("product", "[Product].[Product].[Product].Members", "'Product'[Product]"),
               ("year", "[Date].[Calendar].[Year].Members", "'Date'[Year]"))
-    if name.startswith(("us-", "cs-", "sa-", "sk-", "kp-", "al-", "gm-", "yd-", "ra-", "pa-", "fa-", "tg-")):
+    if name.startswith(("us-", "cs-", "sa-", "sk-", "kp-", "al-", "gm-", "yd-", "ra-", "pa-", "fa-", "tg-", "nn-")):
         groups += (("quarter", "[Date].[Calendar].[Quarter].Members", "'Date'[Quarter]"),)
-    if name.startswith(("cs-", "sa-", "sk-", "kp-", "al-", "gm-", "yd-", "ra-", "pa-", "fa-", "tg-")):
+    if name.startswith(("cs-", "sa-", "sk-", "kp-", "al-", "gm-", "yd-", "ra-", "pa-", "fa-", "tg-", "nn-")):
         groups += (("month", "[Date].[Calendar].[Month].Members", "'Date'[Month]"),)
     groups = [(g, rows, col, "", "") for g, rows, col in groups]
     if name.startswith(("pa-", "fa-")):

@@ -1,0 +1,191 @@
+SCOPE inside a SCOPE on the same attribute, 2026-12-30 (private engines with an empty data folder; tools/freeze_probe.py,
+variants nn-*, synthetic scope-demo cube; [Quantity, Sales Amount] at the total, by region, store, product, year, quarter, month)
+
+Question: does the inner SCOPE narrow the outer one, or take its place? The converter took the members in both.
+
+MD: the inner SCOPE takes the place of the outer restriction of the same attribute, of the attributes below it, and of the measures.
+SCOPE(Quantity, store 2); SCOPE({store 1, store 2}); THIS = 5 writes both stores. One thing stays: a member also sets the
+attributes above it, and those are kept. Store 2 sets region North, so inside it
+  - {store 2, store 3} writes store 2 only (store 3 is in South), [Store].[Store].Members writes stores 1 and 2,
+    [Store].[All] writes North and not the grand total, a single store 3 writes nothing;
+  - month 2025-01 sets quarter and year: Quarter.Members inside it are the quarters of 2025, quarter 2024 Q4 is nothing;
+  - region, year, product category and a period view have nothing above them here: the inner members simply replace the outer ones.
+[Store].[All] outside sets nothing. A level outside, [All] inside: the region stays too (nn-level-all).
+A level outside keeps the other attributes above it at a member as well (Adventure Works, below).
+Two hierarchies of one attribute in one SCOPE or tuple do cross: store 2 beside [Geography].[Store].Members is store 2 (it wrote all stores).
+FREEZE((Quantity, [Store].[All])) inside SCOPE(Quantity, product 1) pins the total of product 1 only (it pinned every total).
+
+Converter now: an inner restriction that is only narrower, or has no attribute above that the outer members set, converts like one flat
+SCOPE. The rest is refused with the reason, because which stores share a region is in the data. "refused" below: the model
+keeps the stored aggregation and the report says so, so those rows differ. In every variant that converts 0 rows differ.
+More than one member of a utility dimension (nn-view, nn-view-current) is refused too; it converted for the member in both.
+
+50 variants: 22 convert, 27 are refused, 1 is not valid MDX. END SCOPE left out.
+
+nn-single-2: converts
+   SCOPE([Quantity], [Store].[Store].&[2]); THIS = 5;
+   MD [33322.0, 634110.0]; rows that differ: before 0 of 50, now 0 of 50
+nn-single-12: converts
+   SCOPE([Quantity], {[Store].[Store].&[1], [Store].[Store].&[2]}); THIS = 5;
+   MD [26092.0, 634110.0]; rows that differ: before 0 of 50, now 0 of 50
+nn-wider: refused
+   SCOPE([Quantity], [Store].[Store].&[2]); SCOPE({[Store].[Store].&[1], [Store].[Store].&[2]}); THIS = 5;
+   MD [26092.0, 634110.0]; rows that differ: before 43 of 50, now 44 of 50
+nn-narrower: converts
+   SCOPE([Quantity], {[Store].[Store].&[1], [Store].[Store].&[2]}); SCOPE([Store].[Store].&[2]); THIS = 5;
+   MD [33322.0, 634110.0]; rows that differ: before 0 of 50, now 0 of 50
+nn-overlap: refused
+   SCOPE([Quantity], {[Store].[Store].&[1], [Store].[Store].&[2]}); SCOPE({[Store].[Store].&[2], [Store].[Store].&[3]}); THIS = 5;
+   MD [33322.0, 634110.0]; rows that differ: before 0 of 50, now 43 of 50
+nn-disjoint: refused
+   SCOPE([Quantity], [Store].[Store].&[1]); SCOPE([Store].[Store].&[2]); THIS = 5;
+   MD [33322.0, 634110.0]; rows that differ: before model did not deploy, now 43 of 50
+nn-level: refused
+   SCOPE([Quantity], [Store].[Store].&[2]); SCOPE([Store].[Store].[Store].Members); THIS = 5;
+   MD [26092.0, 634110.0]; rows that differ: before 43 of 50, now 44 of 50
+nn-members: refused
+   SCOPE([Quantity], [Store].[Store].&[2]); SCOPE([Store].[Store].Members); THIS = 5;
+   MD [26087.0, 634110.0]; rows that differ: before 35 of 50, now 44 of 50
+nn-all: refused
+   SCOPE([Quantity], [Store].[Store].&[2]); SCOPE([Store].[Store].[All]); THIS = 5;
+   MD [26087.0, 634110.0]; rows that differ: before 42 of 50, now 42 of 50
+nn-level-first: converts
+   SCOPE([Quantity], [Store].[Store].[Store].Members); SCOPE([Store].[Store].&[2]); THIS = 5;
+   MD [33322.0, 634110.0]; rows that differ: before 0 of 50, now 0 of 50
+nn-hierarchy: refused
+   SCOPE([Quantity], [Store].[Store].&[2]); SCOPE({[Store].[Geography].[Store].&[1], [Store].[Geography].[Store].&[2]}); THIS = 5;
+   MD [26092.0, 634110.0]; rows that differ: before 43 of 50, now 44 of 50
+nn-three: refused
+   SCOPE([Quantity], [Store].[Store].&[1]); SCOPE([Product].[Product].&[1]); SCOPE({[Store].[Store].&[1], [Store].[Store].&[2]}); THIS = 5;
+   MD [38202.0, 634110.0]; rows that differ: before 38 of 50, now 39 of 50
+nn-beside: refused
+   SCOPE([Quantity], [Store].[Store].&[2], [Product].[Product].&[1]); SCOPE({[Store].[Store].&[1], [Store].[Store].&[2]}); THIS = 5;
+   MD [38202.0, 634110.0]; rows that differ: before 38 of 50, now 39 of 50
+nn-region: converts
+   SCOPE([Quantity], [Store].[Region].&[1]); SCOPE({[Store].[Region].&[1], [Store].[Region].&[2]}); THIS = 5;
+   MD [3762.0, 634110.0]; rows that differ: before 42 of 50, now 0 of 50
+nn-region-stores: converts
+   SCOPE([Quantity], [Store].[Region].&[1]); SCOPE({[Store].[Store].&[1], [Store].[Store].&[3]}); THIS = 5;
+   MD [33486.0, 634110.0]; rows that differ: before 0 of 50, now 0 of 50
+nn-region-store-other: converts
+   SCOPE([Quantity], [Store].[Region].&[1]); SCOPE([Store].[Store].&[3]); THIS = 5;
+   MD [40716.0, 634110.0]; rows that differ: before 0 of 50, now 0 of 50
+nn-expression: refused
+   SCOPE([Quantity], [Store].[Store].&[2]); SCOPE({[Store].[Store].&[1], [Store].[Store].&[2]}); THIS = [Sales Amount] * 2;
+   MD [475578.0, 634110.0]; rows that differ: before 35 of 50, now 36 of 50
+nn-tuple: refused
+   SCOPE([Quantity], [Store].[Store].&[1]); ([Store].[Store].&[2]) = 5;
+   MD [33322.0, 634110.0]; rows that differ: before 43 of 50, now 43 of 50
+nn-freeze: refused
+   SCOPE([Quantity], [Store].[Store].&[2]); SCOPE({[Store].[Store].&[1], [Store].[Store].&[2]}); FREEZE(THIS); SCOPE([Quantity], {[Store].[Store].&[1], [Store].[Store].&[2]}, [Date].[Date].[Date].Members); THIS = 7;
+   MD [40716.0, 634110.0]; rows that differ: before 0 of 50, now 0 of 50
+nn-measure: converts
+   SCOPE([Quantity], [Store].[Store].&[1]); SCOPE({[Quantity], [Sales Amount]}); THIS = 5;
+   MD [33486.0, 524308.0]; rows that differ: before 43 of 50, now 0 of 50
+nn-measure-other: converts
+   SCOPE([Quantity], [Store].[Store].&[1]); SCOPE([Sales Amount]); THIS = 5;
+   MD [40716.0, 524308.0]; rows that differ: before 43 of 50, now 0 of 50
+nn-measure-group: converts
+   SCOPE([Quantity], [Store].[Store].&[1]); SCOPE(MeasureGroupMeasures("Sales")); THIS = 5;
+   MD [33486.0, 524308.0]; rows that differ: before 43 of 50, now 0 of 50
+nn-other-region: refused
+   SCOPE([Quantity], [Store].[Store].&[1]); SCOPE([Store].[Store].&[3]); THIS = 5;
+   MD [40716.0, 634110.0]; rows that differ: before model did not deploy, now 0 of 50
+nn-two-regions: refused
+   SCOPE([Quantity], {[Store].[Store].&[1], [Store].[Store].&[3]}); SCOPE({[Store].[Store].&[2], [Store].[Store].&[4], [Store].[Store].&[-1]}); THIS = 5;
+   MD [26055.0, 634110.0]; rows that differ: before model did not deploy, now 45 of 50
+nn-tuple-other-region: refused
+   SCOPE([Quantity], [Store].[Store].&[1]); ([Store].[Store].&[3]) = 5;
+   MD [40716.0, 634110.0]; rows that differ: before 0 of 50, now 0 of 50
+nn-store-region: converts
+   SCOPE([Quantity], [Store].[Store].&[2]); SCOPE([Store].[Region].&[2]); THIS = 5;
+   MD [18391.0, 634110.0]; rows that differ: before 0 of 50, now 0 of 50
+nn-store-regions: converts
+   SCOPE([Quantity], [Store].[Store].&[2]); SCOPE([Store].[Region].[Region].Members); THIS = 5;
+   MD [15.0, 634110.0]; rows that differ: before 0 of 50, now 0 of 50
+nn-month-quarter: refused
+   SCOPE([Quantity], [Date].[Month].&[202501]); SCOPE([Date].[Quarter].&[20244]); THIS = 5;
+   MD [40716.0, 634110.0]; rows that differ: before 18 of 50, now 0 of 50
+nn-month-quarters: refused
+   SCOPE([Quantity], [Date].[Month].&[202501]); SCOPE([Date].[Quarter].[Quarter].Members); THIS = 5;
+   MD [27459.0, 634110.0]; rows that differ: before 21 of 50, now 21 of 50
+nn-month-year: converts
+   SCOPE([Quantity], [Date].[Month].&[202501]); SCOPE([Date].[Year].&[2024]); THIS = 5;
+   MD [13282.0, 634110.0]; rows that differ: before 0 of 50, now 0 of 50
+nn-month-month: refused
+   SCOPE([Quantity], [Date].[Month].&[202501]); SCOPE({[Date].[Month].&[202501], [Date].[Month].&[202502], [Date].[Month].&[202504]}); THIS = 5;
+   MD [36380.0, 634110.0]; rows that differ: before 19 of 50, now 20 of 50
+nn-subtree: refused
+   SCOPE([Quantity], Descendants([Product].[Products].[Category].&[1])); SCOPE({[Product].[Category].&[1], [Product].[Category].&[2]}); THIS = 5;
+   MD [13398.0, 634110.0]; rows that differ: before 44 of 50, now 44 of 50
+nn-region-level: converts
+   SCOPE([Quantity], [Store].[Region].&[1]); SCOPE([Store].[Region].[Region].Members); THIS = 5;
+   MD [15.0, 634110.0]; rows that differ: before 43 of 50, now 0 of 50
+nn-region-members: refused
+   SCOPE([Quantity], [Store].[Region].&[1]); SCOPE([Store].[Region].Members); THIS = 5;
+   MD [5.0, 634110.0]; rows that differ: before 35 of 50, now 44 of 50
+nn-region-all: converts
+   SCOPE([Quantity], [Store].[Region].&[1]); SCOPE([Store].[Region].[All]); THIS = 5;
+   MD [5.0, 634110.0]; rows that differ: before 41 of 50, now 0 of 50
+nn-level-members: refused
+   SCOPE([Quantity], [Store].[Store].[Store].Members); SCOPE([Store].[Store].Members); THIS = 5;
+   MD [15.0, 634110.0]; rows that differ: before 43 of 50, now 50 of 50
+nn-level-all: refused
+   SCOPE([Quantity], [Store].[Store].[Store].Members); SCOPE([Store].[Store].[All]); THIS = 5;
+   MD [15.0, 634110.0]; rows that differ: before 41 of 50, now 44 of 50
+nn-all-members: refused
+   SCOPE([Quantity], [Store].[Store].[All]); SCOPE([Store].[Store].Members); THIS = 5;
+   MD [5.0, 634110.0]; rows that differ: before 6 of 50, now 50 of 50
+nn-all-store: converts
+   SCOPE([Quantity], [Store].[Store].[All]); SCOPE([Store].[Store].&[1]); THIS = 5;
+   MD [33486.0, 634110.0]; rows that differ: before 43 of 50, now 0 of 50
+nn-twice
+   SCOPE([Quantity], [Store].[Store].&[2], {[Store].[Store].&[1], [Store].[Store].&[2]}); THIS = 5;
+   not valid MDX, MD refuses the script
+nn-twice-hierarchy: converts
+   SCOPE([Quantity], [Store].[Store].&[2], [Store].[Geography].[Store].Members); THIS = 5;
+   MD [33322.0, 634110.0]; rows that differ: before 49 of 50, now 0 of 50
+nn-tuple-hierarchy: converts
+   SCOPE(([Quantity], [Store].[Store].&[2], [Store].[Geography].[Store].Members)); THIS = 5;
+   MD [33322.0, 634110.0]; rows that differ: before not measured, now 0 of 50
+nn-freeze-tuple-hierarchy: converts
+   FREEZE(([Quantity], [Store].[Store].&[2], [Store].[Geography].[Store].Members, [Date].[Date].[All])); SCOPE([Quantity], [Date].[Date].[Date].Members); THIS = 7;
+   MD [5117.0, 634110.0]; rows that differ: before not measured, now 0 of 50
+nn-freeze-in-region: converts
+   SCOPE([Quantity], [Store].[Region].[Region].Members); FREEZE(([Quantity], [Store].[Store].&[1], [Date].[Date].[All])); SCOPE([Quantity], [Date].[Date].[Date].Members); THIS = 7;
+   MD [5117.0, 634110.0]; rows that differ: before not measured, now 0 of 50
+nn-hierarchy-members: converts
+   SCOPE([Quantity], [Store].[Store].[Store].Members, [Store].[Geography].[Store].Members); THIS = 5;
+   MD [30.0, 634110.0]; rows that differ: before not measured, now 0 of 50
+nn-measure-stores: refused
+   SCOPE([Quantity], [Store].[Store].&[2]); SCOPE([Sales Amount], {[Store].[Store].&[1], [Store].[Store].&[2]}); THIS = 5;
+   MD [40716.0, 409372.0]; rows that differ: before 44 of 50, now 44 of 50
+nn-measure-narrower: converts
+   SCOPE({[Quantity], [Sales Amount]}, [Store].[Store].&[1]); SCOPE([Quantity]); THIS = 5;
+   MD [33486.0, 634110.0]; rows that differ: before 0 of 50, now 0 of 50
+nn-freeze-inside: refused
+   SCOPE([Quantity], [Product].[Product].&[1]); FREEZE(([Quantity], [Store].[Store].[All])); SCOPE([Quantity], [Store].[Store].&[-1]); THIS = NULL;
+   MD [36964.0, 634110.0]; rows that differ: before 31 of 50, now 32 of 50
+nn-view: refused
+   SCOPE([Quantity], [Period View].[Period View].&[2]); SCOPE({[Period View].[Period View].&[2], [Period View].[Period View].&[3]}); THIS = 5;
+   MD [40716.0, 634110.0]; rows that differ: before 50 of 300, now 100 of 300
+nn-view-current: refused
+   SCOPE([Quantity], [Period View].[Period View].&[2]); SCOPE({[Period View].[Period View].&[1], [Period View].[Period View].&[2]}); THIS = 5;
+   MD [5.0, 634110.0]; rows that differ: before 50 of 300, now 100 of 300
+
+Adventure Works Enterprise, tools/parent_child_probe.py, Reseller Sales Amount, THIS = 7. nest-product-color:
+SCOPE([Product].[Product].[Product].Members); SCOPE([Product].[Color].&[Red]). A product also has a category, a size and so on, and
+those stay at a member: MD writes red per combination, not red as a whole (nest-product-flat-color is the one SCOPE on red).
+
+Before:
+== nest-product-color: 2101 rows, 1531 differ; total MD [66577477.6995] Tabular [66577043.6995]
+== nest-product-flat-color: 2101 rows, 0 differ; total MD [66577043.6995] Tabular [66577043.6995]
+== nest-product-category-in: 2101 rows, 1526 differ; total MD [14149090.4253] Tabular [14148222.4253]
+== nest-product-flat-category: 2101 rows, 0 differ; total MD [14148222.4253] Tabular [14148222.4253]
+== nest-product-subcategory-in: 2101 rows, 0 differ; total MD [14148222.4253] Tabular [14148222.4253]
+
+Now (nest-product-color and nest-product-category-in are refused; -keys names the products inside too):
+== nest-product-color: 2101 rows, 1524 differ; total MD [66577477.6995] Tabular [80450596.9823]
+== nest-product-color-keys: 2101 rows, 0 differ; total MD [66577477.6995] Tabular [66577477.6995]
+== nest-product-category-in: 2101 rows, 1526 differ; total MD [14149090.4253] Tabular [80450596.9823]
+== nest-product-subcategory-in: 2101 rows, 0 differ; total MD [14148222.4253] Tabular [14148222.4253]

@@ -314,7 +314,8 @@ class SemanticRules(unittest.TestCase):
         res = mdx_map.map_script(self.spec, script)
         self.assertFalse([r for r in res if r["kind"] == "SCOPE steps"])
         limit = {"text": "'T'[C] = x", "tokens": ["no such token"]}
-        with mock.patch.object(mdx_scope, "off_default_member", return_value=limit):
+        with mock.patch.object(mdx_scope, "off_default_member", return_value=limit), \
+                mock.patch.object(mdx_scope, "named_again", return_value=False):      # the made-up limit has no member in the script
             res = mdx_map.map_script(self.spec, script)
         chain = next(r["plan"] for r in res if r["kind"] == "SCOPE steps")["steps"]["Sales Amount"]
         self.assertEqual(chain["limits"], ["'T'[C] = x"])
@@ -716,7 +717,8 @@ class SemanticRules(unittest.TestCase):
             with self.subTest(name):
                 plan, res = self.demo_cube(script)
                 self.assertEqual(plan["groups"], [])
-                self.assertEqual(next(x for x in res if x["object"].endswith("[R]"))["status"], "blocked")
+                # the first one names no measure: it writes [R] itself
+                self.assertEqual(next(x for x in res if x["object"].endswith("[R]"))["status"], "manual" if name == "in a scope" else "blocked")
 
     def test_condition_of_a_cell_property_keeps_the_group(self):
         pv = "[Period View].[Period View]"
@@ -806,7 +808,7 @@ class SemanticRules(unittest.TestCase):
         reader = "Create Member CurrentCube.[Measures].[R] As [Measures].[Quantity] * 2;"
         for name, script in {
                 "target": "Scope([Version].[Version].&[1]); [Measures].[Quantity] = 1; End Scope; ",
-                "every measure": "Scope([Version].[Version].&[1]); This = 1; End Scope; "}.items():
+                "every stored measure": "Scope([Version].[Version].&[1], [Measures].Members); This = 1; End Scope; "}.items():
             with self.subTest(name):
                 _, res = self.demo_cube(script + reader)
                 r = next(x for x in res if x["object"].endswith("[R]"))
@@ -818,13 +820,16 @@ class SemanticRules(unittest.TestCase):
         self.assertNotIn("Sales Amount", plan["steps"])
         self.assertEqual([r for r in res if r["kind"] == "SCOPE"][-1]["class"], "C")
 
-    def test_refused_scope_on_every_measure_leaves_calculated_measures_to_their_readers(self):
+    def test_refused_scope_on_every_measure_refuses_the_calculated_measures(self):
         spec = spec_for({"fixture": "scope-demo"}, None)
         spec = dict(spec, measures=dict(spec["measures"], R0={"name": "R0", "aggregate": None}))
         _, res = self.demo_cube("Scope([Version].[Version].&[1]); This = 1; End Scope; "
                                 "Create Member CurrentCube.[Measures].[R0] As 1; "
                                 "Create Member CurrentCube.[Measures].[R] As [Measures].[R0] * 2;", spec)
-        self.assertNotEqual(next(x for x in res if x["object"].endswith("[R]"))["class"], "C")
+        for name in ("[R0]", "[R]"):
+            r = next(x for x in res if x["object"].endswith(name))
+            self.assertEqual((r["class"], r["dax"]), ("C", None))
+            self.assertIn("in a SCOPE over every measure", r["reason"])
 
     def bad_spec(self):
         spec = spec_for({"fixture": "scope-demo"}, None)

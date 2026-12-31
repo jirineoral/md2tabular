@@ -27,6 +27,7 @@ spec_from_generator() builds it from md2tab's Generator. Spec shape:
      "date": {"dimension", "table", "column", "fiscal_year_end": "6/30" | None},
      "kpis": {kpi_name: {"value": dax, "goal": dax}}}
 """
+import collections
 import re
 
 import mdx
@@ -2764,9 +2765,9 @@ def map_calculated_member(spec, stmt, scoped_text=""):
     measure = stmt.get("is_measure")
     mode = "measure" if measure else "calc_item"
     in_scope = bool(measure and name and mdx.targets_measure(scoped_text, name))
-    # its cells are not always what the formula says: assigned, also by a SCOPE that names no measure, or left empty by a hint
-    changed = in_scope or mdx.targets_unbounded_measures(scoped_text) or spec.get("_scope_without_measure") \
-        or bool(props.get("NON_EMPTY_BEHAVIOR"))
+    # its cells are not always what the formula says: assigned, also by a target that names no measure, or left empty by a hint
+    writes = spec.get("_script_writes")
+    changed = in_scope or bool(measure and name and writes and writes(name)) or bool(props.get("NON_EMPTY_BEHAVIOR"))
     try:
         dax, tr = translate(dict(spec, _calc_member=True, _own_scoped=changed) if measure else spec, stmt["expression"], mode)
     except Unsupported as e:
@@ -3368,49 +3369,149 @@ def register_calc_items(spec, stmts):
     return spec
 
 
-def scope_without_measure(stmts):
-    """Some SCOPE assigns values and neither it nor one around it names a measure: it writes every measure."""
-    names = []
-    for s in stmts:
-        if s["kind"] == "scope":
-            names.append(bool(names and names[-1]) or "measures" in s["text"].lower())
-        elif s["kind"] == "end_scope":
-            names = names[:-1]
-        elif s["kind"] == "assignment" and names and not names[-1] and not CELL_PROPERTY.match(assignment_body(s["text"])) \
-                and "measures" not in assignment_target(s["text"]).lower():
+# functions of the Measures dimension: which measure they give is not in the text
+MEASURES_FUNCTION = {"measures", "measureslevel", "members", "allmembers", "children", "currentmember", "defaultmember", "firstchild",
+                     "lastchild", "levels", "item", "unknownmember"}
+MEASURE_PATH = re.compile(r"(?P<inner>\.\s*)?(?:\[measures\]|(?<![\w\[&])measures(?![\w\]]))\s*\.\s*(?:\[(?P<name>(?:[^\]]|\]\])*)\]|(?P<bare>\w+))", re.I)
+MEMBER_KEY = re.compile(r"&\s*\[(?:[^\]]|\]\])*\]")
+
+
+def names_measures(text, known):
+    """The target of a statement says which measures it writes. The word alone does not: [Measures].CurrentMember and
+    DefaultMember name none, and a key, caption or attribute may be called Measures. `known`: lower-cased measure names."""
+    if re.search(r"\bmeasuregroupmeasures\s*\(", text, re.I):
+        return True
+    for m in MEASURE_PATH.finditer(text):
+        name = (m["name"] or m["bare"] or "").replace("]]", "]").lower()
+        inner = m["inner"] and not re.search(r"\bcurrentcube\s*$", text[:m.start()], re.I)      # [Product].[Measures].[X]
+        if name in known or not inner and name not in MEASURES_FUNCTION:
+            return True
+    return any(mm.group(1).replace("]]", "]").lower() in known
+               for mm in re.finditer(r"(?<![.\]&\w])\[((?:[^\]]|\]\])+)\](?!\s*\.)", text))
+
+
+def built_name(text):
+    """StrToSet("[Measures].[" + ... + "]"): a string put together that speaks of measures may give any of them. One literal
+    is read as the MDX it holds."""
+    import mdx_scope
+    bare = masked(text)
+    for m in mdx_scope.FROM_STRING.finditer(bare):
+        b, e = mdx_scope.call_arguments(bare, m.end())[0]
+        arg = text[b:e].strip()
+        if "measures" in arg.lower() and not re.fullmatch(r"'(?:[^']|'')*'|\"(?:[^\"]|\"\")*\"", arg):
             return True
     return False
 
 
-def script_writes(stmts, measures):
-    """-> f(cube name of a stored measure): the script assigns cells of it, converted or not, in a SCOPE or outside: by name, by
-    its measure group, through a named set, in a set of all measures or in a target that names no measure."""
-    sets = {"_set_mdx": script_sets(stmts)}
-    text = with_sets(sets, mdx.value_target_text(stmts))
-    known = {k.lower() for k in measures}
+def writes_stored_measures(stmts, measures, cube=None):
+    """-> f(cube name of a stored measure): some statement writes it through [Measures].Members or Children, also in a named set."""
+    found = [w for w in cell_writes(stmts, measures, cube) if w.stored and w.statement["kind"] != "freeze"]
+    return lambda name: any(w.writes(name) for w in found)
 
-    def names_none(s):
-        if s["scope_depth"] or s["kind"] not in ("create_cell_calculation", "freeze") and not assigns_cells(s):
-            return False
-        target = with_sets(sets, mdx.value_target_text([s]))
-        return bool(target.strip()) and "measures" not in target.lower() and not measure_names_in(target, known)
-    every = mdx.targets_unbounded_measures(text) or scope_without_measure(stmts) or any(map(names_none, stmts))
+
+# statement; text of its target; unnamed: it may write a calculated measure it does not name; stored: every stored measure, by no
+# name; writes: f(cube name of a measure)
+Write = collections.namedtuple("Write", "statement text unnamed stored writes")
+
+
+def cell_writes(stmts, measures, cube=None):
+    """[Write] of every statement that changes or pins cell values, in a SCOPE or outside.
+    The text holds the heads of the SCOPEs around it and the named sets it reaches, without conditions (Filter, IIF, HAVING) and
+    member keys. A measure is written by name, by its measure group, in a set or range of measures, or because the target names
+    none. The innermost part that speaks of measures decides: ([Measures].[X], ...) = 5 in SCOPE([Measures].AllMembers) writes [X].
+    `cube`: name of the cube, for a named set written as [Cube].[Set]."""
+    import mdx_scope
+    calculated = {s["name"].lower() for s in stmts if s["kind"] == "create_member" and s.get("is_measure") and s.get("name")}
+    known = {k.lower() for k in measures} | calculated
+    cubes = {"currentcube"} | {c.lower() for c in [cube, *(s.get("cube") for s in stmts)] if c}
     groups = {}
     for k, m in measures.items():
         if m.get("group"):
             groups.setdefault(m["group"].lower(), set()).add(k)
-    return lambda name: every or mdx.targets_measure(text, name, groups)
+
+    def plain(text):
+        return MEMBER_KEY.sub("&[]", mdx_scope.subject(text))
+    sets = {n: [plain(mdx_scope.unquoted_set(text)).lower()] for n, text in script_sets(stmts).items()}
+
+    def kind(text):
+        """What one target says about measures: `every` (any of them, the calculated too), `stored`, `named`, None."""
+        own = plain(text)
+        full = mdx_scope.followed(own, sets)
+        if mdx.targets_other_measures(full, known) or mdx_scope.adds_calculated_measures(full) or built_name(full) or \
+                re.search(r"\bmeasures\]?\s*\.\s*(?:defaultmember\b|\*)", full, re.I) or mdx_scope.leaves_the_measure(full, known):
+            return "every"
+        sure = mdx_scope.followed(mdx_scope.without_members(own, cubes), sets)
+        if mdx.targets_stored_measures(sure):
+            return "stored"
+        return "named" if names_measures(sure, known) else None
+
+    def reach(s, heads):
+        """(every, stored, names left out) of one assignment under the SCOPEs around it."""
+        own = mdx.value_target_parts([s])
+        for text in ["\n".join(own)] + [re.sub(r"^\s*SCOPE\b", "", h["text"], flags=re.I) for h in reversed(heads)]:
+            rest, out = mdx_scope.all_measures_but(text)
+            if out and kind(rest) != "named":       # something else in it speaks of every measure
+                out = None
+            found = kind(text)
+            if found:
+                return found == "every", found == "stored", out or ()
+        return not (s["kind"] == "freeze" and heads), False, ()
+
+    result_, heads = [], []
+    for s in stmts:
+        if s["kind"] == "scope":
+            heads.append(s)
+        elif s["kind"] == "end_scope":
+            heads = heads[:-1]
+        elif s["kind"] == "freeze" or assigns_cells(s):
+            text = mdx_scope.followed("\n".join(plain(p) for p in mdx.value_target_parts(heads + [s])), sets)
+            several = s["kind"] in ("assignment", "other") and len(mdx.branches(s["text"])) > 1      # IF ... THEN ... ELSE ...
+            found = [reach(b, heads) for b in ([dict(s, text=t) for t in writing_branches(s["text"])] if several else [s])]
+
+            def writes(name, found=found, text=text):
+                n = name.lower()
+                return any((every or stored and n not in calculated) and n not in out for every, stored, out in found) \
+                    or mdx.targets_measure(text, name, groups)
+            result_.append(Write(s, text, any(f[0] for f in found), any(f[1] for f in found), writes))
+    return result_
+
+
+def script_writes(stmts, measures, cube=None):
+    """-> f(cube name of a measure): the script assigns cells of it, converted or not, see cell_writes()."""
+    found = cell_writes(stmts, measures, cube)
+    return lambda name: any(w.writes(name) for w in found)
+
+
+def unconverted_writes(stmts, measures, idle=(), cube=None):
+    """{cube name of a calculated measure: why its formula must not stand for it}: an assignment writes its cells that does not
+    convert, and nothing in the model would show the assigned values: outside SCOPE, to a range of measures, or in a SCOPE over
+    every measure (it names none, AllMembers, AddCalculatedMembers). A SCOPE that names the measure is planned by mdx_scope.
+    `idle`: indexes of statements that write no cell the measures show (another member of a utility dimension) or only cells
+    of a member nothing rolls up from."""
+    known = {k.lower() for k in measures}
+    names = [s["name"] for s in stmts if s["kind"] == "create_member" and s.get("is_measure") and s.get("name")]
+    found = []
+    for w in cell_writes(stmts, measures, cube):
+        s = w.statement
+        ranged = mdx.targets_measure_range(w.text, known | {n.lower() for n in names})
+        if s["kind"] != "freeze" and (ranged or s["index"] not in idle and (w.unnamed or not s["scope_depth"])):
+            found.append((w.writes, (
+                f"{mdx.statement_label(s)} assigns a range of measures: which ones lie in it follows from the order of the cube, "
+                "so it may be one of them" if ranged else
+                f"{mdx.statement_label(s)} assigns its cells " + ("in a SCOPE over every measure" if s["scope_depth"] else "outside SCOPE"))
+                + ", which is not converted: MD shows the assigned value there, the formula another one"))
+    out = {n: next((why for writes, why in found if writes(n)), None) for n in names}
+    return {n: why for n, why in out.items() if why}
 
 
 def map_script(spec, script):
     stmts = mdx.parse_script(script or "")
     spec = register_calc_items(spec, stmts)
-    scoped_text = mdx.value_target_text(stmts)
-    spec["_flags"] = set_flags(spec, stmts)
-    spec["_scope_without_measure"] = scope_without_measure(stmts)
-    spec["_script_writes"] = script_writes(stmts, spec.get("measures") or {})       # read by goal_shape()
-    results = []
     import mdx_scope
+    scoped_text = mdx_scope.value_subjects(stmts)
+    spec["_flags"] = set_flags(spec, stmts)
+    spec["_script_writes"] = script_writes(stmts, spec.get("measures") or {}, spec.get("_cube"))   # read by goal_shape(), map_calculated_member()
+    results = []
     model = {k.lower(): (v.get("name") or k) for k, v in spec.get("measures", {}).items()}
     spec["_calc_reads"] = {
         model.get(s["name"].lower(), s["name"]): {model[r] for r in measure_names_in(s.get("expression"), model)}
@@ -3474,7 +3575,7 @@ def map_script(spec, script):
                 r = map_calculated_member(spec, item, scoped_text)
                 mname = item.get("name") if item.get("is_measure") else None
                 held = planned["stale_calc"].get((spec["measures"].get(mname) or {}).get("name") or mname)
-                if held:    # MD keeps the value from before the assignment, the formula would show the new one
+                if held:    # MD shows the frozen or the assigned value, the formula another one
                     r |= {"class": LEVEL_C, "status": "manual", "reason": held, "stale_freeze": held,
                           "name": mname, "dax": None, "patterns": []}
             elif k == "create_set":
@@ -3495,6 +3596,10 @@ def map_script(spec, script):
             else:
                 r = map_assignment(spec, item) | planned["loose"].get(item["index"], {})
         r["index"] = item["index"]
+        doubts = {mdx.statement_label(s): planned["doubts"][s["index"]]
+                  for s in ([item] if item.get("kind") != "scope_block" else flatten(item)) if planned["doubts"].get(s.get("index"))}
+        if doubts:
+            r["doubts"] = doubts        # read by apply_mdx_map.mark_assigned()
         results.append(r)
     if any(planned[k] for k in ("steps", "groups", "groups_refused")):
         results.append(result("SCOPE steps", "MDX script assignments", LEVEL_B, "internal", "measure steps",
@@ -3505,20 +3610,7 @@ def map_script(spec, script):
 CELL_PROPERTY = re.compile(r"(FORMAT_STRING|LANGUAGE|BACK_COLOR|FORE_COLOR|FONT_\w+|NON_EMPTY_BEHAVIOR)\s*\(", re.I)
 
 
-def masked(text):
-    """Same length as text, the inside of strings and of bracketed names blanked: what is left is MDX syntax."""
-    out, i, n = list(text), 0, len(text)
-    while i < n:
-        close = {'"': '"', "'": "'", "[": "]"}.get(text[i])
-        if close is None:
-            i += 1
-            continue
-        j = i + 1
-        while j < n and (text[j] != close or text[j + 1:j + 2] == close):
-            j += 2 if text[j] == close else 1
-        out[i + 1:j] = "_" * (min(j, n) - i - 1)
-        i = j + 1
-    return "".join(out)
+masked = mdx.masked
 
 
 THIS_IN_EXPRESSION = ("the right side names THIS: MD gives an error in those cells (\"The THIS statement cannot be used in an "
@@ -3568,8 +3660,17 @@ def top_equals(body):
     return -1
 
 
+def holds_branches(text):
+    """IF with an ELSE, or with another IF as its THEN: its assignments are in mdx.branches(), not in assignment_body()."""
+    found = mdx.branches(text)
+    return len(found) > 1 or found != [text] and bool(re.match(r"\s*IF\b", assignment_body(text), re.I))
+
+
 def assignment_left(text):
-    """Left side of the assignment of a statement."""
+    """Left side of the assignment of a statement; of IF ... THEN ... ELSE ... those of the branches that write cells, joined to
+    a text that is no subcube: each of them says where cells change."""
+    if holds_branches(text):
+        return " ELSE ".join(assignment_left(b) for b in writing_branches(text) or mdx.branches(text))
     body = assignment_body(text)
     i = top_equals(body)
     return body[:i] if i >= 0 else body
@@ -3577,19 +3678,28 @@ def assignment_left(text):
 
 def assignment_target(text):
     """What says where a statement assigns: its IF condition with the left side, or the subcube of a cell calculation."""
-    m = re.match(r"\s*CREATE\s+CELL\s+CALCULATION\b.*?\bFOR\s+'(.*?)'\s+AS\b", text, re.I | re.S)
-    return m.group(1) if m else text[:then_offset(text)] + " " + assignment_left(text)
+    cells = mdx.cell_calculation_target(text) if mdx.CELL_CALCULATION.match(text) else None
+    return cells if cells is not None else text[:then_offset(text)] + " " + assignment_left(text)
+
+
+def writing_branches(text):
+    """The branches of IF ... THEN ... ELSE ... END IF that change cell values; one that sets a property (Format_String) does not."""
+    return [b for b in mdx.branches(text) if assigns_cells({"kind": "assignment", "text": b})]
 
 
 def assigns_cells(s):
-    """A statement that changes cell values, however it is written: a path, tuple, set or THIS on the left of =. A
-    function on the left is a property (Format_String, Visible, Caption), which changes no number."""
+    """A statement that changes cell values, however it is written: a path, tuple, set, * (every cell), set function (Descendants,
+    Leaves, Root) or THIS on the left of =. A property on the left (Format_String, Visible, Caption) changes no number."""
     if s.get("kind") == "create_cell_calculation":
         return True
     if s.get("kind") not in ("assignment", "other"):
         return False
+    if holds_branches(s["text"]):
+        return bool(writing_branches(s["text"]))
     body = assignment_body(s["text"])
-    return top_equals(body) >= 0 and bool(re.match(r"(THIS\b|[(\[{]|[A-Za-z_]\w*\s*\.)", masked(body), re.I))
+    i = top_equals(body)
+    return i >= 0 and not mdx.assigns_property(body) and \
+        bool(re.match(r"(THIS\b|[(\[{*]|[A-Za-z_]\w*\s*(?:[.(]|$))", masked(body[:i]), re.I))
 
 
 def script_sets(stmts):
@@ -3668,12 +3778,13 @@ def map_cube(spec, cube, positions=None):
     {(table, column): DAX} that the generated DAX references (the apply step adds them to the model)."""
     spec = dict(spec)
     spec["_positions"] = positions if positions is not None else {}
+    spec["_cube"] = cube.get("name")
     results = map_script(spec, cube.get("mdx_script"))
     planned = next((r["plan"] for r in results if r["kind"] == "SCOPE steps"), {})
     spec["_uneven"], spec["_calc_reads"] = planned.get("uneven"), planned.get("calc_reads")
     spec["_assigned"] = planned.get("assigned")
     stmts = mdx.parse_script(cube.get("mdx_script") or "")
-    spec["_script_writes"] = script_writes(stmts, spec.get("measures") or {})       # read by goal_shape()
+    spec["_script_writes"] = script_writes(stmts, spec.get("measures") or {}, spec.get("_cube"))       # read by goal_shape()
     spec["_flags"] = set_flags(spec, stmts)
     spec = register_calc_items(spec, stmts)
     for k in cube.get("kpis", []):
@@ -3783,8 +3894,12 @@ def script_dependencies(spec, results):
                     "(fully) converted: the numbers differ wherever those assignments apply.")
             if soft and note not in r["notes"]:
                 r["notes"].append(note)
-    for md in missing | partial:  # no measure steps for a measure whose script logic is not fully converted
-        plan["steps"].pop((spec["measures"].get(md) or {}).get("name") or md, None)
+    for md in sorted(missing | partial):  # no measure steps for a measure whose script logic is not fully converted
+        name = (spec["measures"].get(md) or {}).get("name") or md
+        lost = {s["top"] for s in (plan["steps"].pop(name, None) or {"steps": ()})["steps"]}
+        for r in results:
+            if r["kind"] == "SCOPE" and r.get("index") in lost:
+                r.setdefault("doubts", {}).setdefault(r["object"], []).append(name)
 
 
 # ---------------------------------------------------------------- spec from the md2tab generator

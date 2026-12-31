@@ -17,7 +17,7 @@ with numbers that the result returns what the cube returns.
 Tested on: the public Adventure Works Multidimensional samples (Enterprise, Standard, the tutorial lessons),
 WideWorldImporters, a third-party cube (Packt Sales, not included here) and a synthetic SCOPE-heavy cube.
 
-Result (comparison against both engines, last on 2026-12-30: Adventure Works Enterprise and
+Result (comparison against both engines, last on 2026-12-31: Adventure Works Enterprise and
 Standard, tutorial Lesson 10, Packt Sales and WideWorldImporters completely, the synthetic SCOPE cube in 14 of 20
 combinations of script version and view): no `fail` on any of these cubes. Known gaps, unverified, grain
 and skipped comparisons, and 8 differences on WideWorldImporters found by an extra check, are listed in
@@ -109,6 +109,12 @@ so you can judge the result without running anything.
 - KPI trends convert when they follow the usual template (empty previous period, then growth) and are a number in every
   branch. A trend that is lost has its own item in the report. A goal that asks for itself a year back converts only in the
   shape of the usual template, over a plain sum that the script does not assign.
+- **Values the script assigns outside SCOPE** (`[Measures].[X] = 5`, `Descendants(...) = 5`) or to a range of measures
+  (`SCOPE([Measures].[A]:[Measures].[C])`), and a `SCOPE` that names no measure and does not convert. A calculated measure such a statement may write becomes a `BLANK()`
+  placeholder with the statement in its reason, and so does a KPI goal that depends on it. A target that names no
+  measure counts as every measure; `[Measures].Members` as the stored ones, so a formula that reads them stays, marked
+  `review`. Stored measures keep their aggregation, marked `review` with the statement in the report. When the statement stays on
+  a member nothing rolls up from (a version, a scenario), the calculated measures keep their formula too, marked `review`.
 - Generated DAX favours MDX fidelity over readability: a translated `CurrentMember` becomes a ladder of level
   conditions. `--current-member grouping` gives shorter DAX that ignores slicers; an assignment in the script still follows a filter on one member.
 - Ragged hierarchies (`HideMemberIf`) become hidden level columns with `hideMembers: hideBlankMembers`, unless the

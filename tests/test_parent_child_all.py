@@ -166,11 +166,27 @@ PRODUCT, PRODUCTS = "[Product].[Product].[All Products]", "[Product].[Product].[
 
 @pytest.mark.parametrize("outer, inner, flat", [
     (PC_ALL, KEYS, KEYS), (KEY_ALL, KEYS, KEYS), (KEYS, PC_ALL, PC_ALL), (TITLE_ALL, TITLES, TITLES),
-    (PRODUCT, PRODUCTS, PRODUCTS), (PRODUCTS, PRODUCT, PRODUCT)])
+    (PRODUCT, PRODUCTS, PRODUCTS)])
 def test_the_inner_scope_on_the_same_attribute_wins(outer, inner, flat):
     """the All member outside swallowed the level inside: 7 everywhere, MD adds up the members"""
     nested = f"SCOPE({R}, {outer});\nSCOPE({inner});\nTHIS = 7;\nEND SCOPE;\nEND SCOPE;\n"
     assert steps(nested) == steps(assign(f"{R}, {flat}"))
+
+
+def test_the_all_member_inside_its_level_keeps_the_attributes_above():
+    """measured on the synthetic cube (nn-level-all): MD writes the regions, not the grand total"""
+    assert steps(f"SCOPE({R}, {PRODUCTS});\nSCOPE({PRODUCT});\nTHIS = 7;\nEND SCOPE;\nEND SCOPE;\n") is None
+
+
+@pytest.mark.parametrize("outer, inner, converts", [
+    (PRODUCTS, "[Product].[Color].&[Red]", False), (PRODUCTS, "[Product].[Category].&[1]", False),
+    ("[Product].[Subcategory].[Subcategory].Members", "[Product].[Category].&[1]", True),
+    (PRODUCTS, "[Product].[Color].&[Red], [Product].[Product].[Product].Members", True)])
+def test_a_level_leaves_the_other_attributes_above_it(outer, inner, converts):
+    """measured (nest-product-color): inside the products MD writes red per category, size and so on, 66 577 477.70 in total,
+    the flat SCOPE on red 66 577 043.70"""
+    got = steps(f"SCOPE({R}, {outer});\nSCOPE({inner});\nTHIS = 7;\nEND SCOPE;\nEND SCOPE;\n")
+    assert got == (steps(assign(f"{R}, {inner}")) if converts else None)
 
 
 def test_a_member_of_the_hierarchy_in_a_tuple_leaves_the_other_attributes():

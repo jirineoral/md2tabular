@@ -90,30 +90,59 @@ class Subcube:
     def __init__(self, measures=None, parts=None):
         self.measures = measures          # None = every measure
         self.parts = parts or {}
+        self.open = {}                    # attributes named with .Members, the All member included: {id: (dimension, attribute)}
 
     def intersect(self, other):
-        ms = self.measures
-        if other.measures is not None:
-            ms = other.measures if ms is None else [m for m in ms if m in other.measures]
+        """The subcube of a SCOPE `other` inside this one. MD does not intersect them (measured, nn-* of tools/freeze_probe.py): what
+        the inner SCOPE names takes the place of the outer restriction of the same attribute, of the attributes below it and
+        of the measures. Only the attributes above that the outer member had set as well stay: [Store].&[2] sets its
+        region, so {[Store].&[1], [Store].&[3]} inside it is store 1 when that is the other store of the region. Which
+        members belong together is in the data, so a case that depends on it is refused."""
+        ms = self.measures if other.measures is None else other.measures
         parts = dict(self.parts)
+        named = [(p.dim, p.a) for p in other.parts.values()]
+
+        def replaced(a):
+            """The inner SCOPE names attribute a, or one above it (not the key of a dimension with a parent-child hierarchy:
+            both restrictions stay, measured, nest-*)."""
+            return any(a["table"] == x["table"] and (a["column"] == x["column"] or a["column"] in (x.get("below") or ()) and
+                                                     not is_parent_child_key(dim, a)) for dim, x in named)
+
+        def finer(a):
+            """The inner SCOPE is on members below attribute a: each of them has a member of a, whatever level was outside."""
+            return any(p.kind != "all" and p.a["table"] == a["table"] and p.a["column"] in (a.get("below") or ())
+                       for p in other.parts.values())
+
+        def replace(q, p):
+            """q gives way to p: refused when an attribute above q keeps the member q gave it, or the level (which matters unless p is on q's
+            own attribute and has members of its own)."""
+            if q.kind == "all" or q.kind == "level" and p.kind != "all" and p.id == q.id or is_parent_child_key(q.dim, q.a):
+                return
+            stay = [n for n, x in q.dim["attributes"].items() if x["table"] == q.a["table"] and
+                    q.a["column"] in (x.get("below") or ()) and not replaced(x) and not (q.kind == "level" and finer(x))]
+            if stay:
+                raise Unsupported("nested SCOPE names an attribute again that the outer SCOPE restricts: MD takes the inner members, but only "
+                                  f"those with the same {', '.join(f'[{n}]' for n in stay[:3])} as the outer ones; "
+                                  "write one SCOPE with the members that are meant")
+
+        for dim, a in other.open.values():
+            if any(q.a["table"] == a["table"] and (q.a["column"] == a["column"] or q.a["column"] in (a.get("below") or ()))
+                   for q in parts.values()):
+                raise Unsupported("nested SCOPE names an attribute with .Members that the outer SCOPE restricts: in MD the All member and "
+                                  "all its members take the place of the restriction")
         for k, p in other.parts.items():
-            # attribute overwrite (measured on MD): naming an attribute resets the outer restrictions on the
-            # attributes below it in the same dimension (a nested SCOPE on a year drops an outer month grain)
-            # (not the key of a dimension with a parent-child hierarchy: both restrictions stay, measured, nest-*)
-            for k2, q2 in list(parts.items()):
+            for k2, q2 in self.parts.items():
                 if k2 != k and q2.a["table"] == p.a["table"] and q2.a["column"] in (p.a.get("below") or []) and \
                         not is_parent_child_key(q2.dim, q2.a):
-                    del parts[k2]
-            q = parts.get(k)
-            # a level inside the All member takes its place, in any dimension (measured, nest-all-keys, nest-product)
-            if q is None or q.kind == "level" or q.kind == "all" and p.kind == "level":
-                parts[k] = p
-            elif p.kind == "level":
-                continue
-            elif q.kind == p.kind == "members" and q.by == p.by:
-                parts[k] = Part(q.dim, q.a, "members", q.values & p.values, q.by)
-            else:
+                    replace(q2, p)
+                    parts.pop(k2, None)
+            q = self.parts.get(k)
+            if q is None or q.kind == p.kind == "members" and q.by == p.by and p.values <= q.values:
+                continue                  # nothing to replace, or only narrower
+            if "subtree" in (q.kind, p.kind) and q.kind != "level":
                 raise Unsupported("nested SCOPE restricts the same attribute in two incompatible ways")
+            replace(q, p)
+        parts.update(other.parts)
         return Subcube(ms, parts)
 
 
@@ -159,10 +188,54 @@ def subcube(tr, spec, inner):
         if through and a.get("usage") != "Key":
             tr.no_tree_key(through, "a level above the key")
 
+    def add_beside(items):
+        """The arguments of the SCOPE. Two hierarchies with the same attribute cross: only the members in both
+        stay (measured, nn-twice-hierarchy), while the members of a set add up."""
+        nonlocal sc
+        outside, sides = sc, []
+        for it in items:
+            sc = Subcube()
+            add(it)
+            if any(k in sc.parts for k in sc.open):
+                raise Unsupported("set of one attribute mixes .Members, which includes the All member, with a member or a level")
+            sides.append(sc)
+        sc = Subcube()
+        for side in sides:
+            for k, p in side.parts.items():
+                q = sc.parts.get(k)
+                if q is None or q.kind == "level" and p.kind == "members":
+                    sc.parts[k] = p
+                elif q.kind == p.kind and q.values == p.values and q.by == p.by or q.kind == "members" and p.kind == "level":
+                    continue
+                elif "all" in (q.kind, p.kind):
+                    raise Unsupported("set of one attribute mixes its All member with members, a level or a subtree")
+                else:
+                    raise Unsupported("the same attribute twice in one SCOPE, through two hierarchies: MD takes the members in both")
+            if side.measures is not None:
+                add_measures(side.measures)
+            sc.open.update(side.open)
+        sc.open = {k: v for k, v in sc.open.items() if k not in sc.parts}     # beside .Members a member is the member
+        sc, crossed = outside, sc
+        return crossed
+
     def add(node):
-        if node.t in ("set", "tuple"):
+        if node.t == "set":
             for it in node.a[0]:
                 add(it)
+            return
+        if node.t == "tuple":
+            one = add_beside(node.a[0])
+            for k, p in one.parts.items():      # the tuples of a set add up like its members
+                q = sc.parts.get(k)
+                if q is not None and q.kind == p.kind == "members" and q.by == p.by:
+                    q.values = q.values | p.values
+                elif q is None or q.kind == p.kind and q.values == p.values or q.kind == "members" and p.kind == "level":
+                    sc.parts[k] = p
+                else:
+                    raise Unsupported("set of one attribute mixes members with its All member, a level or a subtree")
+            if one.measures is not None:
+                add_measures(one.measures)
+            sc.open.update(one.open)
             return
         if node.t == "paren":
             return add(node.a[0])
@@ -193,8 +266,11 @@ def subcube(tr, spec, inner):
                 raise Unsupported("Descendants() of something other than a member of a regular hierarchy")
             own_level(r, r.attr)
             p = Part(r.dim, r.attr, "subtree", {r.value}, "key" if r.by == "key" else "name")
-            if (sc.parts.get(p.id) or p).kind == "all":
+            q = sc.parts.get(p.id) or p
+            if q.kind == "all":
                 raise Unsupported("set of one attribute mixes its All member with a level or a subtree")
+            if (q.kind, q.by, q.values) != (p.kind, p.by, p.values):
+                raise Unsupported("set of one attribute mixes a subtree with other members")
             sc.parts[p.id] = p
             return
         if node.t == "prop" and node.a[1] in ("MEMBERS", "ALLMEMBERS", "CHILDREN") and node.a[0].t == "path":
@@ -203,14 +279,17 @@ def subcube(tr, spec, inner):
                 a = _ci(r.dim["attributes"], r.level["attribute"])
                 own_level(r, a)
                 p = Part(r.dim, a, "level")
-                if (sc.parts.get(p.id) or p).kind == "all":
+                if (sc.parts.get(p.id) or p).kind in ("all", "subtree"):
                     raise Unsupported("set of one attribute mixes its All member with a level or a subtree")
                 sc.parts[p.id] = p
                 return
             if r.kind == "hier" and r.hier.get("attribute_hierarchy"):
                 if any(x.get("utility") for x in r.dim["attributes"].values()):
                     raise Unsupported(f"{node.a[1].title()} of a utility dimension in a SCOPE")
-                return  # [Dim].[Attribute].Members includes the All member: no restriction
+                for lv in r.hier["levels"]:     # the All member too: no restriction, but it replaces an outer one
+                    a = _ci(r.dim["attributes"], lv["attribute"])
+                    sc.open[(a["table"], a["column"])] = (r.dim, a)
+                return
             raise Unsupported(f"{node.a[1].title()} of a {r.kind} in a SCOPE")
         if node.t == "path":
             parts = node.a[0]
@@ -251,7 +330,7 @@ def subcube(tr, spec, inner):
                 a = _ci(r.dim["attributes"], r.level["attribute"])
                 own_level(r, a)
                 p = Part(r.dim, a, "level")
-                if (sc.parts.get(p.id) or p).kind == "all":
+                if (sc.parts.get(p.id) or p).kind in ("all", "subtree"):
                     raise Unsupported("set of one attribute mixes its All member with a level or a subtree")
                 sc.parts[p.id] = p
                 return
@@ -260,8 +339,7 @@ def subcube(tr, spec, inner):
             raise Unsupported("member range (A : B) in a SCOPE")
         raise Unsupported(f"SCOPE part {node.t}")
 
-    for part in mdx.split_top_level(inner):
-        add(parse(part.strip()))
+    sc = add_beside([parse(part.strip()) for part in mdx.split_top_level(inner)])
     return sc
 
 
@@ -508,18 +586,20 @@ def step_dax(cond, value, prev, aggx="SUMX"):
 
 def flatten_block(spec, blk):
     """[(statement, subcube or None, error, last recognized subcube)] for one top-level SCOPE block, nested scopes
-    intersected."""
+    combined (Subcube.intersect)."""
     out = []
 
     def rec(b, parent, err, known):
-        cur = None
-        if not err:
-            try:
-                sc = subcube(Translator(spec), spec, scope_args(b["scope"]["text"], "SCOPE"))
-                cur = parent.intersect(sc) if parent is not None else sc
-                known = cur
-            except Unsupported as e:
-                err = f"{e.reason} (in {' '.join(b['scope']['text'].split())[:120]})"
+        cur = sc = None
+        try:
+            sc = subcube(Translator(spec), spec, scope_args(b["scope"]["text"], "SCOPE"))
+            if not err:
+                cur = known = parent.intersect(sc) if parent is not None else sc
+        except Unsupported as e:
+            err = err or f"{e.reason} (in {' '.join(b['scope']['text'].split())[:120]})"
+        if cur is None and known is not None:       # refused: the measures an inner SCOPE names are still the ones it writes
+            unread = sc is None and re.search(r"\bmeasure", b["scope"]["text"], re.I)
+            known = Subcube(None if unread else sc.measures if sc and sc.measures is not None else known.measures, known.parts)
         for ch in b["children"]:
             if ch.get("kind") == "scope_block":
                 rec(ch, cur, err, known)
@@ -722,9 +802,18 @@ EVERY_MEASURE = re.compile(r"(?:\[measures\]|\bmeasures)\s*(?:\.\s*(?:\[measures
 FROM_STRING = re.compile(r"\bstrto(?:set|member|tuple)\s*\(", re.I)
 MEASURES_NAMED = re.compile(r"\[measures\]|(?<![\w\[])measures\s*\.|measuregroupmeasures", re.I)
 # functions whose arguments after the first only filter, order or remove (measured for Filter and TopCount), IIF, whose
-# first one only chooses, and NonEmptyCrossJoin, whose sets after the count only filter (both measured, gp-iif, gp-necj)
+# first one only chooses, and NonEmptyCrossJoin, whose sets after the count only filter (both measured, gp-iif, gp-necj);
+# Descendants(<member>, <measure>) = 5 reads the measure as a distance and writes every measure (measured,
+# script-writes-2026-12-31.txt), Ancestor(s)(), ParallelPeriod() and LastPeriods() take a number the same way
 NARROWING = re.compile(r"\b(filter|order|(?:top|bottom)(?:count|sum|percent)|nonempty|exists|except|head|tail|subset|iif|"
-                       r"nonemptycrossjoin)\s*\(", re.I)
+                       r"nonemptycrossjoin|descendants|ancestors?|parallelperiod|lastperiods|drill(?:down|up)(?:level|member)(?:top|bottom)?)\s*\(", re.I)
+# the set of Extract() keeps only the hierarchies named after it; the argument of .Lag() or .Item() is a number
+EXTRACT = re.compile(r"\bextract\s*\(", re.I)
+METHOD = re.compile(r"\.\s*(?:lag|lead|item|levels|properties)\s*\(", re.I)       # not Assembly.Function(<set>)
+HAVING = re.compile(r"(?<![.\w&])having\b", re.I)       # {set} HAVING <condition>
+# one measure and nothing else, for Except() over lists
+ONE_MEASURE = re.compile(r"\s*(?:(?:currentcube\s*\.\s*)?(?P<path>\[measures\]|measures)\s*\.\s*)?(?P<name>\[(?:[^\]]|\]\])*\])\s*", re.I)
+MEASURE_SET = re.compile(r"[\s{(]*(?:\[measures\]|measures)\s*\.\s*(?:\[measureslevel\]\s*\.\s*)?(?:all)?members[\s})]*", re.I)
 
 
 def call_arguments(bare, start):
@@ -744,6 +833,39 @@ def call_arguments(bare, start):
     return [(b, e - 1) for b, e in zip(spans, spans[1:])] + [(spans[-1], i)]
 
 
+def measure_list(text, begin, end):
+    """[(start, end, identity)] of a list of measures {[Measures].[A], [Measures].[B]} in text[begin:end], None for anything else."""
+    while True:
+        begin += len(text[begin:end]) - len(text[begin:end].lstrip())
+        end -= len(text[begin:end]) - len(text[begin:end].rstrip())
+        if text[begin:begin + 1] + text[end - 1:end] not in ("{}", "()"):
+            break
+        begin, end = begin + 1, end - 1
+    out = []
+    for item in mdx.split_top_level(text[begin:end]):
+        m = ONE_MEASURE.fullmatch(item)
+        if not m:
+            return None
+        out.append((begin, begin + len(item), (bool(m["path"]), m["name"].lower())))
+        begin += len(item) + 1
+    return out
+
+
+def all_measures_but(text):
+    """(text without the call, lower-case names left out) of `Except([Measures].AllMembers, {[Measures].[X]})`, (text, None) without
+    one such call. The call leaves a measure without a name behind: the text still says that it is about measures."""
+    bare, found = mdx_map.masked(text), []
+    for m in re.finditer(r"\bexcept\s*\(", bare, re.I):
+        args = call_arguments(bare, m.end())
+        minus = measure_list(text, *args[1]) if len(args) > 1 and MEASURE_SET.fullmatch(text[slice(*args[0])]) else None
+        if minus and all(path for _, _, (path, _) in minus):
+            found.append((m.start(), args[-1][1] + 1, {mdx.unbracket(name) for _, _, (_, name) in minus}))
+    if len(found) != 1:
+        return text, None
+    (b, e, names), = found
+    return text[:b] + "[Measures].[]" + text[e:], names
+
+
 def subject(text):
     """MDX without the conditions and ordering of its set functions: a measure named only there is not in the set. The
     MDX inside a string (StrToSet) is cut the same way."""
@@ -755,19 +877,47 @@ def subject(text):
         kept, name = args[:1], m.group(1).lower()
         if name == "iif":
             kept = args[1:]
+        elif name == "parallelperiod":
+            kept = args[:1] + args[2:]
+        elif name == "lastperiods":
+            kept = args[1:]
         elif name == "nonemptycrossjoin":       # without a count every set is in the result
             count = bare[slice(*args[-1])].strip("() \t\r\n")
             kept = args[:int(count)] if count.isdecimal() else args
+        elif name == "except" and len(args) > 1:        # Except({[A], [B]}, {[B]}) holds [A] only
+            left, minus = measure_list(text, *args[0]), measure_list(text, *args[1])
+            gone = {n for _, _, n in minus or ()}
+            if left and any(n not in gone for _, _, n in left):
+                for b, e, n in left:
+                    if n in gone:
+                        out[b:e] = " " * (e - b)
         for b, e in args:
             if (b, e) not in kept:
                 out[b:e] = " " * (e - b)
+    for m in EXTRACT.finditer(bare):
+        args = call_arguments(bare, m.end())
+        if len(args) > 1 and not any(re.search(r"\bmeasures\b", text[b:e], re.I) for b, e in args[1:]):
+            out[args[0][0]:args[0][1]] = " " * (args[0][1] - args[0][0])
+    for m in METHOD.finditer(bare):
+        b, e = m.end(), call_arguments(bare, m.end())[-1][1]
+        if not text[b:e].strip().isdecimal():
+            out[b:e] = " " * (e - b)
+    for m in HAVING.finditer(bare):
+        b, e = m.start(), call_arguments(bare, m.end())[0][1]
+        out[b:e] = " " * (e - b)
 
     def inside(m):
-        if not m["string"] or not NARROWING.search(m["string"]):
+        if not m["string"] or not ("(" in m["string"] or HAVING.search(m["string"])):
             return m.group()
         quote = m["string"][0]
         return quote + subject(m["string"][1:-1].replace(quote * 2, quote)).replace(quote, quote * 2) + quote
     return STRING_OR_NAME.sub(inside, "".join(out))
+
+
+def value_subjects(stmts):
+    """mdx.value_target_text() cut to what is in its sets: a measure only taken out or compared (Except, Filter, HAVING) is not
+    written."""
+    return "\n".join(subject(p) for p in mdx.value_target_parts(stmts))
 
 
 def adds_calculated_measures(text):
@@ -838,6 +988,48 @@ def followed(text, sets, members=None):
                     chunks += table[name]
         i += 1
     return "\n".join(chunks)
+
+
+MDX_PATH = re.compile(r"(\[(?:[^\]]|\]\])*\]|(?<![\w.&])\w+)((?:\s*\.\s*&?\s*(?:\[(?:[^\]]|\]\])*\]|\w+))+)")
+
+
+def without_members(text, cubes):
+    """Text without the paths that are members of a dimension: they name no measure and no named set, whatever their parts are
+    called ([Store].[Store].&[1] beside a measure or a set Store). What stays: [Measures]..., [Cube].[Set], and [Set] of
+    [Set].Item(0). `cubes`: lower-case names of the cube, which a dimension may share ([Sales].[Region].&[1])."""
+    def part(m):
+        root, rest = mdx.unbracket(m.group(1)).lower(), re.findall(r"\.\s*(&?\s*(?:\[(?:[^\]]|\]\])*\]|\w+))", m.group(2))
+        of_set = [r.lower() in ("item", "current") for r in rest] + [True]
+        if root == "measures" or root == "currentcube" or root in cubes and (
+                mdx.unbracket(rest[0]).lower() == "measures" or not of_set[0] and of_set[1]):
+            return m.group()
+        return m.group(1) + "." if of_set[0] else " "
+    return MDX_PATH.sub(part, text)
+
+
+def leaves_the_measure(text, known):
+    """The target starts at a measure and goes on to a member the text does not name: [X].NextMember, [X].Level.AllMembers,
+    [Measures].[X].Hierarchy.DefaultMember, ([X], <member>).Item(1). A bare [X] may as well be a dimension: then it names no
+    measure either."""
+    for m in MDX_PATH.finditer(text):
+        root, rest = m.group(1), re.findall(r"\.\s*(&?\s*(?:\[(?:[^\]]|\]\])*\]|\w+))", m.group(2))
+        name = mdx.unbracket(root).lower()
+        if name == "measures":
+            if {"defaultmember", "currentmember", "unknownmember", "firstchild", "lastchild"} & {r.lower() for r in rest[1:]}:
+                return True
+        elif name in known and rest[0][0] not in "[&":
+            return True
+    bare = mdx_map.masked(text)
+    for m in re.finditer(r"\)\s*\.\s*item\s*\(", bare, re.I):
+        depth, comma = 0, False
+        for i in range(m.start(), -1, -1):
+            depth += {")": 1, "}": 1, "(": -1, "{": -1}.get(bare[i], 0)
+            comma |= bare[i] == "," and depth == 1
+            if not depth:
+                break
+        if comma and not re.search(r"\w\s*$", bare[:i]):      # a tuple, not the arguments of a function
+            return True
+    return False
 
 
 def enclosing_scopes(statements, top, index):
@@ -933,7 +1125,7 @@ def stale_readers(spec, statements, by_block, steps, calc_reads, frozen_by, defa
                     own = own or {n for h in enclosing_scopes(statements, top, st["index"]) for n in pinned(h)}
                 own = own or every_calculated(st["index"], enclosing_scopes(statements, top, st["index"]) + [text])
                 pins += [(st["index"], n) for n in own or ()]
-            elif not mdx_map.CELL_PROPERTY.match(mdx_map.assignment_body(text)):
+            elif mdx_map.assigns_cells(st) or not mdx.assigns_property(mdx_map.assignment_body(text)):
                 assigned += [(st["index"], n, other_member(sc)) for n in names or [None]]
     for s in statements:
         if s["kind"] == "freeze" and s.get("scope_depth", 0) == 0:
@@ -985,13 +1177,14 @@ def plan(spec, blocks, loose=(), loose_freezes=(), statements=()):
     Returns {"results": {top block index: result}, "steps": {measure model name: {"base", "steps", "measure"}},
     "groups": [utility calculation groups], "loose": {statement index: what it refuses},
     "freezes": {statement index: result of a FREEZE outside SCOPE},
-    "stale_calc": {model name of a calculated measure a FREEZE holds back: reason},
+    "stale_calc": {model name of a calculated measure a FREEZE holds back or an assignment writes that does not convert: reason},
+    "doubts": {statement index: model names of the measures whose cells it writes and whose DAX does not show it},
     "uneven": function (stored measure, dimension, attribute, subcube that reads it): its cells do not add up along the attribute}. The last one
     is also left in spec["_uneven"] for the expressions translated after it."""
     utility = spec.get("utility") or {}
     by_block = {b["index"]: flatten_block(spec, b) for b in blocks if b.get("kind") == "scope_block"}
     out = {"results": {}, "steps": {}, "groups": [], "loose": {}, "freezes": {}, "groups_refused": {},
-           "stale_calc": {}, "uneven": None}
+           "stale_calc": {}, "uneven": None, "doubts": {}}
     tainted = {}                 # measure name -> reason of the first refused statement that may assign it
     measure_steps = {}           # md measure name -> [step]
     freezes = {}                 # md measure name -> [(cell condition, step index before freeze)]
@@ -1000,6 +1193,9 @@ def plan(spec, blocks, loose=(), loose_freezes=(), statements=()):
     order = []
     group_failed = {}            # utility dim -> reason (a refused statement on one of its members)
     limits = []                  # refused statements that stay on cells of a non-default member (no taint)
+    limited = set()              # indexes of the statements on such cells
+    refused = {}                 # index of a refused statement in a SCOPE -> its block, when it may write what the measures show
+    elsewhere = set()            # assignments that stay on another member of a utility dimension
 
     def refuse(info, reason, sc, unread=False, numbers=True, target=""):
         """Record a refused statement and taint everything it may assign: one non-default utility member fails the
@@ -1007,7 +1203,7 @@ def plan(spec, blocks, loose=(), loose_freezes=(), statements=()):
         (every measure when unknown; the measures `target`, the left side of the assignment, names as a plain tuple)
         and fails the utility dimensions it restricts, those `target` names, or, with `unread` (a SCOPE not understood),
         those its block mentions: a false hit only leaves the dimension unconverted. `numbers=False`: a cell property,
-        which changes no value of the measures."""
+        which changes no value of the measures. -> False when no measure is tainted."""
         info["reasons"].append(reason)
         udim = None
         if sc is not None:
@@ -1023,7 +1219,7 @@ def plan(spec, blocks, loose=(), loose_freezes=(), statements=()):
             if numbers:
                 add_cells(info["dims"], dname, {mdx_map.key_text(udim[1])} if alone else None)
         if not numbers or alone and not on_default(spec, sc, utility):
-            return
+            return False
         known = {k.lower(): m for k, m in spec["measures"].items()}
         # only a plain path or tuple says what is assigned: a measure in If ... Then or Except() is not the target
         plain = not re.sub(r"\[[^\]]*\]", "", target).strip(" \t\r\n().,&")
@@ -1031,11 +1227,12 @@ def plan(spec, blocks, loose=(), loose_freezes=(), statements=()):
             (sc.measures if sc is not None and sc.measures is not None else spec["measures"].values())
         names = {m["name"] for m in ms if m.get("name")}
         tainted.update(dict.fromkeys(names - set(tainted), reason))
-        # an assignment that names no measure reaches the stored ones only (Measures.Members has no calculated member)
+        # Measures.Members holds no calculated measure. A target that names no measure reaches them too: added below, from cell_writes()
         every = not (plain and mdx_map.measure_names_in(target, known)) and (sc is None or sc.measures is None)
         info["writes"] |= {m["name"] for m in ms if m.get("name") and (m.get("group") or not every)}
         if dims | named:
             info["measures"] |= names
+        return True
 
     def keep_look(info, text):
         """A cell property that cannot convert changes no number: the value assignments next to it still convert, only
@@ -1067,6 +1264,16 @@ def plan(spec, blocks, loose=(), loose_freezes=(), statements=()):
                 fz = sc
             else:
                 fz = without_idle_alls(subcube(tr, spec, args))
+                for q in sc.parts.values() if sc is not None else ():
+                    p = fz.parts.get(q.id)
+                    if q.kind in ("level", "all") and any(
+                            x["column"] == f.a["column"] and f.kind in ("level", "members") for f in fz.parts.values()
+                            if f.a["table"] == q.a["table"] for x in below(q.dim, q.a)):
+                        continue          # every store has a region
+                    if p is None or q.kind not in ("level", "all") and not (
+                            q.kind == p.kind == "members" and q.by == p.by and p.values <= q.values):
+                        raise Unsupported("FREEZE inside a SCOPE that restricts other cells: MD pins only those in both "
+                                          "(name the members of the SCOPE in the FREEZE too)")
             ms = fz.measures if fz.measures is not None else sc.measures if sc is not None else None
             if ms is None:
                 raise Unsupported("FREEZE on every measure")
@@ -1107,12 +1314,12 @@ def plan(spec, blocks, loose=(), loose_freezes=(), statements=()):
         order.append(top)
         for st, sc, err, known in items:
             text = st["text"].strip()
-            any_property = mdx_map.CELL_PROPERTY.match(mdx_map.assignment_body(text))
-            if err:
-                refuse(info, err, known, unread=True, numbers=not any_property)
-                continue
-            if sc is None:
-                refuse(info, "SCOPE subcube not recognized", known, unread=True, numbers=not any_property)
+            any_property = not mdx_map.assigns_cells(st) and mdx.assigns_property(mdx_map.assignment_body(text))
+            if err or sc is None:
+                if refuse(info, err or "SCOPE subcube not recognized", known, unread=True, numbers=not any_property):
+                    refused[st["index"]] = info
+                elif not any_property:
+                    elsewhere.add(st["index"])
                 continue
             if re.match(r"(FORMAT_STRING|LANGUAGE|BACK_COLOR|FORE_COLOR|FONT_\w+)\s*\(\s*THIS\s*\)", text, re.I):
                 try:
@@ -1152,15 +1359,22 @@ def plan(spec, blocks, loose=(), loose_freezes=(), statements=()):
                         not any(utility_of(p, utility) for p in sc.parts.values()):
                     keep_look(info, text)
                     continue
-                refuse(info, "assignment other than THIS = inside SCOPE", sc, numbers=not any_property, target=target)
+                if refuse(info, "assignment other than THIS = inside SCOPE", sc, numbers=not any_property, target=target):
+                    refused[st["index"]] = info
+                elif not any_property:
+                    elsewhere.add(st["index"])
                 continue
             expr = m.group(1)
             try:
                 udim = utility_part(sc, utility)
             except Unsupported as e:
-                refuse(info, e.reason, sc)
+                if refuse(info, e.reason, sc):
+                    refused[st["index"]] = info
+                else:
+                    elsewhere.add(st["index"])
                 continue
             if udim and on_default(spec, sc, utility):
+                refused[st["index"]] = info
                 refuse(info, f"value assignment on the default member of [{udim[0]}]: every measure shows those cells, "
                              "a calculation item only when it is selected", sc)
                 continue
@@ -1168,18 +1382,25 @@ def plan(spec, blocks, loose=(), loose_freezes=(), statements=()):
                 group_items.setdefault(udim[0], {}).setdefault(udim[1], []).append(
                     {"sc": sc, "expr": expr, "index": st["index"], "top": top})
                 info["targets"].add(f"calculation item ({udim[0]})")
+                elsewhere.add(st["index"])
                 continue
             if sc.measures is None:
                 reason = "value assignment on every measure (outside a utility dimension)"
                 # alone in its block: a block with converted steps next to a refused statement would report as C
-                # and no set: .Members, [All] or Descendants() next to a member leave no trace in the subcube
-                head = next(b for b in blocks if b.get("index") == top)["scope"]["text"]
-                off = off_default_member(spec, sc) if len(items) == 1 and "{" not in head else None
-                if off:
+                # and no set: .Members, [All] or Descendants() next to a member leave no trace in the subcube, in no open SCOPE
+                heads = enclosing_scopes(statements, top, st["index"]) or [next(b for b in blocks if b.get("index") == top)["scope"]["text"]]
+                off = off_default_member(spec, sc)
+                if off and (any("{" in h for h in heads) or named_again(spec, sc, off, heads)):
+                    off = None
+                if off:         # the formula of a calculated measure is right everywhere else: review, not refused
+                    limited.add(st["index"])
+                if off and len(items) == 1:
                     info["reasons"].append(reason)
                     limits.append(off)
                 else:
                     refuse(info, reason, sc)
+                    if not off:
+                        refused[st["index"]] = info
                 continue
             for mm in sc.measures:
                 if not mm.get("group") and not mm.get("name"):
@@ -1196,6 +1417,12 @@ def plan(spec, blocks, loose=(), loose_freezes=(), statements=()):
             refuse(info, reason, None, unread=True, target=target)
         else:
             info["reasons"].append(reason + " (no assignment follows it, nothing else is affected)")
+    writes = [w for w in mdx_map.cell_writes(statements, spec["measures"], spec.get("_cube")) if w.statement["kind"] != "freeze"]
+    calculated = {k: m["name"] for k, m in spec["measures"].items() if m.get("name") and not m.get("group")}
+    reaches_measure = {w.statement["index"]: w for w in writes}
+    for i, info in refused.items():
+        if i in reaches_measure and reaches_measure[i].unnamed:
+            info["writes"] |= {n for k, n in calculated.items() if reaches_measure[i].writes(k)}
     for st in loose:
         target = mdx_map.assignment_target(st["text"])
         info = {"reasons": [], "dims": {}, "measures": set(), "writes": set(), "text": st["text"].lower()}
@@ -1204,7 +1431,10 @@ def plan(spec, blocks, loose=(), loose_freezes=(), statements=()):
         except Unsupported:
             sc = None
         # a readable target says everything through its subcube, like a SCOPE around THIS =
-        refuse(info, "value assignment outside SCOPE", sc, unread=sc is None, target="" if sc is not None else target)
+        if not refuse(info, "value assignment outside SCOPE", sc, unread=sc is None, target="" if sc is not None else target):
+            elsewhere.add(st["index"])
+        elif st["index"] in reaches_measure:
+            info["writes"] |= {n for k, n in calculated.items() if reaches_measure[st["index"]].writes(k)}
         out["loose"][st["index"]] = refused_fields(info)
     # measure chains
     bad_measures = {}
@@ -1278,8 +1508,12 @@ def plan(spec, blocks, loose=(), loose_freezes=(), statements=()):
         hit = reads_limit(spec, c, limits, calc_reads)
         if hit and n not in bad_measures:
             bad_measures[n] = (c["steps"][0]["top"], f"reads the cells of {hit}, which a refused assignment changes")
-    for n, reason in stale_readers(spec, statements, by_block, out["steps"], calc_reads, frozen_by,
-                                   default_pinned, idle).items():
+    held = stale_readers(spec, statements, by_block, out["steps"], calc_reads, frozen_by, default_pinned, idle)
+    model = {k.lower(): m.get("name") or k for k, m in spec["measures"].items()}
+    written = {model.get(n.lower(), n): why for n, why in mdx_map.unconverted_writes(
+        statements, spec["measures"], elsewhere | limited, spec.get("_cube")).items()}
+    held = {n: why for n, why in written.items() if n in calc_reads} | held
+    for n, reason in held.items():
         if n in calc_reads:                        # a calculated measure: mdx_map refuses the member itself,
             out["stale_calc"][n] = reason          # its own assignments (steps) go with it
         if n in out["steps"] and n not in bad_measures:
@@ -1421,6 +1655,11 @@ def plan(spec, blocks, loose=(), loose_freezes=(), statements=()):
                                "convert, it pins cells only against later script passes"))
         r["statements"], r["pinned"] = [idx], applied
         out["freezes"][idx] = r
+    for w in writes:            # the measures whose cells an assignment writes that is no step of theirs
+        i = w.statement["index"]
+        if i not in elsewhere:
+            out["doubts"][i] = sorted(m["name"] for k, m in spec["measures"].items() if m.get("name") and w.writes(k)
+                                      and not any(s["index"] == i for s in out["steps"].get(m["name"], {"steps": ()})["steps"]))
     return out
 
 
@@ -1516,6 +1755,28 @@ def on_default(spec, sc, utility):
     by_caption = caption_part(sc, utility)
     values = [by_caption[1]] if by_caption else p.values
     return not certain or bool({mdx_map.key_text(v) for v in values} & keys)
+
+
+def named_again(spec, sc, limit, heads):
+    """The open SCOPEs name the dimension of `limit` (off_default_member()) beside the member itself, so that its other members
+    may come back: an inner SCOPE([Version].[Version].Members), also of an attribute above it, or the same hierarchy twice in
+    one SCOPE. Another hierarchy in the SCOPE of the member only narrows it."""
+    path = next((p.path for p in sc.parts.values() if p.kind == "members" and p.path and member_limit(p)["text"] == limit["text"]), None)
+    if not path:
+        return True
+    for h in heads:
+        own = [m for m in MDX_PATH.finditer(h) if mdx.unbracket(m.group(1)).lower() == path[0]]
+        if not own:
+            continue
+        try:
+            alone = off_default_member(spec, without_idle_alls(subcube(Translator(spec), spec, scope_args(h, "SCOPE"))))
+        except Unsupported:
+            alone = None
+        same = [m for m in own if re.match(r"\s*\.\s*(\[(?:[^\]]|\]\])*\]|\w+)", m.group(2)) and mdx.unbracket(
+            re.match(r"\s*\.\s*(\[(?:[^\]]|\]\])*\]|\w+)", m.group(2)).group(1)).lower() == path[1]] if len(path) > 1 else own
+        if len(same) > 1 or not alone or alone["text"] != limit["text"]:
+            return True
+    return False
 
 
 def member_limit(p):

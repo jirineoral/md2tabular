@@ -5,6 +5,25 @@ because the older result was measured to differ from the cube or was never measu
 are refused as a precaution. The numbers behind most of the MDX changes are in
 [docs/measurements/](docs/measurements); the rest is covered by the tests.
 
+## 2026-12-31
+
+Convert your project again if the script has a `SCOPE` inside a `SCOPE` on the same attribute, or assigns measures outside `SCOPE`.
+
+### Wrong numbers fixed
+
+- **A `SCOPE` inside a `SCOPE` that names the same attribute or a measure again** converted as the members in both. In the cube the inner
+  members take the place of the outer ones: `SCOPE([Sales], [Store].[Region].&[1]); SCOPE({[Store].[Region].&[1], [Store].[Region].&[2]})`
+  writes both regions, and converts that way now. It is refused where the result depends on which members share a parent, for example
+  the same statement on two stores ([measured](docs/measurements/nested-scope-2026-12-30.txt)).
+- **Two hierarchies of one attribute in one `SCOPE`** keep the members in both.
+
+### Refused now, with the reason in the report
+
+- **Calculated measures the script assigns by a statement that does not convert**: outside `SCOPE`, to a range of measures, or in a
+  `SCOPE` that names no measure. The stored measures such a statement writes are marked `review`
+  ([compared with the cube](docs/measurements/script-writes-2026-12-31.txt)).
+- **`FREEZE(...)` inside a `SCOPE` that restricts other cells**, and `.Members` of an attribute that the outer `SCOPE` restricts.
+
 ## 2026-12-30
 
 Convert your project again if it has writeback partitions, `FREEZE`, `SCOPE` assignments, time calculations over

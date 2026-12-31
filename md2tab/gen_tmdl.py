@@ -263,6 +263,10 @@ def propagate_review(gen):
             gen.report.add("measure", f"[{m.name}]", "dependency", "B", "review",
                            "References " + ", ".join(f"[{h}]" for h in hit) + ", " + " / ".join(dict.fromkeys(why))
                            + ": its numbers are as uncertain as that measure.")
+    for m in measures:      # changed by the script itself (apply_mdx_map.mark_assigned): the readers' list says what it reads as well
+        hit = sorted(mdx.dax_measure_refs(m.expr) & doubtful - {m.name}) if m.name in getattr(gen, "assigned_measures", ()) else []
+        if hit and m.annotations.get("MD2TAB_Status") == "review":
+            m.annotations["MD2TAB_ReviewBecause"] = json.dumps(hit, ensure_ascii=False)
     # a `converted` measure that reads a `pattern` measure is only as exact as that pattern: it becomes `pattern`
     patterned = {m.name for m in measures if m.annotations.get("MD2TAB_Status") == "pattern"}
     changed = True
@@ -485,6 +489,7 @@ class Generator:
                                     time_shift=self.opt.get("time_shift"),
                                     current_member=self.opt.get("current_member"))
             else:
+                apply_mdx_map.mark_assigned(self, apply_mdx_map.unapplied_writes(self))      # no assignment converts in this mode
                 apply_mdx_map.block_dependents(self)   # apply() ends with it; a reader of a placeholder is wrong too
             propagate_review(self)
             self.plan_perspectives()
@@ -1839,18 +1844,22 @@ class Generator:
         ctx = self.translation_context()
         for s in pending:
             ctx.measure_names[s["name"].lower()] = s["name"]
-        scoped_text = mdx.value_target_text(stmts)
+        import mdx_map
+        import mdx_scope
+        scoped_text = mdx_scope.value_subjects(stmts)
         groups = {g["name"].lower(): {m["name"] for m in g["measures"]} for g in self.cube["measure_groups"]}
+        # Measures.Members names none of them and writes all; the calculated ones are not in it, but read them
+        every_stored = mdx_map.writes_stored_measures(stmts, dict.fromkeys(self.measure_by_mdname, {}), self.cube.get("name"))
         for mdname, (_, meas) in self.measure_by_mdname.items():   # stored only: calculated ones are added below
-            if mdx.targets_measure(scoped_text, mdname, groups):
+            if every_stored(mdname) or mdx.targets_measure(scoped_text, mdname, groups):
                 # same doubt as a calculated measure in add_calculated_measure; propagate_review passes it on
                 meas.annotations["MD2TAB_Status"] = "review"
                 self.report.add("measure", f"[{meas.name}]", "stored measure changed by the script", "B", "review",
                                 "A SCOPE/assignment changes the values of this stored measure; the plain aggregation "
                                 "does not show that unless the assignment is applied as measure steps.")
-        if mdx.targets_unbounded_measures(scoped_text):
+        if mdx.targets_unbounded_measures(scoped_text, {n.lower() for n in [*self.measure_by_mdname, *(s["name"] for s in pending)]}):
             self.report.add("mdx", "SCOPE over all measures", "SCOPE", "C", "review",
-                            "A SCOPE/assignment targets Measures.Members, AllMembers or Children. No single "
+                            "A SCOPE/assignment targets Measures.Members, AllMembers or Children, or a range of measures. No single "
                             "measure is marked by it and the validation gives no excuse for it: check by hand which "
                             "measures it changes.")
         for s in stmts:

@@ -61,6 +61,13 @@ VARIANTS = {
     "dept-keys": scope(f"{DEPT_ALL}, {KEYS}"),
     "titles": scope(TITLES), "one-title": scope(ONE_TITLE), "keys": scope(KEYS), "titles-keys": scope(f"{TITLES}, {KEYS}"),
     "titles-expression": scope(TITLES, f"{C} * 2"),
+    # a level outside, one of several attributes above it inside: do the others stay? The flat ones for comparison
+    "nest-product-color": nested("[Product].[Product].[Product].Members", "[Product].[Color].&[Red]"),
+    "nest-product-flat-color": scope("[Product].[Color].&[Red]"),
+    "nest-product-category-in": nested("[Product].[Product].[Product].Members", "[Product].[Category].&[1]"),
+    "nest-product-flat-category": scope("[Product].[Category].&[1]"),
+    "nest-product-subcategory-in": nested("[Product].[Subcategory].[Subcategory].Members", "[Product].[Category].&[1]"),
+    "nest-product-color-keys": nested("[Product].[Product].[Product].Members", "[Product].[Color].&[Red], [Product].[Product].[Product].Members"),
     # nested
     "nest-keys-title": nested(KEYS, TITLE_ALL), "nest-title-keys": nested(TITLE_ALL, KEYS),
     "nest-titles-all": nested(TITLES, PC_ALL), "nest-titles-keys": nested(TITLES, KEYS), "nest-titles-dept": nested(TITLES, DEPT_ALL),

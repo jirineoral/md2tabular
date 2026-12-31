@@ -64,8 +64,8 @@ REASONS = {
     "zero": "x/0: MD returns NaN or infinity, DAX DIVIDE returns BLANK (the IsEmpty guard does not catch zero)",
     "flag": "calculated measure that reads no measure (a member flag): MD keeps its formula under the variance "
             "items, DAX applies the variance to it",
-    "noise": "division by a difference that is zero up to floating-point rounding (|value| > 1e12 in both engines, "
-             "sign depends on the rounding)",
+    "noise": "division by a difference that is zero up to floating-point rounding (|value| > 1e12 in both engines, or in one of them "
+             "while the other divides by exactly zero; sign and size depend on the rounding)",
     "text_error": "text measure in arithmetic (variance item / calculated version member): MD returns an error "
                   "cell, DAX returns BLANK()",
 }
@@ -139,7 +139,9 @@ def period_end(gname, k):
 def classify(version, view, gname, k, measure, a, b, ctx):
     if isinstance(a, str) and a.lower() in ("nan", "inf", "-inf", "infinity", "-infinity") and b is None:
         return "zero"
-    if isinstance(a, float) and isinstance(b, float) and abs(a) > 1e12 and abs(b) > 1e12:
+    # num() gives "inf" and "nan" as text: the difference is exactly zero in one engine and a rounding error in the other
+    huge = [isinstance(x, float) and abs(x) > 1e12 for x in (a, b)]
+    if all(huge) or any(huge) and any(isinstance(x, str) and x.lower() in ("nan", "inf", "-inf") for x in (a, b)):
         return "noise"
     if measure in ctx["no_refs"] and view in ("Var PY", "Var PY %"):
         return "flag"

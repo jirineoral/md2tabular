@@ -242,7 +242,7 @@
   "class": "C",
   "status": "manual",
   "target": "measure",
-  "reason": "member range (A : B) in a SCOPE (in Scope ( [Date].[Fiscal Year].&[2012] : Null, [Date].[Fiscal].[Month].Members )); [Sales Amount Quota]: reads the assigned measure through member navigation (Parent, ParallelPeriod, ...): MD evaluates those cells in the same pass, recursively"
+  "reason": "FREEZE inside a SCOPE that restricts other cells: MD pins only those in both (name the members of the SCOPE in the FREEZE too); member range (A : B) in a SCOPE (in Scope ( [Date].[Fiscal Year].&[2012] : Null, [Date].[Fiscal].[Month].Members )); [Sales Amount Quota]: reads the assigned measure through member navigation (Parent, ParallelPeriod, ...): MD evaluates those cells in the same pass, recursively"
  },
  {
   "object": "SCOPE #47",

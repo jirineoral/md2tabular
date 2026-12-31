@@ -5,6 +5,7 @@ IIF / IsEmpty guards, tuples with key-member slicers).
 Anything outside the subset raises Unsupported; the caller emits a placeholder measure and a
 work item for an agent (class B) or a human (class C).
 """
+import functools
 import re
 
 # ---------------------------------------------------------------- lexing
@@ -89,17 +90,20 @@ def split_statements(script):
     return stmts
 
 
+# also CREATE SESSION / GLOBAL CELL CALCULATION and the older ALTER CUBE ... CREATE CELL CALCULATION
+CELL_CALCULATION = re.compile(r"^\s*(?:ALTER\s+CUBE\b.*?\b)?CREATE\s+(?:(?:SESSION|GLOBAL|HIDDEN)\s+)*CELL\s+CALCULATION\b", re.I | re.S)
+
 KIND_PATTERNS = [
     ("calculate", re.compile(r"^CALCULATE$", re.I)),
     ("create_member", re.compile(r"^CREATE\s+(HIDDEN\s+)?MEMBER\b", re.I)),
     ("create_set", re.compile(r"^CREATE\s+(HIDDEN\s+|DYNAMIC\s+|STATIC\s+)*SET\b", re.I)),
     ("create_kpi", re.compile(r"^CREATE\s+KPI\b", re.I)),
-    ("create_cell_calculation", re.compile(r"^CREATE\s+CELL\s+CALCULATION\b", re.I)),
+    ("create_cell_calculation", CELL_CALCULATION),
     ("scope", re.compile(r"^SCOPE\b", re.I)),
     ("end_scope", re.compile(r"^END\s+SCOPE$", re.I)),
     ("freeze", re.compile(r"^FREEZE\b", re.I)),
     ("alter_cube", re.compile(r"^ALTER\s+CUBE\b", re.I)),
-    ("assignment", re.compile(r"^(THIS|[({\[]|[A-Z_]+\s*\(|\w+\s*\.).*?=", re.I | re.S)),
+    ("assignment", re.compile(r"^(THIS|[({\[*]|[A-Z_]+\s*\(|\w+\s*\.).*?=", re.I | re.S)),
 ]
 
 
@@ -121,11 +125,14 @@ def parse_script(script):
         if kind == "create_member":
             item.update(parse_create_member(st))
         if kind == "create_set":
-            m = re.match(r"CREATE\s+(?:HIDDEN\s+|DYNAMIC\s+|STATIC\s+)*SET\s+(?:CURRENTCUBE\s*\.\s*)?(\[(?:[^\]]|\]\])*\]|\w+)\s+AS\s+(.*)$",
+            # [Cube].[Name]: the cube may be named instead of CURRENTCUBE
+            m = re.match(r"CREATE\s+(?:HIDDEN\s+|DYNAMIC\s+|STATIC\s+)*SET\s+(?:(\[(?:[^\]]|\]\])*\]|\w+)\s*\.\s*)?(\[(?:[^\]]|\]\])*\]|\w+)\s+AS\s+(.*)$",
                          st, re.I | re.S)
             if m:
-                item["name"] = unbracket(m.group(1))
-                item["expression"] = m.group(2).strip()
+                item["name"] = unbracket(m.group(2))
+                item["expression"] = m.group(3).strip()
+                if m.group(1) and m.group(1).lower() != "currentcube":
+                    item["cube"] = unbracket(m.group(1))
         out.append(item)
         if kind == "scope":
             depth += 1
@@ -140,17 +147,116 @@ def statement_label(s, width=60):
     return f"statement #{s['index']} ({head})" if head else f"statement #{s['index']}"
 
 
-_UNBOUNDED = re.compile(r"(?:\[Measures\]|\bMeasures)\s*\.\s*(?:All)?(?:Members|Children)\b", re.I)
+def masked(text):
+    """Same length as text, the inside of strings and of bracketed names blanked: what is left is MDX syntax."""
+    out, i, n = list(text), 0, len(text)
+    while i < n:
+        close = {'"': '"', "'": "'", "[": "]"}.get(text[i])
+        if close is None:
+            i += 1
+            continue
+        j = i + 1
+        while j < n and (text[j] != close or text[j + 1:j + 2] == close):
+            j += 2 if text[j] == close else 1
+        out[i + 1:j] = "_" * (min(j, n) - i - 1)
+        i = j + 1
+    return "".join(out)
+
+
+_MEASURES = r"(?:\[Measures\]|\bMeasures)\s*\.\s*"
+_NAME = r"\[(?:[^\]]|\]\])*\]"
+# Measures.Members, also through the level or a measure: [Measures].[MeasuresLevel].Members, Measures.Levels(0).Members,
+# [Measures].[X].Level.Members, [Measures].[X].Parent.Children
+_ALL_OF = _MEASURES + (r"(?:(?:\[Measures\]|\[?MeasuresLevel\b\]?|Levels\s*\([^)]*\))\s*\.\s*|"
+                       rf"(?:{_NAME}|\w+)\s*\.\s*(?:(?:Level|Hierarchy|Dimension|Parent)\s*\.\s*)+)?")
+_STORED_MEASURES = re.compile(_ALL_OF + r"(?:Members|Children)\b", re.I)
+_UNBOUNDED = re.compile(_ALL_OF + r"(?:All)?(?:Members|Children)\b|"
+                        + _MEASURES + _NAME + r"\s*\.\s*(?:Siblings|(?:Next|Prev)Member|Lead|Lag|(?:First|Last)Sibling)\b", re.I)
+_MEASURE_RANGE = re.compile(_MEASURES + rf"(?:{_NAME}|\w+)[\s)}}]*:|:[\s({{]*(?:{_NAME}\s*\.\s*)?" + _MEASURES, re.I)
+_BARE_RANGE = re.compile(rf"(?<![\w\].&])({_NAME})[\s)}}]*:|:[\s({{]*({_NAME})(?!\s*\.)", re.I)
 _MGM = re.compile(r"\bMeasureGroupMeasures\s*\(([^)]*)\)", re.I)
-_PROPERTY_LHS = re.compile(r"^(?:FORMAT_STRING|LANGUAGE|BACK_COLOR|FORE_COLOR|FONT_NAME|FONT_SIZE|FONT_FLAGS|"
-                           r"NON_EMPTY_BEHAVIOR|VISIBLE|CAPTION|DISPLAY_FOLDER|SOLVE_ORDER|"
-                           r"ASSOCIATED_MEASURE_GROUP)\s*\(", re.I)
+_PROPERTY_LHS = re.compile(r"^(?:FORMAT_STRING|LANGUAGE|BACK_COLOR|FORE_COLOR|FONT_\w+|"
+                           r"NON_EMPTY_BEHAVIOR|VISIBLE|CAPTION|DESCRIPTION|DISPLAY_FOLDER|SOLVE_ORDER|"
+                           r"ASSOCIATED_MEASURE_GROUP|TRANSLATION)\s*\(", re.I)
+# the property behind the object: [Measures].[X].FORMAT_STRING = ..., (<tuple>).BACK_COLOR = .... Only the last word outside brackets
+_PROPERTY_AFTER = re.compile(r"(?P<owner>.+?)\s*\.\s*(?:(?P<sure>FORMAT_STRING|BACK_COLOR|FORE_COLOR|FONT_(?:NAME|SIZE|FLAGS)|NON_EMPTY_BEHAVIOR|"
+                             r"DISPLAY_FOLDER|SOLVE_ORDER|ASSOCIATED_MEASURE_GROUP)|LANGUAGE|VISIBLE|CAPTION|DESCRIPTION)\s*$", re.I | re.S)
 
 
-def targets_unbounded_measures(text):
-    """Measures.Members / Measures.AllMembers / Measures.Children: a set of measures that cannot be told from the
-    text alone. No single measure is marked by it (the caller reports a warning instead)."""
-    return bool(_UNBOUNDED.search(text or ""))
+def assigns_property(text):
+    """An assignment to a cell or member property (Format_String(...) = ..., Visible(...) = ..., [Measures].[X].Format_String = ...):
+    changes no value. `text`: the assignment or its left side. Measures.Description is a measure of that name, and
+    [Product].[Category].Caption may be a member: a word that may be a name counts only behind a measure, a tuple or THIS."""
+    if _PROPERTY_LHS.match(text):
+        return True
+    lhs = _lhs(text)
+    m = _PROPERTY_AFTER.fullmatch(masked(lhs))
+    if not m:
+        return False
+    owner = lhs[:m.end("owner")]
+    if re.search(r"(?:\[measures\]|\bmeasures)\s*$", owner, re.I):
+        return False
+    return bool(m["sure"] or re.fullmatch(rf"\s*(?:THIS|\(.*\)|(?:CURRENTCUBE\s*\.\s*)?{_MEASURES}(?:{_NAME}|\w+))", owner, re.I | re.S))
+
+
+def targets_measure_range(text, names=()):
+    """[Measures].[A]:[Measures].[C]: the measures between the two follow from the order of the cube, not from the text.
+    `names`: lower-cased measure names, for a range of bare names ([A]:[C]). A range of other members is none."""
+    text = text or ""
+    return bool(_MEASURE_RANGE.search(text)) or any(
+        unbracket(m.group(1) or m.group(2)).lower() in names for m in _BARE_RANGE.finditer(text) if names)
+
+
+def targets_unbounded_measures(text, names=()):
+    """Measures.Members / Measures.AllMembers / Measures.Children or a range of measures: a set of measures that cannot be told
+    from the text alone. No single measure is marked by it (the caller reports a warning instead)."""
+    return bool(_UNBOUNDED.search(text or "")) or targets_measure_range(text, names)
+
+
+def targets_stored_measures(text):
+    """Measures.Members / Measures.Children: every stored measure and no calculated one (measured for FREEZE, mm-whole and
+    mc-whole in docs/freeze-outside-scope.md). AllMembers gives both."""
+    return bool(_STORED_MEASURES.search(text or ""))
+
+
+def targets_other_measures(text, names=()):
+    """The unbounded sets that may hold calculated measures: AllMembers, siblings, a range."""
+    return targets_unbounded_measures(_STORED_MEASURES.sub(" ", text or ""), names)
+
+
+def cell_calculation_target(text):
+    """The subcube of CREATE CELL CALCULATION ... FOR <set> AS <expression>, as a string or, as documented, without quotes.
+    None without a FOR clause."""
+    bare = masked(text)
+    m = re.search(r"\bFOR\b", bare, re.I)
+    if not m:
+        return None
+    depth, end = 0, len(text)
+    for w in re.finditer(r"[({)}]|\bAS\b", bare[m.end():], re.I):
+        if w.group() in "({":
+            depth += 1
+        elif w.group() in ")}":
+            depth -= 1
+        elif depth <= 0:
+            end = m.end() + w.start()
+            break
+    target = text[m.end():end].strip()
+    if re.fullmatch(r"'(?:[^']|'')*'|\"(?:[^\"]|\"\")*\"", target):
+        return target[1:-1].replace(target[0] * 2, target[0])
+    return target
+
+
+# IF Measures.CurrentMember IS [X] THEN: the statement writes [X] only
+_MEASURE_CONDITION = re.compile(r"\s*IF[\s(]+" + _MEASURES + rf"CurrentMember\s+IS\s+(?:{_MEASURES})?({_NAME}|(?<=\.)\w+(?<!Member))[\s)]*THEN\b", re.I)
+
+
+def condition_measure(text):
+    """[Measures].[X] of a statement `IF Measures.CurrentMember IS [X] THEN ... END IF` without ELSE, else None. Any other
+    condition says nothing about what is written."""
+    m = _MEASURE_CONDITION.match(text)
+    if not m or len(_assignments(text)) > 1:
+        return None
+    return "[Measures]." + (m.group(1) if m.group(1).startswith("[") else f"[{m.group(1)}]")
 
 
 def measure_group_names(text):
@@ -171,10 +277,15 @@ def targets_measure(text, name, groups=None):
         return False
     if groups and any(name in groups.get(g, ()) for g in measure_group_names(text)):
         return True
+    return bool(_measure_pattern(name).search(text or ""))
+
+
+@functools.lru_cache(maxsize=8192)      # scripts ask for every measure at every statement; the cache of re holds 512
+def _measure_pattern(name):
     n = re.escape(name).replace("\\]", "]]")
     rx = (r"(?:\[Measures\]|\bMeasures)\s*\.\s*(?:\[" + n + r"\]|" + n + r"(?![\w\]]))"
           r"|(?<![\w\].])\[" + n + r"\](?!\s*\.)")
-    return bool(re.search(rx, text or "", re.I))
+    return re.compile(rx, re.I)
 
 
 def _lhs(text):
@@ -183,25 +294,56 @@ def _lhs(text):
 
 
 def _assignments(text):
-    """Assignment texts of a statement: the statement itself, or the branches of IF ... THEN ... END IF.
-    The condition only reads and is dropped."""
-    m = re.match(r"^\s*IF\b(.*?)\bTHEN\b(.*)\bEND\s+IF\s*$", text, re.I | re.S)
-    if not m:
+    """Assignment texts of a statement: the statement itself, or the branches of IF ... THEN ... ELSE ... END IF.
+    The condition only reads and is dropped. An ELSE inside CASE ... END, a string or a name starts no branch."""
+    bare = masked(text)
+    first = re.match(r"\s*IF\b", bare, re.I)
+    if not first:
+        return [text]
+    spans, start, end, nested = [], None, len(text), []
+    for w in re.compile(r"\b(CASE|END\s+IF|END|ELSEIF|IF|THEN|ELSE)\b", re.I).finditer(bare, first.end()):
+        word = " ".join(w.group().upper().split())
+        if word == "END IF" and "IF" not in nested:
+            end = w.start()
+            break
+        if word in ("CASE", "IF"):
+            nested.append(word)
+        elif word in ("END", "END IF"):
+            opener = "CASE" if word == "END" else "IF"
+            while nested and nested.pop() != opener:
+                pass
+        elif nested:
+            continue
+        elif word == "THEN" and start is None:
+            start = w.end()
+        elif word in ("ELSE", "ELSEIF") and start is not None:
+            spans.append((start, w.start()))
+            start = w.end() if word == "ELSE" else w.end() - 2      # the IF of ELSEIF opens a statement of its own
+    if start is None:
         return [text]
     out = []
-    for branch in re.split(r"\bELSE\b", m.group(2), flags=re.I):
-        for part in split_top_level(branch, ";"):
+    for b, e in spans + [(start, end)]:
+        for part in split_top_level(text[b:e], ";"):
             if part.strip():
-                out += _assignments(part)
+                out += _assignments(part.strip())
     return out
 
 
+branches = _assignments
+
+
 def value_target_text(stmts):
-    """The part of an MDX script that names cells whose VALUE a statement changes, as one text:
+    """value_target_parts() as one text."""
+    return "\n".join(value_target_parts(stmts))
+
+
+def value_target_parts(stmts):
+    """The part of an MDX script that names cells whose VALUE a statement changes, one text per target:
     the SCOPE header (only if its body assigns a value of any shape: `THIS = `, `(THIS) = `, `(THIS, tuple) = `,
     `tuple = `, inside IF ... THEN or not; property assignments such as FORMAT_STRING(THIS) do not count),
     the left side of explicit assignments (`Measures.X = 5`), FREEZE subcubes and the FOR clause of
-    CREATE CELL CALCULATION. The right side of an assignment and the condition of an IF only read: not part of it."""
+    CREATE CELL CALCULATION. The right side of an assignment and the condition of an IF only read: not part of it, except
+    `Measures.CurrentMember IS [X]` before a target that names no measure (condition_measure)."""
     parts, stack = [], []   # stack: [header_text, value_changed]
     for s in stmts:
         k, text = s["kind"], s["text"]
@@ -217,23 +359,26 @@ def value_target_text(stmts):
             for fr in stack:
                 fr[1] = True
         elif k == "create_cell_calculation":
-            m = re.search(r"\bFOR\s+(?:'((?:[^']|'')*)'|\"((?:[^\"]|\"\")*)\")", text, re.I)
-            parts.append((m.group(1) or m.group(2)) if m else text)
+            target = cell_calculation_target(text)
+            parts.append(text if target is None else target)
         elif k in ("assignment", "other"):
+            only = condition_measure(text)
             for a in _assignments(text):
-                if "=" not in a:
+                if len(split_top_level(a, "=")) < 2 or re.match(r"\s*CREATE\s", a, re.I):   # an action: = in its text or properties
                     continue
                 lhs = _lhs(a)
-                if _PROPERTY_LHS.match(lhs) or not re.match(r"^[({\s]*[\[\w]", lhs):
+                if assigns_property(lhs) or not re.match(r"^[({\s]*[\[\w*]", lhs):
                     continue
                 for fr in stack:
                     fr[1] = True
                 if not re.fullmatch(r"\(?\s*THIS\s*\)?", lhs, re.I):
                     parts.append(lhs)
+                if only and not re.search(r"\bMeasure(?:s|GroupMeasures)\b", re.sub(_MEASURES + r"CurrentMember\b", "", lhs, flags=re.I), re.I):
+                    parts.append(only)
     for head, changed in stack:   # unterminated SCOPE
         if changed:
             parts.append(head)
-    return "\n".join(parts)
+    return parts
 
 
 def _literal_values(text):
@@ -291,8 +436,8 @@ def constant_assignment(stmts, name, groups=None):
         elif k in ("freeze", "create_cell_calculation", "calculate"):
             last = None
         elif k in ("assignment", "other"):
-            changes = [a for a in _assignments(text) if "=" in a and not _PROPERTY_LHS.match(_lhs(a))
-                       and re.match(r"^[({\s]*[\[\w]", _lhs(a))]
+            changes = [a for a in _assignments(text) if "=" in a and not assigns_property(_lhs(a))
+                       and re.match(r"^[({\s]*[\[\w*]", _lhs(a))]
             if not changes:
                 continue
             heads = "\n".join(stack)

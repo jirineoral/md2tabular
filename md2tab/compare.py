@@ -337,7 +337,8 @@ def main():
             calc_names.add(s["name"])
 
     # known semantic gaps (reported by the generator) -> classified separately from real failures
-    scope_text = mdx.value_target_text(mdx.parse_script(cube.get("mdx_script") or ""))
+    import mdx_scope
+    scope_text = mdx_scope.value_subjects(mdx.parse_script(cube.get("mdx_script") or ""))
     gap_measures = {}
     scope_measures = {}    # measures whose values a SCOPE/assignment changes and the conversion did not reproduce
     mg_measures = {g["name"].lower(): {m["name"] for m in g["measures"]} for g in cube["measure_groups"]}

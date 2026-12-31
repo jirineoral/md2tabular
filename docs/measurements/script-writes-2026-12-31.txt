@@ -1,0 +1,463 @@
+Which measures an MDX script writes: MD against what the converter says, 2026-12-31 (private engines with an empty data folder;
+tools/script_writes_probe.py, synthetic scope-demo cube, the scripts of tests/test_script_writes.py).
+
+[Four] = [Quantity] * 2 and [Five] = [Cost Amount] + 1 are calculated. Each script goes to MD and through the converter to Tabular;
+the four measures are compared at the total and by region, store, product, year, quarter and version. "MD changes n": cells that differ
+from the cube without the script. "n differ": cells where Tabular shows another number than MD. A mark is the status in the model:
+placeholder (BLANK(), refused), blocked, review. HOLE would be a difference without a mark.
+
+Result: 223 scripts, 148 run on MD, 592 measures checked, no HOLE. 75 scripts are not valid on MD (IF ... ELSE, global cell calculations,
+HAVING in a target, VISIBLE() and others); the converter reads them all the same. 49 marks are needless, on the safe side: MD changes nothing there.
+One hole was found and fixed on the way: Descendants([Date].[Year].&[2024], [Measures].[Cost Amount]) = 5 takes the measure as a
+distance and writes every measure; the converter took it for the only target. It left the other changed measures without a mark.
+(Ancestors(<year>, <measure>)) = 5 was added after this run and measured alone: like Ancestor(), MD changes nothing, all four marked.
+([Measures].CurrentMember, <member>) = 5, DefaultMember and [Measures].Children outside a set change nothing on MD.
+
+223 scripts: scripts compared 148, ok 543, MD does not run the script 75, needless 49
+
+1. SCOPE([Measures].[Sales Amount]:[Measures].[Cost Amount]); THIS = 7; END SCOPE;
+   [Quantity] MD changes 29, 29 differ, review: ok; [Cost Amount] MD changes 29, 29 differ, review: ok; [Four] MD changes 29, 29 differ, placeholder: ok; [Five] MD changes 29, 29 differ, placeholder: ok
+2. SCOPE({[Measures].[Sales Amount]:[Measures].[Cost Amount]}, [Date].[Year].&[2024]); THIS = 7; END SCOPE;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 27 differ, placeholder: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+3. SCOPE([Sales Amount] : [Cost Amount]); THIS = 7; END SCOPE;
+   [Quantity] MD changes 29, 29 differ, review: ok; [Cost Amount] MD changes 29, 29 differ, review: ok; [Four] MD changes 29, 29 differ, placeholder: ok; [Five] MD changes 29, 29 differ, placeholder: ok
+4. ([Measures].[Sales Amount]:[Measures].[Cost Amount], [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 27 differ, placeholder: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+5. {[Measures].[Sales Amount]:[Measures].[Cost Amount]} = 5;
+   [Quantity] MD changes 29, 29 differ, review: ok; [Cost Amount] MD changes 29, 29 differ, review: ok; [Four] MD changes 29, 29 differ, placeholder: ok; [Five] MD changes 29, 29 differ, placeholder: ok
+6. CREATE SET CURRENTCUBE.[MS] AS {[Measures].[Sales Amount]:[Measures].[Cost Amount]}; SCOPE([MS]); THIS = 7; END SCOPE;
+   [Quantity] MD changes 29, 29 differ, review: ok; [Cost Amount] MD changes 29, 29 differ, review: ok; [Four] MD changes 29, 29 differ, placeholder: ok; [Five] MD changes 29, 29 differ, placeholder: ok
+7. CREATE SET CURRENTCUBE.[MS] AS '{[Measures].[Sales Amount]:[Measures].[Cost Amount]}'; ([MS], [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 27 differ, placeholder: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+8. SCOPE([Measures].[Sales Amount]:NULL); THIS = 7; END SCOPE;
+   [Quantity] MD changes 29, 29 differ, review: ok; [Cost Amount] MD changes 29, 29 differ, review: ok; [Four] MD changes 29, 29 differ, placeholder: ok; [Five] MD changes 29, 29 differ, placeholder: ok
+9. Descendants([Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 27 differ, placeholder: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+10. Leaves([Date]) = 5;
+   [Quantity] MD changes 29, 29 differ, review: ok; [Cost Amount] MD changes 29, 29 differ, review: ok; [Four] MD changes 29, 29 differ, placeholder: ok; [Five] MD changes 29, 29 differ, placeholder: ok
+11. Root([Date]) = 5;
+   [Quantity] MD changes 19, 19 differ, review: ok; [Cost Amount] MD changes 19, 19 differ, review: ok; [Four] MD changes 19, 27 differ, placeholder: ok; [Five] MD changes 19, 29 differ, placeholder: ok
+12. IF 1 = 1 THEN Descendants([Date].[Year].&[2024]) = 5 END IF;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 27 differ, placeholder: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+13. Descendants([Date].[Year].&[2024], [Measures].[Cost Amount]) = 5;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 27 differ, placeholder: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+14. (ParallelPeriod([Date].[Calendar].[Year], [Measures].[Cost Amount], [Date].[Year].&[2024])) = 5;
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+15. (Ancestor([Date].[Year].&[2024], [Measures].[Cost Amount])) = 5;
+   [Quantity] MD changes 0, 0 differ, review: needless; [Cost Amount] MD changes 0, 0 differ, review: needless; [Four] MD changes 0, 27 differ, placeholder: needless; [Five] MD changes 0, 29 differ, placeholder: needless
+16. (LastPeriods([Measures].[Cost Amount], [Date].[Year].&[2024])) = 5;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 27 differ, placeholder: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+17. CREATE SET CURRENTCUBE.Written AS {[Date].[Year].&[2024]}; Written = 5;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 27 differ, placeholder: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+18. ([Measures].CurrentMember, [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 0, 0 differ, review: needless; [Cost Amount] MD changes 0, 0 differ, review: needless; [Four] MD changes 0, 27 differ, placeholder: needless; [Five] MD changes 0, 29 differ, placeholder: needless
+19. ([Measures].DefaultMember, [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 0, 0 differ, review: needless; [Cost Amount] MD changes 0, 0 differ, review: needless; [Four] MD changes 0, 27 differ, placeholder: needless; [Five] MD changes 0, 29 differ, placeholder: needless
+20. (Measures.CurrentMember, [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 0, 0 differ, review: needless; [Cost Amount] MD changes 0, 0 differ, review: needless; [Four] MD changes 0, 27 differ, placeholder: needless; [Five] MD changes 0, 29 differ, placeholder: needless
+21. ([Product].[Category].&[Measures]) = 5;
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+22. ([Product].[Category].[Measures]) = 5;
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+23. (Filter([Date].[Year].Members, [Measures].[Cost Amount] > 5)) = 5;
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+24. SCOPE([Measures].CurrentMember, [Date].[Year].&[2024]); THIS = 7; END SCOPE;
+   [Quantity] MD changes 0, 0 differ, review: needless; [Cost Amount] MD changes 0, 0 differ, review: needless; [Four] MD changes 0, 27 differ, placeholder: needless; [Five] MD changes 0, 29 differ, placeholder: needless
+25. SCOPE([Product].[Category].&[Measures]); THIS = 7; END SCOPE;
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+26. SCOPE([Measures].[MeasuresLevel].Members); THIS = 7; END SCOPE;
+   [Quantity] MD changes 29, 29 differ, review: ok; [Cost Amount] MD changes 29, 29 differ, review: ok; [Four] MD changes 29, 29 differ, review: ok; [Five] MD changes 29, 29 differ, review: ok
+27. SCOPE([Date].[Year].&[2024]); IF [Measures].[Cost Amount] > 5 THEN THIS = 5 END IF; END SCOPE;
+   [Quantity] MD changes 0, 0 differ, review: needless; [Cost Amount] MD changes 18, 18 differ, review: ok; [Four] MD changes 0, 27 differ, placeholder: needless; [Five] MD changes 18, 29 differ, placeholder: ok
+28. [Measures].[Cost Amount] = 5;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 29, 29 differ, review: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 29, 29 differ, review: ok
+29. ([Measures].[Cost Amount], [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 20, 20 differ, review: ok
+30. SCOPE([Measures].[Cost Amount], [Date].[Year].&[2024]); THIS = 7; END SCOPE;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 20, 0 differ, review: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 20, 0 differ, review: ok
+31. (Leaves([Date]), [Measures].[Cost Amount]) = 5;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 29, 29 differ, review: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 29, 29 differ, review: ok
+32. SCOPE([Measures].[Cost Amount], [Date].[Year].&[2023]:[Date].[Year].&[2024]); THIS = 7; END SCOPE;
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+33. ([Measures].[Cost Amount], {[Date].[Year].&[2024]:NULL}) = 5;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 21, 21 differ, review: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 21, 21 differ, review: ok
+34. SCOPE([Measures].[Cost Amount]); ([Measures].CurrentMember, [Date].[Year].&[2024]) = 5; END SCOPE;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 0, 0 differ, review: needless; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 0, 0 differ, review: needless
+35. SCOPE([Measures].[Cost Amount]); Descendants([Date].[Year].&[2024]) = 5; END SCOPE;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 20, 20 differ, review: ok
+36. CREATE SET CURRENTCUBE.[MS] AS {[Measures].[Cost Amount]}; ([MS], [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 20, 20 differ, review: ok
+37. CREATE SET CURRENTCUBE.[MS] AS {[Measures].[Cost Amount]}; SCOPE([MS], [Date].[Year].&[2024]); THIS = 7; END SCOPE;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 20, 20 differ, review: ok
+38. [Measures].[Cost Amount] = [Measures].[Quantity] * 2;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 27, 27 differ, review: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 27, 27 differ, review: ok
+39. IF [Measures].[Quantity] > 5 THEN [Measures].[Cost Amount] = 5 END IF;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 27, 27 differ, review: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 27, 27 differ, review: ok
+40. [Cost Amount] = 5;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 29, 29 differ, review: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 29, 29 differ, review: ok
+41. FORMAT_STRING([Measures].[Quantity]) = '0';
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 0, 0 differ, no mark: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 0, 0 differ, converted: ok
+42. Format_String([Measures].CurrentMember) = '0';
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 0, 0 differ, no mark: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 0, 0 differ, converted: ok
+43. VISIBLE([Measures].[Four]) = 0;
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+44. Font_Color([Measures].[Sales Amount]:[Measures].[Cost Amount]) = 1;
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+45. SCOPE([Measures].[Quantity]); FORMAT_STRING(THIS) = 7; END SCOPE;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 0, 0 differ, no mark: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 0, 0 differ, converted: ok
+46. DESCRIPTION([Measures].[Four]) = 'x';
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+47. -- [Measures].[Sales Amount]:[Measures].[Cost Amount] = 5; /* Descendants([Date].[Year].&[2024]) = 5; */ // [Measures].[Four] = 5;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 0, 0 differ, no mark: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 0, 0 differ, converted: ok
+48. CREATE MEMBER CURRENTCUBE.[Measures].[Note] AS "[Measures].[Sales Amount]:[Measures].[Cost Amount] = 5; [Measures].[Four] = 5", FORMAT_STRING = "0;[Measures].[Sales Amount]:[Measures].[Cost Amount]", VISIBLE = 0;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 0, 0 differ, no mark: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 0, 0 differ, converted: ok
+49. CREATE MEMBER CURRENTCUBE.[Measures].[Wide] AS Sum({[Measures].[Sales Amount]:[Measures].[Cost Amount]}, 1), VISIBLE = 1;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 0, 0 differ, no mark: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 0, 0 differ, converted: ok
+50. CREATE SET CURRENTCUBE.[Unused] AS {[Measures].[Sales Amount]:[Measures].[Cost Amount]};
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 0, 0 differ, no mark: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 0, 0 differ, converted: ok
+51. CREATE ACTION CURRENTCUBE.[a] FOR CELLS AS '[Measures].[Four] = 5';
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 0, 0 differ, no mark: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 0, 0 differ, converted: ok
+52. ([Measures].Members, [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 20 differ, review: ok; [Five] MD changes 20, 20 differ, review: ok
+53. ([Measures].Children, [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 0, 0 differ, review: needless; [Cost Amount] MD changes 0, 0 differ, review: needless; [Four] MD changes 0, 0 differ, review: needless; [Five] MD changes 0, 0 differ, review: needless
+54. ([Measures].[MeasuresLevel].Members, [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 20 differ, review: ok; [Five] MD changes 20, 20 differ, review: ok
+55. ([Measures].[Cost Amount].Level.Members, [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 20 differ, review: ok; [Five] MD changes 20, 20 differ, review: ok
+56. ([Measures].[Cost Amount].Hierarchy.Members, [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 20 differ, review: ok; [Five] MD changes 20, 20 differ, review: ok
+57. ([Measures].[Cost Amount].Dimension.Members, [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 20 differ, review: ok; [Five] MD changes 20, 20 differ, review: ok
+58. ([Measures].[Cost Amount].Parent.Children, [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 0, 0 differ, review: needless; [Cost Amount] MD changes 0, 0 differ, review: needless; [Four] MD changes 0, 0 differ, review: needless; [Five] MD changes 0, 0 differ, review: needless
+59. SCOPE([Date].[Year].&[2024]); Leaves([Date]) = 5; END SCOPE;
+   [Quantity] MD changes 24, 24 differ, review: ok; [Cost Amount] MD changes 24, 24 differ, review: ok; [Four] MD changes 24, 27 differ, placeholder: ok; [Five] MD changes 24, 29 differ, placeholder: ok
+60. [Measures].[Four] = 5;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 0, 0 differ, no mark: ok; [Four] MD changes 29, 29 differ, placeholder: ok; [Five] MD changes 0, 0 differ, converted: ok
+61. ([Measures].[Four], [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 0, 0 differ, no mark: ok; [Four] MD changes 1, 27 differ, placeholder: ok; [Five] MD changes 0, 0 differ, converted: ok
+62. {[Measures].[Four], [Measures].[Cost Amount]} = 5;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 29, 29 differ, review: ok; [Four] MD changes 29, 29 differ, placeholder: ok; [Five] MD changes 29, 29 differ, review: ok
+63. Measures.Four = 5;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 0, 0 differ, no mark: ok; [Four] MD changes 29, 29 differ, placeholder: ok; [Five] MD changes 0, 0 differ, converted: ok
+64. Descendants([Date].[Year].&[2024], [Measures].[Four]) = 5;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 27 differ, placeholder: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+65. ([Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 27 differ, placeholder: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+66. ([Measures].AllMembers, [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 27 differ, placeholder: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+67. IF [Measures].[Quantity] > 5 THEN [Measures].[Four] = 5 END IF;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 0, 0 differ, no mark: ok; [Four] MD changes 27, 27 differ, placeholder: ok; [Five] MD changes 0, 0 differ, converted: ok
+68. CREATE SET CURRENTCUBE.[MS] AS {[Measures].[Four]}; ([MS], [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 0, 0 differ, no mark: ok; [Four] MD changes 1, 27 differ, placeholder: ok; [Five] MD changes 0, 0 differ, converted: ok
+69. CREATE CELL CALCULATION CURRENTCUBE.[C] FOR '([Measures].[Four])' AS '5';
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 0, 0 differ, no mark: ok; [Four] MD changes 29, 29 differ, placeholder: ok; [Five] MD changes 0, 0 differ, converted: ok
+70. CREATE SET CURRENTCUBE.[MS] AS {[Measures].[Four]}; SCOPE([MS]); THIS = 7; END SCOPE;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 0, 0 differ, no mark: ok; [Four] MD changes 29, 29 differ, review: ok; [Five] MD changes 0, 0 differ, converted: ok
+71. CREATE CELL CALCULATION CURRENTCUBE.[C for x as y] FOR ([Date].[Year].&[2024]) AS '[Measures].[Cost Amount] * 2';
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+72. CREATE CELL CALCULATION CURRENTCUBE.[C for x as y] FOR {[Date].[Year].&[2024]} AS '[Measures].[Cost Amount] * 2';
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+73. CREATE CELL CALCULATION CURRENTCUBE.[C for x as y] FOR ([Measures].[Four]) AS '5';
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+74. CREATE CELL CALCULATION CURRENTCUBE.[C for x as y] FOR [Date].[Year].&[2024] AS [Measures].[Cost Amount] * 2, CONDITION = '[Measures].[Cost Amount] > 1';
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+75. CREATE CELL CALCULATION CURRENTCUBE.[C for x as y] FOR '([Measures].[Four])' AS '[Measures].[Cost Amount]';
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 0, 0 differ, no mark: ok; [Four] MD changes 27, 27 differ, placeholder: ok; [Five] MD changes 0, 0 differ, converted: ok
+76. CREATE CELL CALCULATION CURRENTCUBE.[C for x as y] FOR ([Measures].[Cost Amount]) AS '[Measures].[Four] * [Measures].[Quantity]';
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+77. CREATE CELL CALCULATION CURRENTCUBE.[C for x as y] FOR '([Measures].[Cost Amount])' AS '[Measures].[Four] * [Measures].[Quantity]';
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 27, 27 differ, review: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 27, 27 differ, review: ok
+78. CREATE CELL CALCULATION CURRENTCUBE.[C for x as y] FOR {([Measures].[Cost Amount], [Date].[Year].&[2024])} AS [Measures].[Four] * [Measures].[Quantity];
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+79. (AddCalculatedMembers({[Measures].[Cost Amount]}), [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 0, 0 differ, review: needless; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 1, 27 differ, placeholder: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+80. (AddCalculatedMembers([Measures].[Cost Amount]), [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 0, 0 differ, review: needless; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 1, 27 differ, placeholder: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+81. (AddCalculatedMembers([Measures].Members), [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 27 differ, placeholder: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+82. ([Measures].[Cost Amount].Level.AllMembers, [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 27 differ, placeholder: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+83. ([Measures].[Cost Amount].Hierarchy.AllMembers, [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 27 differ, placeholder: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+84. ([Measures].[Cost Amount].Dimension.AllMembers, [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 27 differ, placeholder: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+85. (Measures.[Cost Amount].Level.AllMembers, [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 27 differ, placeholder: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+86. ([Measures].[Cost Amount].Siblings, [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 27 differ, placeholder: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+87. (StrToSet('[Measures].[F' + 'our]'), [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 0, 0 differ, review: needless; [Cost Amount] MD changes 0, 0 differ, review: needless; [Four] MD changes 1, 27 differ, placeholder: ok; [Five] MD changes 0, 29 differ, placeholder: needless
+88. (StrToMember("[Measures].[" + UserName() + "]"), [Date].[Year].&[2024]) = 5;
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+89. SCOPE(AddCalculatedMembers({[Measures].[Cost Amount]})); THIS = 5; END SCOPE;
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+90. SCOPE(AddCalculatedMembers([Measures].[Cost Amount])); THIS = 5; END SCOPE;
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+91. SCOPE(AddCalculatedMembers([Measures].Members)); THIS = 5; END SCOPE;
+   [Quantity] MD changes 29, 29 differ, review: ok; [Cost Amount] MD changes 29, 29 differ, review: ok; [Four] MD changes 29, 29 differ, placeholder: ok; [Five] MD changes 29, 29 differ, placeholder: ok
+92. SCOPE([Measures].[Cost Amount].Level.AllMembers); THIS = 5; END SCOPE;
+   [Quantity] MD changes 29, 29 differ, review: ok; [Cost Amount] MD changes 29, 29 differ, review: ok; [Four] MD changes 29, 29 differ, placeholder: ok; [Five] MD changes 29, 29 differ, placeholder: ok
+93. SCOPE([Measures].[Cost Amount].Hierarchy.AllMembers); THIS = 5; END SCOPE;
+   [Quantity] MD changes 29, 29 differ, review: ok; [Cost Amount] MD changes 29, 29 differ, review: ok; [Four] MD changes 29, 29 differ, placeholder: ok; [Five] MD changes 29, 29 differ, placeholder: ok
+94. SCOPE([Measures].[Cost Amount].Dimension.AllMembers); THIS = 5; END SCOPE;
+   [Quantity] MD changes 29, 29 differ, review: ok; [Cost Amount] MD changes 29, 29 differ, review: ok; [Four] MD changes 29, 29 differ, placeholder: ok; [Five] MD changes 29, 29 differ, placeholder: ok
+95. SCOPE(Measures.[Cost Amount].Level.AllMembers); THIS = 5; END SCOPE;
+   [Quantity] MD changes 29, 29 differ, review: ok; [Cost Amount] MD changes 29, 29 differ, review: ok; [Four] MD changes 29, 29 differ, placeholder: ok; [Five] MD changes 29, 29 differ, placeholder: ok
+96. SCOPE([Measures].[Cost Amount].Siblings); THIS = 5; END SCOPE;
+   [Quantity] MD changes 29, 29 differ, review: ok; [Cost Amount] MD changes 29, 29 differ, review: ok; [Four] MD changes 29, 29 differ, placeholder: ok; [Five] MD changes 29, 29 differ, placeholder: ok
+97. SCOPE([Measures].AllMembers); THIS = 5; END SCOPE;
+   [Quantity] MD changes 29, 29 differ, review: ok; [Cost Amount] MD changes 29, 29 differ, review: ok; [Four] MD changes 29, 29 differ, placeholder: ok; [Five] MD changes 29, 29 differ, placeholder: ok
+98. SCOPE(StrToSet('[Measures].[F' + 'our]')); THIS = 5; END SCOPE;
+   [Quantity] MD changes 0, 0 differ, review: needless; [Cost Amount] MD changes 0, 0 differ, review: needless; [Four] MD changes 29, 29 differ, placeholder: ok; [Five] MD changes 0, 29 differ, placeholder: needless
+99. SCOPE(StrToMember("[Measures].[" + UserName() + "]")); THIS = 5; END SCOPE;
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+100. ([Date].[Year].&[2024], [Date].[Year].&[2024]) = 5;
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+101. SCOPE([Date].[Year].&[2024]); THIS = 5; END SCOPE;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 27 differ, placeholder: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+102. SCOPE([Measures].Members); THIS = 5; END SCOPE;
+   [Quantity] MD changes 29, 29 differ, review: ok; [Cost Amount] MD changes 29, 29 differ, review: ok; [Four] MD changes 29, 29 differ, review: ok; [Five] MD changes 29, 29 differ, review: ok
+103. SCOPE([Measures].[Cost Amount]); THIS = 5; END SCOPE;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 29, 0 differ, review: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 29, 0 differ, review: ok
+104. SCOPE([Measures].[Four]); THIS = 5; END SCOPE;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 0, 0 differ, no mark: ok; [Four] MD changes 29, 0 differ, review: ok; [Five] MD changes 0, 0 differ, converted: ok
+105. [Measures].[Quantity] = 5;
+   [Quantity] MD changes 29, 29 differ, review: ok; [Cost Amount] MD changes 0, 0 differ, no mark: ok; [Four] MD changes 29, 29 differ, review: ok; [Five] MD changes 0, 0 differ, converted: ok
+106. CREATE SET CURRENTCUBE.[MS] AS [Measures].Members; ([MS], [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 20 differ, review: ok; [Five] MD changes 20, 20 differ, review: ok
+107. IF Measures.CurrentMember IS [Measures].[Quantity] THEN ([Date].[Year].&[2024]) = 5 END IF;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 0, 0 differ, no mark: ok; [Four] MD changes 20, 20 differ, review: ok; [Five] MD changes 0, 0 differ, converted: ok
+108. SCOPE([Measures].AllMembers); THIS = 7; END SCOPE;
+   [Quantity] MD changes 29, 29 differ, review: ok; [Cost Amount] MD changes 29, 29 differ, review: ok; [Four] MD changes 29, 29 differ, placeholder: ok; [Five] MD changes 29, 29 differ, placeholder: ok
+109. SCOPE([Measures].AllMembers, [Date].[Year].&[2024]); THIS = 7; END SCOPE;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 27 differ, placeholder: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+110. SCOPE(AddCalculatedMembers({[Measures].[Cost Amount]})); THIS = 7; END SCOPE;
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+111. SCOPE([Measures].[Cost Amount].Level.AllMembers, [Date].[Year].&[2024]); THIS = 7; END SCOPE;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 27 differ, placeholder: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+112. SCOPE([Date].[Year].&[2024]); SCOPE([Store].[Store].&[1]); THIS = 5; END SCOPE; END SCOPE;
+   [Quantity] MD changes 13, 13 differ, review: ok; [Cost Amount] MD changes 13, 13 differ, review: ok; [Four] MD changes 13, 27 differ, placeholder: ok; [Five] MD changes 13, 29 differ, placeholder: ok
+113. SCOPE([Date].[Year].&[2024]); ([Store].[Store].&[1]) = 5; END SCOPE;
+   [Quantity] MD changes 13, 13 differ, review: ok; [Cost Amount] MD changes 13, 13 differ, review: ok; [Four] MD changes 13, 27 differ, placeholder: ok; [Five] MD changes 13, 29 differ, placeholder: ok
+114. SCOPE([Product].[Category].&[1], [Product].[Category].[All]); THIS = 7; END SCOPE;
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+115. SCOPE([Period View].[Period View].&[1]); THIS = 7; END SCOPE;
+   [Quantity] MD changes 29, 29 differ, review: ok; [Cost Amount] MD changes 29, 29 differ, review: ok; [Four] MD changes 29, 29 differ, placeholder: ok; [Five] MD changes 29, 29 differ, placeholder: ok
+116. IF 1 = 1 THEN ([Measures].[Cost Amount], [Date].[Year].&[2024]) = 5 ELSE ([Date].[Year].&[2024]) = 5 END IF;
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+117. SCOPE([Version].[Version].&[2]); THIS = 7; END SCOPE;
+   [Quantity] MD changes 1, 1 differ, review: ok; [Cost Amount] MD changes 1, 1 differ, review: ok; [Four] MD changes 1, 1 differ, review: ok; [Five] MD changes 1, 1 differ, review: ok
+118. SCOPE([Version].[Version].&[2]); THIS = 7; FORMAT_STRING(THIS) = '0'; END SCOPE;
+   [Quantity] MD changes 1, 1 differ, review: ok; [Cost Amount] MD changes 1, 1 differ, review: ok; [Four] MD changes 1, 1 differ, review: ok; [Five] MD changes 1, 1 differ, review: ok
+119. SCOPE([Measures].[Cost Amount]); THIS = 7; END SCOPE;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 29, 0 differ, review: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 29, 0 differ, review: ok
+120. SCOPE([Measures].[Cost Amount], [Date].[Year].&[2024]); THIS = NULL; END SCOPE;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 18, 0 differ, review: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 18, 0 differ, review: ok
+121. SCOPE([Measures].AllMembers); ([Measures].[Cost Amount], [Date].[Year].&[2024]) = 5; END SCOPE;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 20, 20 differ, review: ok
+122. SCOPE([Measures].AllMembers); SCOPE([Measures].[Cost Amount]); THIS = NULL; END SCOPE; END SCOPE;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 27, 27 differ, review: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 25, 25 differ, review: ok
+123. CREATE SESSION CELL CALCULATION CURRENTCUBE.[C] FOR '([Date].[Year].&[2024])' AS '5';
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 27 differ, placeholder: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+124. CREATE GLOBAL CELL CALCULATION CURRENTCUBE.[C] FOR ([Date].[Year].&[2024]) AS [Measures].[Cost Amount] * 2;
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+125. CREATE SESSION CELL CALCULATION CURRENTCUBE.[C] FOR '([Measures].[Four])' AS '5';
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 0, 0 differ, no mark: ok; [Four] MD changes 29, 29 differ, placeholder: ok; [Five] MD changes 0, 0 differ, converted: ok
+126. CREATE GLOBAL CELL CALCULATION CURRENTCUBE.[C] FOR '([Measures].[Four])' AS '5';
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+127. CREATE GLOBAL CELL CALCULATION CURRENTCUBE.[C] FOR '([Measures].[Cost Amount])' AS '[Measures].[Four]';
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+128. ALTER CUBE CURRENTCUBE CREATE CELL CALCULATION [C] FOR '([Measures].[Four])' AS '5';
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+129. * = 5;
+   [Quantity] MD changes 29, 29 differ, review: ok; [Cost Amount] MD changes 29, 29 differ, review: ok; [Four] MD changes 29, 29 differ, placeholder: ok; [Five] MD changes 29, 29 differ, placeholder: ok
+130. (*) = 5;
+   [Quantity] MD changes 29, 29 differ, review: ok; [Cost Amount] MD changes 29, 29 differ, review: ok; [Four] MD changes 29, 29 differ, placeholder: ok; [Five] MD changes 29, 29 differ, placeholder: ok
+131. SCOPE([Date].[Year].&[2024]); * = 5; END SCOPE;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 27 differ, placeholder: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+132. IF 1 = 1 THEN * = 5 END IF;
+   [Quantity] MD changes 29, 29 differ, review: ok; [Cost Amount] MD changes 29, 29 differ, review: ok; [Four] MD changes 29, 29 differ, placeholder: ok; [Five] MD changes 29, 29 differ, placeholder: ok
+133. SCOPE([Measures].[Cost Amount]); * = 5; END SCOPE;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 29, 29 differ, review: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 29, 29 differ, review: ok
+134. ({[Date].[Year].&[2024]} HAVING [Measures].[Cost Amount] > 5) = 5;
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+135. {[Date].[Year].&[2024] HAVING [Measures].[Cost Amount] > 5} = 5;
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+136. SCOPE({[Date].[Year].&[2024] HAVING [Measures].[Cost Amount] > 5}); THIS = 7; END SCOPE;
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+137. {[Date].[Year].&[2024] HAVING [Measures].[Cost Amount] > 5, [Measures].[Four]} = 5;
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+138. ({[Date].[Year].&[2024] HAVING [Measures].[Four] > 5}, [Measures].[Cost Amount]) = 5;
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+139. (DrilldownLevelTop({[Date].[Year].&[2024]}, 3, , [Measures].[Cost Amount])) = 5;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 27 differ, placeholder: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+140. SCOPE(DrilldownLevelBottom({[Date].[Year].&[2024]}, 3, , [Measures].[Cost Amount])); THIS = 7; END SCOPE;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 27 differ, placeholder: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+141. (DrilldownMemberTop({[Date].[Year].&[2024]}, {[Date].[Year].&[2024]}, 3, [Measures].[Cost Amount])) = 5;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 27 differ, placeholder: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+142. (DrilldownLevelTop({[Date].[Year].&[2024]}, 3, , [Measures].[Four]), [Measures].[Cost Amount]) = 5;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 20, 20 differ, review: ok
+143. (Except({[Measures].[Four], [Measures].[Cost Amount]}, {[Measures].[Cost Amount]}), [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 0, 0 differ, no mark: ok; [Four] MD changes 1, 27 differ, placeholder: ok; [Five] MD changes 0, 0 differ, converted: ok
+144. (Except({[Measures].[Four], [Measures].[Cost Amount]}, {[Measures].[Four]}), [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 20, 20 differ, review: ok
+145. (Except({[Measures].[Four], [Measures].[Cost Amount]}, Measures.[four]), [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 20, 20 differ, review: ok
+146. SCOPE(Except({[Measures].[Four], [Measures].[Cost Amount]}, {[Measures].[Four]}), [Date].[Year].&[2024]); THIS = 7; END SCOPE;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 20, 20 differ, review: ok
+147. CREATE SET CURRENTCUBE.[MS] AS Except({[Measures].[Four], [Measures].[Cost Amount]}, {[Measures].[Four]}); ([MS], [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 20, 20 differ, review: ok
+148. (Except([Measures].Members, {[Measures].[Quantity]}), [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 20, 20 differ, review: ok
+149. (Except([Measures].AllMembers, {[Measures].[Four], [Measures].[Quantity]}), [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+150. TRANSLATION([Measures].[Four], 1029) = 'x';
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+151. [Measures].[Four].FORMAT_STRING = '0';
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+152. [Four].Format_String = '0';
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+153. Measures.Four.FORMAT_STRING = '0';
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+154. [Measures].[Four].Caption = 'x';
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+155. ([Measures].[Four], [Date].[Year].&[2024]).BACK_COLOR = 1;
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+156. IF [Measures].[Quantity] > 5 THEN [Measures].[Four].FORE_COLOR = 1 END IF;
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+157. SCOPE([Measures].[Four]); [Four].FORMAT_STRING = '0'; END SCOPE;
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+158. CREATE SET [Retail Planning].[T] AS {[Measures].[Cost Amount]}; ([T], [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 20, 20 differ, review: ok
+159. CREATE SET [Retail Planning].[T] AS {[Measures].[Cost Amount]}; ([Retail Planning].[T], [Date].[Year].&[2024]) = 5;
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+160. CREATE SET CURRENTCUBE.[T] AS {[Measures].[Cost Amount]}; (CURRENTCUBE.[T], [Date].[Year].&[2024]) = 5;
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+161. CREATE SET [Retail Planning].T AS {[Measures].[Cost Amount]}; SCOPE([Retail Planning].[T], [Date].[Year].&[2024]); THIS = 7; END SCOPE;
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+162. (Except({[Measures].[Four], [Measures].[Cost Amount]}, Filter({[Measures].[Four]}, [Measures].[Quantity] > 5)), [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 0, 27 differ, placeholder: needless; [Five] MD changes 20, 20 differ, review: ok
+163. (Except({[Measures].[Four], [Measures].[Cost Amount]}, {([Measures].[Four], [Date].[Year].&[2024])}), [Date].[Year].&[2024]) = 5;
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+164. ({Except({[Measures].[Four], [Measures].[Cost Amount]}, {[Measures].[Four]}), [Measures].[Four]}, [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 1, 27 differ, placeholder: ok; [Five] MD changes 20, 20 differ, review: ok
+165. ({Except([Measures].AllMembers, {[Measures].[Four]}), [Measures].[Four]}, [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 27 differ, placeholder: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+166. ({Except([Measures].AllMembers, {[Measures].[Four]}), [Measures].AllMembers}, [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 27 differ, placeholder: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+167. (Except([Measures].AllMembers, {[Product].[Category].&[1]}), [Date].[Year].&[2024]) = 5;
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+168. ([Measures].FORMAT_STRING, [Four]) = 5;
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+169. [Date].[Year].Caption = 5;
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+170. ([Date].[Year].&[2024], [Four]).Item(0) = 5;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 27 differ, placeholder: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+171. [Measures].* = 5;
+   MD refused: ror: An unexpected error occurred (file 'pcastmdx.hpp', line 428, function 'PCStarObject::BuildFormula'). One or more errors were encountered in the MDX script.
+172. CREATE SET CURRENTCUBE.[T] AS {[Measures].[Cost Amount]}; ([Product].[T], [Date].[Year].&[2024]) = 5;
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+173. CREATE SET CURRENTCUBE.[T] AS {[Measures].[Cost Amount]}; ([Product].[Category].[T]) = 5;
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+174. ([Cost Amount].NextMember, [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 0, 0 differ, review: needless; [Cost Amount] MD changes 0, 0 differ, review: needless; [Four] MD changes 0, 27 differ, placeholder: needless; [Five] MD changes 0, 29 differ, placeholder: needless
+175. ([Cost Amount].Level.AllMembers, [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 27 differ, placeholder: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+176. (([Measures].[Cost Amount], [Date].[Year].&[2024]).Item(1), [Date].[Year].&[2024]) = 5;
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+177. SCOPE([Cost Amount].NextMember); THIS = 5; END SCOPE;
+   [Quantity] MD changes 0, 0 differ, review: needless; [Cost Amount] MD changes 0, 0 differ, review: needless; [Four] MD changes 0, 27 differ, placeholder: needless; [Five] MD changes 0, 29 differ, placeholder: needless
+178. SCOPE([Cost Amount].Level.AllMembers); THIS = 5; END SCOPE;
+   [Quantity] MD changes 29, 29 differ, review: ok; [Cost Amount] MD changes 29, 29 differ, review: ok; [Four] MD changes 29, 29 differ, placeholder: ok; [Five] MD changes 29, 29 differ, placeholder: ok
+179. SCOPE(([Measures].[Cost Amount], [Date].[Year].&[2024]).Item(1)); THIS = 5; END SCOPE;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 27 differ, placeholder: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+180. IF 1 = 1 THEN ([Measures].[Cost Amount], [Date].[Year].&[2024]) = CASE WHEN [Measures].[Quantity] > 5 THEN 1 ELSE 2 END END IF;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 20, 20 differ, review: ok
+181. SCOPE([Date].[Year].&[2024]); IF [Measures].[Quantity] > 1 THEN [Measures].[Cost Amount] = CASE WHEN [Measures].[Quantity] > 5 THEN 1 ELSE 2 END END IF; END SCOPE;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 19, 19 differ, review: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 19, 19 differ, review: ok
+182. IF CASE WHEN [Measures].[Quantity] > 1 THEN 1 ELSE 0 END = 1 THEN [Measures].[Cost Amount] = 5 END IF;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 27, 27 differ, review: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 27, 27 differ, review: ok
+183. IF 1 = 1 THEN [Measures].[Cost Amount] = 'a else b' END IF;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 29, 29 differ, review: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 29, 29 differ, review: ok
+184. IF 1 = 1 THEN ([Measures].[Cost Amount], [Store].[Store].[Someone Else]) = 5 END IF;
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+185. IF 1 = 1 THEN [Measures].[Cost Amount] = 5 ELSE FORMAT_STRING([Measures].[Four]) = '0' END IF;
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+186. IF 1 = 1 THEN [Measures].[Cost Amount] = CASE WHEN [Measures].[Quantity] > 5 THEN 1 ELSE 2 END ELSE [Measures].[Cost Amount] = CASE WHEN [Measures].[Quantity] > 5 THEN 1 ELSE 2 END END IF;
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+187. IF 1 = 1 THEN [Measures].[Cost Amount] = 5 ELSE [Measures].[Four].FORE_COLOR = 1 END IF;
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+188. IF Measures.CurrentMember IS [Measures].[Cost Amount] THEN ([Date].[Year].&[2024]) = CASE WHEN [Measures].[Quantity] > 5 THEN 1 ELSE 2 END END IF;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 20, 20 differ, review: ok
+189. IF 1 = 1 THEN [Measures].[Cost Amount] = CASE WHEN [Measures].[Quantity] > 5 THEN 1 ELSE 2 END ELSE ([Date].[Year].&[2024]) = 5 END IF;
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+190. IF 1 = 1 THEN [Measures].[Cost Amount] = 5 ELSE IF 2 = 2 THEN ([Date].[Year].&[2024]) = 5 END IF END IF;
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+191. IF 1 = 1 THEN [Measures].[Cost Amount] = 5 ELSEIF 2 = 2 THEN ([Date].[Year].&[2024]) = 5 END IF;
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+192. IF 1 = 1 THEN FORMAT_STRING([Measures].[Four]) = '0' ELSE ([Date].[Year].&[2024]) = 6 END IF;
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+193. IF 1 = 1 THEN FORMAT_STRING([Measures].[Cost Amount]) = '0' ELSE [Measures].[Four] = 6 END IF;
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+194. SCOPE([Date].[Year].&[2024]); IF 1 = 1 THEN FORMAT_STRING(THIS) = '0' ELSE THIS = 6 END IF; END SCOPE;
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+195. IF 1 = 1 THEN FORMAT_STRING([Measures].[Cost Amount]) = '0' ELSE BACK_COLOR([Measures].[Cost Amount]) = 1 END IF;
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+196. SCOPE([Version].[Version].&[2]); SCOPE({[Version].[Version].&[1], [Version].[Version].&[2]}); THIS = 5; END SCOPE; END SCOPE;
+   [Quantity] MD changes 28, 28 differ, review: ok; [Cost Amount] MD changes 28, 28 differ, review: ok; [Four] MD changes 28, 29 differ, placeholder: ok; [Five] MD changes 28, 29 differ, placeholder: ok
+197. SCOPE([Version].[Version].&[2]); SCOPE([Version].[Version].Members); THIS = 5; END SCOPE; END SCOPE;
+   [Quantity] MD changes 29, 29 differ, review: ok; [Cost Amount] MD changes 29, 29 differ, review: ok; [Four] MD changes 29, 29 differ, placeholder: ok; [Five] MD changes 29, 29 differ, placeholder: ok
+198. SCOPE([Version].[Version].&[2]); SCOPE([Version].[Version].[Version].Members); THIS = 5; END SCOPE; END SCOPE;
+   [Quantity] MD changes 29, 29 differ, review: ok; [Cost Amount] MD changes 29, 29 differ, review: ok; [Four] MD changes 29, 29 differ, placeholder: ok; [Five] MD changes 29, 29 differ, placeholder: ok
+199. SCOPE([Version].[Version].&[2]); SCOPE([Version].[Version].&[2]:[Version].[Version].&[1]); THIS = 5; END SCOPE; END SCOPE;
+   [Quantity] MD changes 28, 28 differ, review: ok; [Cost Amount] MD changes 28, 28 differ, review: ok; [Four] MD changes 28, 29 differ, placeholder: ok; [Five] MD changes 28, 29 differ, placeholder: ok
+200. SCOPE([Version].[Version].&[2]); SCOPE([Date].[Year].&[2024]); THIS = 5; END SCOPE; END SCOPE;
+   [Quantity] MD changes 1, 1 differ, review: ok; [Cost Amount] MD changes 1, 1 differ, review: ok; [Four] MD changes 1, 1 differ, review: ok; [Five] MD changes 1, 1 differ, review: ok
+201. SCOPE([Version].[Version].&[2]); SCOPE([Version].[Version].&[2], [Date].[Year].&[2024]); THIS = 5; END SCOPE; END SCOPE;
+   [Quantity] MD changes 1, 1 differ, review: ok; [Cost Amount] MD changes 1, 1 differ, review: ok; [Four] MD changes 1, 1 differ, review: ok; [Five] MD changes 1, 1 differ, review: ok
+202. SCOPE([Version].[Version].&[2], [Store].[Store].Members, [Store].[Region].Members); THIS = 7; END SCOPE;
+   [Quantity] MD changes 1, 1 differ, review: ok; [Cost Amount] MD changes 1, 1 differ, review: ok; [Four] MD changes 1, 1 differ, review: ok; [Five] MD changes 1, 1 differ, review: ok
+203. (Extract({([Measures].[Cost Amount], [Date].[Year].&[2024])}, [Date].[Year]), [Date].[Year].&[2024]) = 5;
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+204. (Extract({([Measures].[Cost Amount], [Date].[Year].&[2024])}, [Measures]), [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 20, 20 differ, review: ok
+205. (Extract({([Measures].[Four], [Date].[Year].&[2024])}, [Date].[Year]), [Measures].[Cost Amount], [Date].[Year].&[2024]) = 5;
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+206. (StrToSet('Extract({([Measures].[Cost Amount], [Date].[Year].&[2024])}, [Date].[Year])'), [Date].[Year].&[2024]) = 5;
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+207. SCOPE(Extract({([Measures].[Cost Amount], [Date].[Year].&[2024])}, [Date].[Year])); THIS = 5; END SCOPE;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 27 differ, placeholder: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+208. SCOPE(Extract({([Measures].[Cost Amount], [Date].[Year].&[2024])}, [Measures])); THIS = 5; END SCOPE;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 29, 29 differ, review: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 29, 29 differ, review: ok
+209. SCOPE(Extract({([Measures].[Four], [Date].[Year].&[2024])}, [Date].[Year]), [Measures].[Cost Amount]); THIS = 5; END SCOPE;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 0, 0 differ, converted: ok; [Five] MD changes 20, 20 differ, review: ok
+210. SCOPE(StrToSet('Extract({([Measures].[Cost Amount], [Date].[Year].&[2024])}, [Date].[Year])')); THIS = 5; END SCOPE;
+   [Quantity] MD changes 20, 20 differ, review: ok; [Cost Amount] MD changes 20, 20 differ, review: ok; [Four] MD changes 20, 27 differ, placeholder: ok; [Five] MD changes 20, 29 differ, placeholder: ok
+211. SCOPE([Date].[Year].&[2024]); IF 1 = 1 THEN IF 2 = 2 THEN THIS = 5 END IF END IF; END SCOPE;
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+212. IF 1 = 1 THEN IF 2 = 2 THEN ([Date].[Year].&[2024]) = 5 END IF END IF;
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+213. IF 1 = 1 THEN IF 2 = 2 THEN [Measures].[Four] = 5 END IF END IF;
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+214. SCOPE([Measures].[Cost Amount]); IF 1 = 1 THEN IF 2 = 2 THEN THIS = 5 END IF END IF; END SCOPE;
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+215. IF 1 = 1 THEN IF 2 = 2 THEN [Measures].[Cost Amount] = CASE WHEN [Measures].[Quantity] > 5 THEN 1 ELSE 2 END END IF END IF;
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+216. IF 1 = 1 THEN IF 2 = 2 THEN IF 1 = 1 THEN IF 2 = 2 THEN ([Date].[Year].&[2024]) = 5 END IF END IF END IF END IF;
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+217. IF 1 = 1 THEN IF 2 = 2 THEN FORMAT_STRING([Measures].[Four]) = '0' END IF END IF;
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+218. (Extract({([Measures].[Four], [Date].[Year].&[2024])}, Measures), [Date].[Year].&[2024]) = 5;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 0, 0 differ, no mark: ok; [Four] MD changes 1, 27 differ, placeholder: ok; [Five] MD changes 0, 0 differ, converted: ok
+219. (Extract({([Measures].[Four], [Date].[Year].&[2024])}, [Date].[Year], [Measures]), [Date].[Year].&[2024]) = 5;
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+220. (ASSP.Pick({[Measures].[Four]}), [Date].[Year].&[2024]) = 5;
+   MD refused: created writes-sw1-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
+221. SCOPE(Extract({([Measures].[Four], [Date].[Year].&[2024])}, Measures)); THIS = 5; END SCOPE;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 0, 0 differ, no mark: ok; [Four] MD changes 29, 29 differ, review: ok; [Five] MD changes 0, 0 differ, converted: ok
+222. SCOPE(Extract({([Measures].[Four], [Date].[Year].&[2024])}, [Date].[Year], [Measures])); THIS = 5; END SCOPE;
+   [Quantity] MD changes 0, 0 differ, no mark: ok; [Cost Amount] MD changes 0, 0 differ, no mark: ok; [Four] MD changes 1, 1 differ, review: ok; [Five] MD changes 0, 0 differ, converted: ok
+223. SCOPE(ASSP.Pick({[Measures].[Four]})); THIS = 5; END SCOPE;
+   MD refused: created writes-sw0-md PROCESS MESSAGES: One or more errors were encountered in the MDX script.
